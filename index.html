@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PiQuest 2K — Prototype</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta name="theme-color" content="#070b16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PiQuest 2K" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" />
   <style>
     :root {
       --pq-bg: #070b16;
@@ -19,6 +28,8 @@
       --pq-gold-dim: #b5831b;
       --pq-coral: #ff5c8a;
       --pq-amber: #ff9f43;
+      --pq-pixel: "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      --pq-mono: "VT323", "Courier New", ui-monospace, Menlo, Monaco, Consolas, monospace;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,12 +38,22 @@
       margin: 0;
       padding: 0;
       background:
-        radial-gradient(circle at 20% 10%, rgba(56, 232, 255, 0.08), transparent 40%),
-        radial-gradient(circle at 80% 90%, rgba(255, 209, 102, 0.07), transparent 42%),
-        var(--pq-bg);
+        radial-gradient(circle at 50% 18%, rgba(56, 232, 255, 0.1), transparent 45%),
+        #05070e;
       color: var(--pq-text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-family: var(--pq-mono);
+      letter-spacing: 0.04em;
+      font-size: 15px;
       min-height: 100vh;
+    }
+
+    button, h1, h2, h3, .pixel-font {
+      font-family: var(--pq-pixel);
+    }
+
+    .num-wall-font {
+      font-family: var(--pq-mono);
+      font-variant-numeric: tabular-nums;
     }
 
     .crt::after {
@@ -47,65 +68,77 @@
         transparent 1px,
         transparent 3px
       );
-      opacity: 0.35;
+      opacity: 0.3;
       z-index: 50;
     }
 
     .px-box {
       background: var(--pq-panel);
       border: 2px solid var(--pq-border);
-      box-shadow: 0 4px 0 #040711, inset 0 1px 0 rgba(255,255,255,0.06);
+      box-shadow: 0 3px 0 #040711, inset 0 1px 0 rgba(255,255,255,0.06);
     }
 
     .px-btn {
-      border: 2px solid rgba(255,255,255,0.18);
-      box-shadow: 0 4px 0 rgba(0,0,0,0.6);
-      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
+      border: 2px solid rgba(255,255,255,0.2);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.65);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
       user-select: none;
     }
     .px-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 rgba(0,0,0,0.6);
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.65);
     }
 
     .pixel-title {
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      text-shadow: 0 2px 0 #000, 0 0 12px rgba(56, 232, 255, 0.35);
+      text-shadow: 0 2px 0 #000, 0 0 10px rgba(56, 232, 255, 0.35);
     }
 
+    /* Continuous wall-of-numbers chunk styling (no floating blocks!) */
     @keyframes goldShimmer {
-      0%, 100% { box-shadow: 0 0 0 1px rgba(255,209,102,0.55), 0 0 10px rgba(255,209,102,0.18); border-color: #ffd166; }
-      50% { box-shadow: 0 0 0 1px rgba(255,232,140,0.9), 0 0 14px rgba(255,209,102,0.38); border-color: #fff0a8; }
+      0%, 100% { background-color: rgba(255, 209, 102, 0.2); border-color: #ffd166; }
+      50% { background-color: rgba(255, 224, 130, 0.34); border-color: #fff2b2; }
     }
     .chunk-gold {
-      background: linear-gradient(135deg, rgba(255, 209, 102, 0.2), rgba(181, 131, 27, 0.14));
-      border: 2px solid var(--pq-gold);
-      color: #ffe399;
+      background: rgba(255, 209, 102, 0.22);
+      border: 1px solid var(--pq-gold);
+      color: #ffe8a3;
       animation: goldShimmer 2.8s ease-in-out infinite;
     }
 
     .chunk-polish {
-      background: rgba(255, 92, 138, 0.14);
-      border: 2px dashed var(--pq-coral);
+      background: rgba(255, 92, 138, 0.2);
+      border: 1px dashed var(--pq-coral);
       color: #ffadc4;
     }
 
     @keyframes activePulse {
-      0%, 100% { border-color: #38e8ff; box-shadow: 0 0 10px rgba(56,232,255,0.28); }
-      50% { border-color: #b8f6ff; box-shadow: 0 0 16px rgba(56,232,255,0.55); }
+      0%, 100% { background-color: rgba(56, 232, 255, 0.2); border-color: #38e8ff; }
+      50% { background-color: rgba(56, 232, 255, 0.38); border-color: #c2f8ff; }
     }
     .chunk-active {
-      background: rgba(56, 232, 255, 0.14);
-      border: 2px solid var(--pq-cyan);
-      color: #c7f9ff;
-      animation: activePulse 1.6s ease-in-out infinite;
+      background: rgba(56, 232, 255, 0.22);
+      border: 1px solid var(--pq-cyan);
+      color: #d6fbff;
+      animation: activePulse 1.5s ease-in-out infinite;
     }
 
     .chunk-locked {
-      background: rgba(255, 255, 255, 0.02);
-      border: 2px solid rgba(42, 58, 99, 0.55);
-      color: rgba(136, 153, 194, 0.32);
+      background: rgba(16, 23, 43, 0.35);
+      border: 1px solid rgba(42, 58, 99, 0.32);
+      color: rgba(136, 153, 194, 0.34);
+    }
+
+    .wall-grid-full {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 0;
+    }
+    @media (min-width: 720px) {
+      .wall-grid-full {
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+      }
     }
 
     @keyframes shake {
@@ -130,54 +163,217 @@
     }
     .rocket-bob { animation: rocketBob 1.8s ease-in-out infinite; }
 
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1); opacity: 1; }
+      50% { transform: scaleY(0.72); opacity: 0.85; }
+    }
+    .flame-flicker { transform-origin: top center; animation: flameFlicker 0.16s ease-in-out infinite; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.28; }
+    }
+    .star-twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+    .trophy-shelf {
+      background: linear-gradient(180deg, #3c2a1e 0%, #261911 55%, #160e08 100%);
+      border-top: 3px solid #7d593e;
+      border-bottom: 3px solid #0d0805;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .relic-shelf {
+      background: linear-gradient(180deg, #27375e 0%, #162240 60%, #0d1428 100%);
+      border-top: 3px solid #4e6aa8;
+      border-bottom: 3px solid #070b16;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .cabinet-shell {
+      background: linear-gradient(90deg, #1b2440 0%, #0e1426 1.5%, #070b16 5%, #070b16 95%, #0e1426 98.5%, #1b2440 100%);
+      border-left: 6px solid #2b3c69;
+      border-right: 6px solid #2b3c69;
+      box-shadow: inset 0 0 28px rgba(56, 232, 255, 0.08);
+    }
+
+    .marquee-bar {
+      background:
+        linear-gradient(180deg, #1f2b52 0%, #10172f 65%, #0a0f20 100%);
+      border-bottom: 4px solid #38e8ff;
+      box-shadow:
+        0 4px 18px rgba(56, 232, 255, 0.28),
+        inset 0 2px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .crt-screen {
+      background: #050814;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.72), inset 0 0 12px rgba(56, 232, 255, 0.12);
+    }
+
+    .control-deck {
+      background: linear-gradient(180deg, #1d2745 0%, #10172b 55%, #090d1a 100%);
+      border-top: 4px solid #425991;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    @keyframes auroraWave {
+      0%, 100% { opacity: 0.55; transform: translateX(-6px); }
+      50% { opacity: 0.9; transform: translateX(6px); }
+    }
+    .aurora-wave { animation: auroraWave 4.5s ease-in-out infinite; }
+
+    .arcade-round-btn {
+      border-radius: 9999px;
+      border: 2px solid rgba(255,255,255,0.28);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.35);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .arcade-round-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.7);
+    }
+
+    .joystick-group { cursor: pointer; }
+    .joystick-group:hover .joy-pivot { transform: rotate(10deg); }
+    .joystick-group:active .joy-pivot { transform: rotate(-14deg); }
+    .joy-pivot { transform-origin: 20px 31px; transition: transform 0.14s ease; }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="crt flex justify-center">
-  <!-- Phone-first Arcade Shell -->
-  <div id="app" class="w-full max-w-[440px] min-h-screen flex flex-col relative pb-20">
+<body class="crt m-0 p-0 overflow-hidden">
+  <!-- Full-Screen Locked Retro Arcade Cabinet -->
+  <div id="app" class="cabinet-shell flex flex-col overflow-hidden" style="position:fixed; inset:0;">
 
-    <!-- Top Arcade Header -->
-    <header class="sticky top-0 z-30 bg-[#070b16]/95 backdrop-blur border-b-2 border-[#2a3a63] px-3 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-7 h-7 rounded-sm bg-[#16203a] border-2 border-[#38e8ff] flex items-center justify-center shrink-0">
-          <span class="text-[#38e8ff] font-black text-sm leading-none">π</span>
-        </div>
-        <div class="leading-tight min-w-0">
-          <div class="pixel-title text-sm font-black text-[#eef3ff] truncate">PIQUEST 2K</div>
-          <div class="text-[11px] text-[#8899c2]">2027 PROTOTYPE</div>
-        </div>
+    <!-- LARGE CENTERED Overhead Arcade Marquee with Title Art -->
+    <header class="marquee-bar shrink-0 z-30 px-3 sm:px-6 py-2 sm:py-3 relative overflow-hidden">
+      <!-- Molded corner screws -->
+      <span class="hidden sm:block absolute top-2 left-3 w-2.5 h-2.5 rounded-full bg-[#4a5d8a] border border-[#0b1020]"></span>
+      <span class="hidden sm:block absolute top-2 right-3 w-2.5 h-2.5 rounded-full bg-[#4a5d8a] border border-[#0b1020]"></span>
+
+      <!-- Tiny corner utility toggles (keeps marquee art 100% centered!) -->
+      <div class="absolute top-2 right-2.5 sm:right-8 flex items-center gap-1.5 z-10">
+        <button id="soundToggle" class="px-btn bg-[#10172b]/90 text-[#eef3ff] text-[9px] sm:text-[10px] font-black px-2 py-1" title="Toggle 8-bit audio">SFX:ON</button>
+        <button id="exportBtn" class="px-btn bg-[#10172b]/90 text-[#ffd166] text-[9px] sm:text-[10px] font-black px-2 py-1" title="Export JSON save">SAVE</button>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-xs font-bold px-2 py-1 rounded-sm" title="Toggle 8-bit audio">SFX: ON</button>
-        <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-bold px-2 py-1 rounded-sm" title="Export JSON save">SAVE</button>
+
+      <!-- Large Centered Marquee Title Art -->
+      <div class="w-full flex flex-col items-center justify-center pt-2 sm:pt-0">
+        <svg viewBox="0 0 460 88" class="h-14 sm:h-20 w-auto max-w-full drop-shadow-[0_0_20px_rgba(56,232,255,0.55)]" aria-label="PiQuest 2K">
+          <defs>
+            <linearGradient id="pqTitleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fff8cc"/>
+              <stop offset="45%" stop-color="#ffd166"/>
+              <stop offset="100%" stop-color="#ff6b35"/>
+            </linearGradient>
+            <linearGradient id="pq2kGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c4fbff"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="pqBannerBg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff5c8a" stop-opacity="0"/>
+              <stop offset="50%" stop-color="#ff5c8a" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#ff5c8a" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Background glow stars -->
+          <rect x="14" y="14" width="4" height="4" fill="#ffd166"/>
+          <rect x="78" y="8" width="3" height="3" fill="#38e8ff"/>
+          <rect x="390" y="10" width="4" height="4" fill="#ff5c8a"/>
+          <rect x="432" y="54" width="3" height="3" fill="#ffd166"/>
+          <rect x="424" y="22" width="2" height="2" fill="#eef3ff"/>
+          <rect x="26" y="66" width="3" height="3" fill="#34f59f"/>
+          <!-- Ringed pi planet + rocket left emblem -->
+          <ellipse cx="48" cy="46" rx="31" ry="8.5" fill="none" stroke="#38e8ff" stroke-width="2.5" transform="rotate(-15 48 46)"/>
+          <circle cx="48" cy="44" r="18" fill="#131f42" stroke="#ffd166" stroke-width="3"/>
+          <text x="48" y="53" text-anchor="middle" fill="#ffd166" font-size="25" font-weight="900" font-family="'Press Start 2P', monospace">π</text>
+          <g transform="translate(62, 12) rotate(32)">
+            <polygon points="7,0 14,11 0,11" fill="#ff5c8a"/>
+            <rect x="3" y="11" width="8" height="11" fill="#eef3ff"/>
+            <rect x="5" y="14" width="4" height="4" fill="#38e8ff"/>
+            <rect x="4" y="22" width="6" height="5" fill="#ffd166"/>
+          </g>
+          <!-- Giant stacked pixel title -->
+          <text x="102" y="56" fill="#1a092e" font-size="40" font-weight="900" letter-spacing="1" font-family="'Press Start 2P', monospace">PIQUEST</text>
+          <text x="396" y="56" fill="#071d33" font-size="40" font-weight="900" font-family="'Press Start 2P', monospace">2K</text>
+          <text x="98" y="52" fill="url(#pqTitleGrad)" stroke="#2b1200" stroke-width="1.5" font-size="40" font-weight="900" letter-spacing="1" font-family="'Press Start 2P', monospace">PIQUEST</text>
+          <text x="392" y="52" fill="url(#pq2kGrad)" stroke="#052130" stroke-width="1.5" font-size="40" font-weight="900" font-family="'Press Start 2P', monospace">2K</text>
+          <!-- Subtitle strip -->
+          <rect x="96" y="61" width="320" height="18" fill="url(#pqBannerBg)"/>
+          <text x="256" y="74" text-anchor="middle" fill="#9bf2ff" font-size="11" font-weight="900" letter-spacing="4" font-family="'Press Start 2P', monospace">2027 SPACE ODYSSEY</text>
+        </svg>
       </div>
+      <!-- Backlit rainbow trim strip -->
+      <div class="h-1 w-full mt-1.5 bg-gradient-to-r from-[#ff5c8a] via-[#ffd166] to-[#38e8ff] opacity-90"></div>
     </header>
 
-    <!-- Main View Container -->
-    <main id="mainView" class="flex-1 p-3 space-y-3"></main>
+    <!-- Recessed Molded CRT Bezel (Fixed frame; ONLY inner #mainView scrolls!) -->
+    <div class="flex-1 min-h-0 w-full px-2 sm:px-5 py-2 sm:py-3 flex flex-col overflow-hidden">
+      <div class="w-full flex-1 min-h-0 flex flex-col overflow-hidden border-4 sm:border-[8px] border-[#1c2642] bg-[#040712] shadow-[0_0_0_2px_#3a4f82,inset_0_0_30px_rgba(0,0,0,0.9)]">
+        <!-- Virtual Arcade Screen Content (scrolls independently!) -->
+        <main id="mainView" class="crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3"></main>
 
-    <!-- Toast Banner -->
-    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
-      <div id="toastInner" class="px-3 py-2 rounded-sm border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-xs font-black tracking-wider shadow-lg text-center"></div>
+        <!-- Fixed In-Screen Pixel Tabs (Locked to bottom of virtual CRT screen!) -->
+        <nav class="shrink-0 bg-[#080d1e] border-t-2 border-[#2a3a63] grid grid-cols-5 p-1.5 gap-1">
+          <button data-tab="hub" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+            <span class="text-sm">🏠</span><span>HUB</span>
+          </button>
+          <button data-tab="quiz" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+            <span class="text-sm">🎮</span><span>QUIZ</span>
+          </button>
+          <button data-tab="wall" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+            <span class="text-sm">🧱</span><span>WALL</span>
+          </button>
+          <button data-tab="ship" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+            <span class="text-sm">🚀</span><span>SHIP</span>
+          </button>
+          <button data-tab="trophy" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+            <span class="text-sm">🏆</span><span>TROPHY</span>
+          </button>
+        </nav>
+      </div>
     </div>
 
-    <!-- Bottom Arcade Navigation -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-[#0b1020]/98 border-t-2 border-[#2a3a63] grid grid-cols-4 px-1 py-1.5 gap-1">
-      <button data-tab="hub" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
-        <span>🏠</span><span>HUB</span>
-      </button>
-      <button data-tab="quiz" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
-        <span>🎮</span><span>QUIZ</span>
-      </button>
-      <button data-tab="wall" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
-        <span>🧱</span><span>WALL</span>
-      </button>
-      <button data-tab="ship" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
-        <span>🚀</span><span>SHIP</span>
-      </button>
-    </nav>
+    <!-- Toast Banner -->
+    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
+      <div id="toastInner" class="pixel-font px-4 py-2 border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-[10px] sm:text-xs font-black tracking-wider shadow-lg text-center"></div>
+    </div>
+
+    <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
+    <footer class="control-deck shrink-0 w-full px-4 py-3 sm:py-4">
+      <div class="max-w-2xl mx-auto flex items-center justify-center gap-10 sm:gap-20">
+        <!-- Larger Fake Red Ball-Top Joystick -->
+        <button id="fakeJoyBtn" class="joystick-group flex flex-col items-center justify-center bg-transparent border-0 p-0" title="Click for arcade bleep!">
+          <svg viewBox="0 0 60 62" class="w-20 h-20 sm:w-24 sm:h-24">
+            <ellipse cx="30" cy="50" rx="26" ry="9" fill="#0b1020" stroke="#4f69a8" stroke-width="2.5"/>
+            <ellipse cx="30" cy="48.5" rx="13.5" ry="4.5" fill="#233054"/>
+            <g class="joy-pivot" style="transform-origin:30px 46px;">
+              <rect x="26.5" y="23" width="7" height="25" fill="#cbd5e1"/>
+              <rect x="28.2" y="23" width="2" height="25" fill="#ffffff"/>
+              <circle cx="30" cy="17" r="15" fill="#e11d48" stroke="#881337" stroke-width="2"/>
+              <circle cx="24.5" cy="11.5" r="4.5" fill="#fda4af" opacity="0.9"/>
+            </g>
+          </svg>
+          <span class="pixel-font text-[10px] text-[#9fb0d9] tracking-widest -mt-0.5">1P STICK</span>
+        </button>
+
+        <!-- Larger Glowing Insert Coin Plate -->
+        <button id="fakeCoinBtn" class="px-btn flex flex-col items-center justify-center px-4 py-3 sm:px-5 sm:py-3.5 bg-[#230c18] border-2 border-[#ff5c8a] text-[#ff5c8a] shadow-[0_0_18px_rgba(255,92,138,0.42)]" title="Insert coin chime!">
+          <span class="w-2.5 h-8 bg-[#070205] border border-[#ff5c8a]/70 mb-2"></span>
+          <span class="pixel-font text-[9px] sm:text-[10px] tracking-wider leading-snug text-center">INSERT<br/>COIN</span>
+        </button>
+
+        <!-- Larger 2 Angled Arcade Action Buttons (A & B) -->
+        <div class="flex flex-col items-center gap-2">
+          <div class="flex items-end gap-4 sm:gap-5">
+            <button id="fakeBtnA" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#ffd166] text-[#3a2600] text-sm sm:text-base font-black" title="Arcade A button">A</button>
+            <button id="fakeBtnB" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#34f59f] text-[#05301e] text-sm sm:text-base font-black mb-3" title="Arcade B button">B</button>
+          </div>
+          <span class="pixel-font text-[10px] text-[#9fb0d9] tracking-widest">FIRE · JUMP</span>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <script>
@@ -321,54 +517,61 @@
       };
     }
 
-    // Simple 8-bit Web Audio synth
+    // 8-bit Web Audio synth (auto-resumes AudioContext on user gesture)
     let audioCtx = null;
+    function ensureAudio() {
+      if (!state.sound) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
     const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
-    function playDigitTone(digit) {
-      if (!state.sound) return;
+    function playTone(freq, duration = 0.12, type = "triangle", gainPeak = 0.14) {
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = "triangle";
-        o.frequency.value = SCALE[digit % 10];
-        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + 0.12);
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(gainPeak, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + duration + 0.01);
       } catch {}
     }
+    function playDigitTone(digit) {
+      playTone(SCALE[digit % 10], 0.12, "triangle", 0.16);
+    }
+    function playBlip() {
+      playTone(620, 0.05, "square", 0.05);
+    }
+    function playCoin() {
+      playTone(987.77, 0.09, "square", 0.08);
+      setTimeout(() => playTone(1318.51, 0.28, "square", 0.08), 80);
+    }
     function playErrorTone() {
-      if (!state.sound) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
         o.type = "sawtooth";
-        o.frequency.setValueAtTime(150, audioCtx.currentTime);
-        o.frequency.linearRampToValueAtTime(95, audioCtx.currentTime + 0.18);
-        g.gain.setValueAtTime(0.09, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + 0.21);
+        o.frequency.setValueAtTime(165, ctx.currentTime);
+        o.frequency.linearRampToValueAtTime(88, ctx.currentTime + 0.2);
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.23);
       } catch {}
     }
     function playFanfare() {
-      if (!state.sound) return;
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        setTimeout(() => {
-          try {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const o = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            o.type = "square";
-            o.frequency.value = freq;
-            g.gain.setValueAtTime(0.06, audioCtx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
-            o.connect(g); g.connect(audioCtx.destination);
-            o.start(); o.stop(audioCtx.currentTime + 0.17);
-          } catch {}
-        }, i * 75);
+        setTimeout(() => playTone(freq, 0.16, "square", 0.09), i * 75);
       });
     }
 
@@ -437,19 +640,32 @@
       document.getElementById("soundToggle").textContent = state.sound ? "SFX: ON" : "SFX: OFF";
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === state.tab;
-        btn.className = "nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5 border-2 " +
+        btn.className = "nav-btn py-2 sm:py-2.5 rounded-sm text-[11px] sm:text-xs font-black tracking-wide flex flex-col items-center gap-0.5 border-2 transition-all " +
           (active
-            ? "bg-[#16203a] border-[#38e8ff] text-[#38e8ff]"
-            : "bg-transparent border-transparent text-[#8899c2]");
+            ? "bg-[#12263f] border-[#38e8ff] text-[#38e8ff] shadow-[0_0_12px_rgba(56,232,255,0.38),0_3px_0_#081829]"
+            : "bg-[#151e36] border-[#2a3a63] text-[#8899c2] shadow-[0_3px_0_#090d1a] hover:text-[#eef3ff]");
       });
 
       const root = document.getElementById("mainView");
+      if (state.tab === "ship") {
+        root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-0";
+      } else {
+        root.className = "crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3";
+      }
+
       if (state.tab === "hub") root.innerHTML = renderHub();
       else if (state.tab === "quiz") root.innerHTML = renderQuiz();
       else if (state.tab === "wall") root.innerHTML = renderWall();
-      else root.innerHTML = renderShip();
+      else if (state.tab === "ship") root.innerHTML = renderShip();
+      else root.innerHTML = renderTrophies();
 
       bindViewEvents();
+      if (state.tab === "ship") {
+        setTimeout(() => {
+          const r = document.getElementById("rocketAnchor");
+          if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "auto", block: "center" });
+        }, 0);
+      }
     }
 
     function renderHub() {
@@ -664,6 +880,7 @@
         `;
       }
 
+      const isFull = state.wallMode !== "big3";
       const chunksHtml = [];
       for (let i = 0; i < TOTAL_CHUNKS; i++) {
         const seq = chunkDigits(i);
@@ -675,110 +892,361 @@
         } else if (i === state.unlockedChunks) {
           cls = "chunk-active";
         }
+        const cellStyle = isFull
+          ? "py-0.5 sm:py-1 px-0 text-[10px] sm:text-xs md:text-sm tracking-[0.06em]"
+          : "py-2 sm:py-3 px-1 text-xl sm:text-3xl tracking-[0.14em]";
         chunksHtml.push(`
-          <button data-chunk="${i}" class="chunk-cell ${cls} rounded-sm py-1.5 px-1 text-center font-black text-xs tracking-wider relative">
-            ${seq}
-            ${hasEgg ? `<span class="absolute -top-1 -right-1 text-[10px] text-[#38e8ff]">★</span>` : ""}
+          <button data-chunk="${i}" class="chunk-cell num-wall-font ${cls} ${cellStyle} text-center font-bold relative leading-tight m-0 rounded-none border-0 outline-none">
+            ${seq}${hasEgg ? `<span class="absolute top-0 right-0.5 ${isFull ? "text-[8px]" : "text-xs"} text-[#38e8ff]" title="Contains a Pi Easter Egg!">★</span>` : ""}
           </button>
         `);
       }
 
       return `
-        <section class="px-box rounded-sm p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-          <span class="text-[#ffd166]">■ GOLD ${solidGold}</span>
-          <span class="text-[#ff5c8a]">■ POLISH ${needsPolish}</span>
-          <span class="text-[#38e8ff]">■ ACTIVE 1</span>
-          <span class="text-[#8899c2]">■ ALL 2,000</span>
+        <section class="px-box p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:text-xs font-black pixel-font">
+            <span class="text-[#ffd166]">■GOLD ${solidGold}</span>
+            <span class="text-[#ff5c8a]">■POL ${needsPolish}</span>
+            <span class="text-[#38e8ff]">■ACT</span>
+            <span class="text-[#38e8ff]">★EGG</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="wallFullBtn" class="px-btn text-[9px] sm:text-[10px] font-black px-2 py-1 ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#16203a] text-[#8899c2]"}">FULL 2K</button>
+            <button id="wallBig3Btn" class="px-btn text-[9px] sm:text-[10px] font-black px-2 py-1 ${!isFull ? "bg-[#ffd166] text-[#221700]" : "bg-[#16203a] text-[#8899c2]"}">BIG 3-COL</button>
+          </div>
         </section>
         ${inspector}
-        <section class="grid grid-cols-4 gap-1.5">
+        <section class="border-2 border-[#2a3a63] bg-[#060914] p-0.5 ${isFull ? "wall-grid-full" : "grid grid-cols-3 gap-0"}">
           ${chunksHtml.join("")}
         </section>
       `;
     }
 
+    function pixelTrophySvg(color, locked) {
+      const fill = locked ? "#1e2944" : color;
+      const hi = locked ? "#2c3c61" : "rgba(255,255,255,0.45)";
+      const base = locked ? "#141d33" : "#2b1d12";
+      return `
+        <svg viewBox="0 0 24 24" class="w-11 h-11 mx-auto drop-shadow-[0_3px_0_rgba(0,0,0,0.65)]" shape-rendering="crispEdges">
+          <!-- Cup handles -->
+          <rect x="3" y="4" width="3" height="2" fill="${fill}"/>
+          <rect x="2" y="6" width="2" height="4" fill="${fill}"/>
+          <rect x="4" y="10" width="2" height="2" fill="${fill}"/>
+          <rect x="18" y="4" width="3" height="2" fill="${fill}"/>
+          <rect x="20" y="6" width="2" height="4" fill="${fill}"/>
+          <rect x="18" y="10" width="2" height="2" fill="${fill}"/>
+          <!-- Cup bowl -->
+          <rect x="6" y="3" width="12" height="9" fill="${fill}"/>
+          <rect x="7" y="12" width="10" height="2" fill="${fill}"/>
+          <!-- Highlight -->
+          <rect x="7" y="4" width="2" height="6" fill="${hi}"/>
+          ${locked ? `<rect x="11" y="6" width="2" height="2" fill="#475985"/><rect x="11" y="9" width="2" height="2" fill="#475985"/>` : ""}
+          <!-- Stem -->
+          <rect x="10" y="14" width="4" height="4" fill="${fill}"/>
+          <!-- Pedestal -->
+          <rect x="7" y="18" width="10" height="2" fill="${fill}"/>
+          <rect x="5" y="20" width="14" height="3" fill="${base}"/>
+        </svg>
+      `;
+    }
+
+    function pixelRocketSvg() {
+      return `
+        <svg viewBox="0 0 24 34" class="w-11 h-16 drop-shadow-[0_0_10px_rgba(56,232,255,0.45)]" shape-rendering="crispEdges">
+          <!-- Nose cone -->
+          <rect x="11" y="1" width="2" height="2" fill="#ff5c8a"/>
+          <rect x="9" y="3" width="6" height="3" fill="#ff5c8a"/>
+          <rect x="8" y="6" width="8" height="2" fill="#ff5c8a"/>
+          <!-- Fuselage -->
+          <rect x="7" y="8" width="10" height="12" fill="#eef3ff"/>
+          <rect x="7" y="8" width="2" height="12" fill="#bfd0f5"/>
+          <rect x="15" y="8" width="2" height="12" fill="#90a5d6"/>
+          <!-- Porthole -->
+          <rect x="10" y="10" width="4" height="4" fill="#38e8ff"/>
+          <rect x="11" y="11" width="2" height="2" fill="#c7f9ff"/>
+          <!-- Fins -->
+          <rect x="4" y="15" width="3" height="5" fill="#ff5c8a"/>
+          <rect x="3" y="18" width="2" height="3" fill="#ff5c8a"/>
+          <rect x="17" y="15" width="3" height="5" fill="#ff5c8a"/>
+          <rect x="19" y="18" width="2" height="3" fill="#ff5c8a"/>
+          <!-- Thruster bell -->
+          <rect x="8" y="20" width="8" height="2" fill="#4f5f82"/>
+          <rect x="9" y="22" width="6" height="2" fill="#2a3552"/>
+          <!-- Animated flame -->
+          <g class="flame-flicker">
+            <rect x="9" y="24" width="6" height="3" fill="#ff9f43"/>
+            <rect x="10" y="27" width="4" height="3" fill="#ffd166"/>
+            <rect x="11" y="30" width="2" height="3" fill="#ffffff"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    function planetSvg(type) {
+      if (type === "plane") return `<svg viewBox="0 0 36 16" class="w-12 h-6" shape-rendering="crispEdges"><rect x="4" y="7" width="24" height="4" fill="#f8fafc"/><rect x="26" y="8" width="4" height="2" fill="#e2e8f0"/><rect x="4" y="3" width="4" height="4" fill="#ef4444"/><rect x="13" y="2" width="6" height="5" fill="#cbd5e1"/><rect x="13" y="11" width="6" height="4" fill="#cbd5e1"/><rect x="19" y="8" width="2" height="2" fill="#38bdf8"/><rect x="14" y="8" width="2" height="2" fill="#38bdf8"/></svg>`;
+      if (type === "balloon") return `<svg viewBox="0 0 24 34" class="w-9 h-12" shape-rendering="crispEdges"><circle cx="12" cy="11" r="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><path d="M8 10 Q12 4 16 10" fill="#ff5c8a" opacity="0.65"/><rect x="11" y="20" width="2" height="8" fill="#94a3b8"/><rect x="9" y="27" width="6" height="5" fill="#ffd166" stroke="#b5831b" stroke-width="1"/></svg>`;
+      if (type === "meteor") return `<svg viewBox="0 0 40 20" class="w-14 h-7"><line x1="2" y1="3" x2="26" y2="12" stroke="#38e8ff" stroke-width="2" opacity="0.6"/><line x1="10" y1="6" x2="29" y2="13" stroke="#ffd166" stroke-width="3" opacity="0.9"/><circle cx="31" cy="14" r="3.5" fill="#fff4b8"/></svg>`;
+      if (type === "iss") return `<svg viewBox="0 0 36 18" class="w-14 h-7" shape-rendering="crispEdges"><rect x="2" y="3" width="8" height="12" fill="#38bdf8"/><rect x="4" y="3" width="1" height="12" fill="#0c4a6e"/><rect x="7" y="3" width="1" height="12" fill="#0c4a6e"/><rect x="26" y="3" width="8" height="12" fill="#38bdf8"/><rect x="28" y="3" width="1" height="12" fill="#0c4a6e"/><rect x="31" y="3" width="1" height="12" fill="#0c4a6e"/><rect x="10" y="8" width="16" height="2" fill="#cbd5e1"/><rect x="15" y="5" width="6" height="8" fill="#e2e8f0"/><rect x="17" y="7" width="2" height="2" fill="#38e8ff"/></svg>`;
+      if (type === "moon") return `<svg viewBox="0 0 28 28" class="w-12 h-12" shape-rendering="crispEdges"><circle cx="14" cy="14" r="11" fill="#cbd5e1"/><circle cx="10" cy="10" r="2.5" fill="#94a3b8"/><circle cx="18" cy="15" r="3" fill="#94a3b8"/><circle cx="11" cy="19" r="1.8" fill="#94a3b8"/><ellipse cx="14" cy="14" rx="13" ry="4" fill="none" stroke="#38e8ff" stroke-width="1.2" stroke-dasharray="2 2"/></svg>`;
+      if (type === "venus") return `<svg viewBox="0 0 28 28" class="w-12 h-12"><circle cx="14" cy="14" r="11" fill="#f5b841"/><path d="M5 11 Q14 7 23 12" stroke="#ffd885" stroke-width="2.5" fill="none"/><path d="M4 16 Q14 20 24 15" stroke="#d98a1c" stroke-width="2.5" fill="none"/></svg>`;
+      if (type === "mars") return `<svg viewBox="0 0 28 28" class="w-11 h-11"><circle cx="14" cy="14" r="10.5" fill="#e05a47"/><circle cx="10" cy="11" r="2.5" fill="#b83c2b"/><circle cx="17" cy="17" r="2" fill="#f0826f"/><path d="M11 4.5 Q14 6 17 4.5" stroke="#fff" stroke-width="1.8" fill="none"/></svg>`;
+      if (type === "asteroids") return `<svg viewBox="0 0 44 20" class="w-16 h-8" shape-rendering="crispEdges"><rect x="3" y="8" width="6" height="5" fill="#9ca3af"/><rect x="4" y="9" width="2" height="2" fill="#6b7280"/><rect x="17" y="3" width="7" height="6" fill="#a8a29e"/><rect x="20" y="5" width="2" height="2" fill="#57534e"/><rect x="31" y="11" width="8" height="5" fill="#94a3b8"/><rect x="33" y="12" width="3" height="2" fill="#475569"/></svg>`;
+      if (type === "jupiter") return `<svg viewBox="0 0 46 42" class="w-20 h-16"><circle cx="6" cy="21" r="2" fill="#e2e8f0"/><circle cx="42" cy="15" r="1.5" fill="#ffd166"/><circle cx="23" cy="21" r="16" fill="#d99f6c"/><rect x="8" y="13" width="30" height="3.5" fill="#b87243" opacity="0.8"/><rect x="7" y="19" width="32" height="4" fill="#f2cda0" opacity="0.85"/><rect x="8" y="26" width="30" height="3" fill="#a65b38" opacity="0.75"/><ellipse cx="28" cy="23.5" rx="4.5" ry="2.6" fill="#d94e34"/></svg>`;
+      if (type === "saturn") return `<svg viewBox="0 0 58 34" class="w-24 h-14"><ellipse cx="29" cy="18" rx="26" ry="6.5" fill="none" stroke="#ffd166" stroke-width="3.5" opacity="0.85"/><circle cx="29" cy="17" r="11.5" fill="#e6c373"/><path d="M18 14 H40 M18 19 H40" stroke="#c99f47" stroke-width="2"/><ellipse cx="29" cy="18" rx="26" ry="6.5" fill="none" stroke="#ffe7a3" stroke-width="1.5" stroke-dasharray="15 30"/></svg>`;
+      if (type === "uranus") return `<svg viewBox="0 0 32 32" class="w-12 h-12"><ellipse cx="16" cy="16" rx="4" ry="14" fill="none" stroke="#a5f3fc" stroke-width="1.5" opacity="0.8" transform="rotate(20 16 16)"/><circle cx="16" cy="16" r="9.5" fill="#5eead4"/><circle cx="13" cy="13" r="3" fill="#99f6e4" opacity="0.5"/></svg>`;
+      if (type === "neptune") return `<svg viewBox="0 0 30 30" class="w-12 h-12"><circle cx="15" cy="15" r="11" fill="#3b82f6"/><path d="M6 12 Q15 10 24 13" stroke="#60a5fa" stroke-width="2" fill="none"/><ellipse cx="12" cy="18" rx="3.5" ry="2" fill="#1d4ed8"/></svg>`;
+      if (type === "pluto") return `<svg viewBox="0 0 24 24" class="w-10 h-10"><circle cx="12" cy="12" r="8" fill="#cbd5e1"/><circle cx="13.5" cy="12.5" r="3.5" fill="#f8fafc" opacity="0.9"/><circle cx="9" cy="10" r="2" fill="#94a3b8"/></svg>`;
+      if (type === "voyager") return `<svg viewBox="0 0 30 24" class="w-12 h-9" shape-rendering="crispEdges"><circle cx="14" cy="10" r="5" fill="#e2e8f0"/><rect x="13" y="4" width="2" height="5" fill="#ffd166"/><rect x="14" y="14" width="2" height="8" fill="#94a3b8"/><rect x="4" y="12" width="8" height="2" fill="#94a3b8"/><rect x="16" y="10" width="12" height="1.5" fill="#38e8ff"/></svg>`;
+      return `<svg viewBox="0 0 44 44" class="w-16 h-16"><circle cx="22" cy="22" r="18" fill="#7c3aed" opacity="0.35"/><circle cx="22" cy="22" r="11" fill="#38e8ff" opacity="0.55"/><circle cx="22" cy="22" r="5" fill="#ffd166"/></svg>`;
+    }
+
     function renderShip() {
+      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const { cur, next } = getCurrentLandmark(digits);
+      // Stretched vertical voyage (3400px!) with extra breathing room through Earth's atmosphere!
+      const SCENE_H = 3400;
+      const posY = (d) => {
+        const clamped = Math.min(2000, Math.max(0, d));
+        // Give 0..200 digits extra vertical room (~760px) so exiting Earth's atmosphere feels epic!
+        const frac = clamped <= 200
+          ? (clamped / 200) * 0.24
+          : 0.24 + ((clamped - 200) / 1800) * 0.76;
+        return SCENE_H - 115 - frac * (SCENE_H - 215);
+      };
+      const rocketTop = posY(digits) - 48;
+
+      const visualStops = [
+        { d: 2000, name: "INTERSTELLAR 2K", sub: "MISSION COMPLETE!", side: "left", art: "nebula", accent: "#ffd166" },
+        { d: 1900, name: "VOYAGER 1 ZONE", sub: "Humanity's farthest probe", side: "right", art: "voyager", accent: "#38e8ff" },
+        { d: 1825, name: "HELIOPAUSE · 2027", sub: "365×5 GOAL", side: "line", art: "", accent: "#ffd166" },
+        { d: 1700, name: "PLUTO & KUIPER", sub: "Icy edge world", side: "left", art: "pluto", accent: "#cbd5e1" },
+        { d: 1500, name: "NEPTUNE", sub: "2027 egg @ #1,513", side: "right", art: "neptune", accent: "#60a5fa" },
+        { d: 1250, name: "URANUS", sub: "404 egg @ #1,272", side: "left", art: "uranus", accent: "#5eead4" },
+        { d: 1000, name: "SATURN · HALFWAY", sub: "★ 1989 @ #997–1,000", side: "right", art: "saturn", accent: "#ffd166" },
+        { d: 850, name: "JUPITER", sub: "Gas giant + moons", side: "left", art: "jupiter", accent: "#f5b841" },
+        { d: 750, name: "ASTEROID BELT", sub: "Feynman 999999 next!", side: "right", art: "asteroids", accent: "#94a3b8" },
+        { d: 628, name: "MARS (τ×100)", sub: "Red planet flyby", side: "left", art: "mars", accent: "#ff7a63" },
+        { d: 500, name: "VENUS FLYBY", sub: "25% cleared", side: "right", art: "venus", accent: "#ffd166" },
+        { d: 314, name: "THE MOON (π)", sub: "Lunar π orbit", side: "left", art: "moon", accent: "#cbd5e1" },
+        { d: 150, name: "LOW EARTH ORBIT", sub: "ISS passing by", side: "right", art: "iss", accent: "#38bdf8" },
+        { d: 125, name: "THERMOSPHERE", sub: "Aurora Borealis band", side: "line", art: "", accent: "#34f59f" },
+        { d: 100, name: "KÁRMÁN LINE", sub: "SPACE BEGINS HERE", side: "line", art: "", accent: "#38e8ff" },
+        { d: 75, name: "MESOSPHERE", sub: "Meteor burn zone", side: "left", art: "meteor", accent: "#c084fc" },
+        { d: 50, name: "STRATOSPHERE", sub: "Weather balloon", side: "right", art: "balloon", accent: "#ffd166" },
+        { d: 20, name: "TROPOSPHERE", sub: "Cruising altitude", side: "left", art: "plane", accent: "#7dd3fc" },
+      ];
+
+      // Deterministic deep pixel starfield above the Karman Line
+      const stars = [];
+      for (let i = 0; i < 190; i++) {
+        const sx = ((i * 73 + 17) % 94) + 3;
+        const sy = ((i * 197 + 29) % (SCENE_H - 620)) + 16;
+        const sz = i % 6 === 0 ? 3 : 2;
+        const col = i % 10 === 0 ? "#ffd166" : i % 7 === 0 ? "#38e8ff" : "#eef3ff";
+        const delay = (i % 8) * 0.35;
+        stars.push(`<div class="absolute star-twinkle rounded-none" style="left:${sx}%; top:${sy}px; width:${sz}px; height:${sz}px; background:${col}; animation-delay:${delay}s;"></div>`);
+      }
+
+      const stopsHtml = visualStops.map(s => {
+        const y = posY(s.d);
+        const reached = digits >= s.d;
+        if (s.side === "line") {
+          return `
+            <div class="absolute left-0 right-0 flex items-center gap-2 px-3 z-10" style="top:${y}px; transform:translateY(-50%);">
+              <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
+              <div class="px-2.5 py-0.5 rounded-sm text-[11px] font-black border-2 bg-[#070b16]/90 whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
+                #${s.d} ${s.name}
+              </div>
+              <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
+            </div>
+          `;
+        }
+        const isLeft = s.side === "left";
+        return `
+          <div class="absolute ${isLeft ? "left-3 sm:left-6 flex-row" : "right-3 sm:right-6 flex-row-reverse text-right"} flex items-center gap-2.5 max-w-[44%] z-10" style="top:${y}px; transform:translateY(-50%);">
+            <div class="shrink-0 ${reached ? "opacity-100" : "opacity-55"}">${planetSvg(s.art)}</div>
+            <div class="min-w-0 leading-tight">
+              <div class="text-xs font-black" style="color:${reached ? s.accent : "#a6b6de"}">#${s.d}</div>
+              <div class="text-xs font-black text-[#eef3ff] truncate">${s.name}</div>
+              <div class="text-[10px] text-[#9fb0d9] truncate">${s.sub}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="relative w-full flex flex-col" style="height: calc(100vh - 168px); min-height: 540px;">
+          <!-- Floating Translucent Voyage HUD -->
+          <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+            <div class="min-w-0">
+              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">${cur.icon} ${cur.name}</div>
+              <div class="text-[11px] text-[#8899c2]">ALT: <span class="text-[#ffd166] font-black">${digits}</span> / 2,000 ${next ? `· NEXT #${next.d}` : "· MAX!"}</div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-xs font-black px-2.5 py-1 rounded-sm">SHIP</button>
+              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-black px-2.5 py-1 rounded-sm">2K</button>
+              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs font-black px-2.5 py-1 rounded-sm">0</button>
+            </div>
+          </section>
+
+          <!-- Stretched Full-Screen Vertical Space Flight Canvas -->
+          <div id="voyageScroll" class="w-full h-full overflow-y-auto relative no-scrollbar">
+            <div class="relative w-full overflow-hidden" style="height:${SCENE_H}px; background: linear-gradient(180deg, #02040a 0%, #050817 25%, #080d22 52%, #0c1433 72%, #132152 80%, #1d3c7a 86%, #2864b0 91%, #4297dc 95%, #7ec8f7 100%);">
+              <!-- Twinkling Stars -->
+              ${stars}
+
+              <!-- Aurora Borealis Shimmer Ribbons in Thermosphere -->
+              <div class="aurora-wave absolute left-[-10%] right-[-10%] h-14 pointer-events-none" style="top:${posY(128)}px; background: linear-gradient(90deg, transparent, rgba(52,245,159,0.28), rgba(56,232,255,0.34), rgba(168,85,247,0.22), transparent); filter: blur(8px);"></div>
+
+              <!-- Glowing Curved Atmospheric Horizon near Kármán Line -->
+              <div class="absolute left-[-20%] right-[-20%] h-24 rounded-t-[100%] pointer-events-none" style="top:${posY(92)}px; border-top: 3px solid rgba(56,232,255,0.5); box-shadow: 0 -10px 26px rgba(56,232,255,0.22);"></div>
+
+              <!-- Center Flight Trajectory Rail -->
+              <div class="absolute top-14 bottom-20 left-1/2 -translate-x-1/2 border-l-2 border-dashed border-[#38e8ff]/35"></div>
+              <div class="absolute left-1/2 -translate-x-1/2 w-1.5 rounded-full bg-gradient-to-t from-[#34f59f] via-[#38e8ff] to-[#ffd166]" style="bottom:80px; height:${Math.max(4, posY(0) - posY(digits))}px;"></div>
+
+              <!-- Rich Layered Clouds in Troposphere & Upper Atmosphere -->
+              <div class="absolute left-[5%] opacity-90" style="bottom:145px;"><div class="w-24 h-6 bg-white/90 rounded-sm"></div><div class="w-14 h-5 bg-white/90 rounded-sm -mt-8 ml-5"></div></div>
+              <div class="absolute right-[8%] opacity-85" style="bottom:195px;"><div class="w-28 h-6 bg-white/85 rounded-sm"></div><div class="w-16 h-5 bg-white/85 rounded-sm -mt-8 ml-6"></div></div>
+              <div class="absolute left-[14%] opacity-70" style="bottom:275px;"><div class="w-20 h-5 bg-white/80 rounded-sm"></div><div class="w-12 h-4 bg-white/80 rounded-sm -mt-6 ml-4"></div></div>
+              <div class="absolute right-[14%] opacity-55" style="bottom:355px;"><div class="w-24 h-3.5 bg-white/70 rounded-sm"></div></div>
+              <div class="absolute left-[10%] opacity-40" style="bottom:430px;"><div class="w-20 h-3 bg-white/60 rounded-sm"></div></div>
+
+              <!-- Planets & Space Stops -->
+              ${stopsHtml}
+
+              <!-- Earth Launchpad at Bottom -->
+              <div id="earthAnchor" class="absolute bottom-0 left-0 right-0 h-16 flex flex-col justify-end">
+                <div class="relative w-full h-11 bg-gradient-to-b from-[#2f9e5a] to-[#1a5c35] border-t-4 border-[#52d17f] flex items-center justify-center">
+                  <div class="absolute -top-10 left-1/2 -translate-x-12 w-3 h-11 bg-[#64748b] border border-[#cbd5e1]"></div>
+                  <div class="w-24 h-3.5 -mt-10 bg-[#334155] border-2 border-[#94a3b8]"></div>
+                  <span class="absolute bottom-1 text-xs font-black text-[#d7ffe5] tracking-wider">🌍 EARTH LAUNCHPAD · #0</span>
+                </div>
+              </div>
+
+              <!-- Player Rocket Positioned at Exact Digit Altitude -->
+              <div id="rocketAnchor" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center z-20" style="top:${rocketTop}px;">
+                <div class="px-2 py-0.5 mb-0.5 rounded-sm bg-[#070b16]/90 border-2 border-[#38e8ff] text-xs font-black text-[#38e8ff] whitespace-nowrap shadow-[0_0_10px_rgba(56,232,255,0.4)]">
+                  #${digits}
+                </div>
+                <div class="rocket-bob scale-110">${pixelRocketSvg()}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Floating Test Flight Controls -->
+          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-1.5 flex items-center justify-between gap-2 text-xs shadow-lg">
+            <span class="text-[#8899c2] font-black">TEST FLIGHT:</span>
+            <div class="flex gap-1.5">
+              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] font-black px-2.5 py-1 rounded-sm">+100</button>
+              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] font-black px-2.5 py-1 rounded-sm">+500</button>
+              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] font-black px-2.5 py-1 rounded-sm">0</button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderTrophies() {
       const digits = state.unlockedChunks * CHUNK_SIZE;
       const solidGold = getSolidGoldCount();
 
       const trophies = [
-        { name: "Solid Gold Sectors", val: solidGold, tiers: [10, 50, 125, 250, 400] },
-        { name: "Flawless Flight", val: state.bestRun, tiers: [50, 150, 314, 600, 1000] },
-        { name: "Full Orbit Count", val: state.fullOrbits, tiers: [10, 30, 75, 150, 300] },
-        { name: "Mission Streak", val: state.streak, tiers: [7, 30, 75, 150, 365] },
-        { name: "Thruster Burn", val: state.totalTyped, tiers: [1000, 10000, 50000, 100000, 250000] },
+        { id: "solid", name: "Solid Gold Sectors", desc: "Chunks currently cleanly memorized (drops if missed!)", val: solidGold, tiers: [10, 50, 125, 250, 400] },
+        { id: "flawless", name: "Flawless Flight", desc: "Longest Sudden Death run from 3.", val: state.bestRun, tiers: [50, 150, 314, 600, 1000] },
+        { id: "orbits", name: "Full Orbit Count", desc: "Completed Full Runs from 3. (25+ digits)", val: state.fullOrbits, tiers: [10, 30, 75, 150, 300] },
+        { id: "streak", name: "Mission Streak", desc: "Consecutive days practiced in 2027", val: state.streak, tiers: [7, 30, 75, 150, 365] },
+        { id: "burn", name: "Thruster Burn", desc: "Total digits typed across all quizzes", val: state.totalTyped, tiers: [1000, 10000, 50000, 100000, 250000] },
+        { id: "laser", name: "Laser Lock", desc: "Consecutive perfect Full Runs (25+ digits)", val: Math.min(state.fullOrbits, 3), tiers: [3, 7, 14, 30, 60] },
       ];
 
-      // Show rocket voyage stops (top = 2000 interstellar, bottom = 0 launchpad)
-      const reversedStops = [...LANDMARKS].reverse();
+      const unlockedCount = trophies.filter(t => getTier(t.val, t.tiers).name !== "LOCKED").length;
+      const eggsFound = EASTER_EGGS.filter(e => digits >= e.pos + e.code.length - 1).length;
+
+      // Selected trophy plaque inspector
+      const selTrophy = trophies.find(t => t.id === state.selectedTrophy) || trophies[0];
+      const selTier = getTier(selTrophy.val, selTrophy.tiers);
+      const selPct = selTier.next ? Math.min(100, (selTrophy.val / selTier.next) * 100) : 100;
+
+      const shelf1 = trophies.slice(0, 3);
+      const shelf2 = trophies.slice(3, 6);
+
+      const renderShelf = (items) => `
+        <div class="pt-3">
+          <div class="grid grid-cols-3 gap-2 px-2">
+            ${items.map(t => {
+              const tier = getTier(t.val, t.tiers);
+              const locked = tier.name === "LOCKED";
+              const active = selTrophy.id === t.id;
+              return `
+                <button data-trophy="${t.id}" class="trophy-btn flex flex-col items-center p-1.5 rounded-t-sm transition-transform active:scale-95 ${
+                  active ? "bg-[#16203a]/90 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
+                }">
+                  ${pixelTrophySvg(tier.color, locked)}
+                  <div class="text-[10px] font-black mt-1 truncate max-w-full" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
+                  <div class="text-[10px] text-[#eef3ff] font-bold truncate max-w-full">${t.name.split(" ")[0]}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="trophy-shelf h-4 rounded-sm w-full"></div>
+        </div>
+      `;
 
       return `
-        <!-- Rocket Voyage Preview -->
-        <section class="px-box rounded-sm p-3">
-          <div class="flex items-center justify-between mb-2">
-            <div class="pixel-title text-xs font-black text-[#38e8ff]">🚀 SOLAR SYSTEM CLIMB</div>
-            <span class="text-xs font-bold text-[#ffd166]">${digits} / 2,000</span>
+        <!-- Header Summary -->
+        <section class="px-box rounded-sm p-3 flex items-center justify-between">
+          <div>
+            <div class="pixel-title text-sm font-black text-[#ffd166]">🏆 TROPHY ROOM</div>
+            <div class="text-[11px] text-[#8899c2]">Tap any trophy to inspect tier progress</div>
           </div>
-          <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-            ${reversedStops.map((stop, idx) => {
-              const reached = digits >= stop.d;
-              const isCurrent = reached && (idx === 0 || digits < reversedStops[idx - 1].d);
-              return `
-                <div class="flex items-center gap-2 text-xs px-2 py-1 rounded-sm border ${
-                  isCurrent
-                    ? "bg-[#16203a] border-[#38e8ff] text-[#eef3ff]"
-                    : reached
-                      ? "bg-[#101c1a] border-[#34f59f]/50 text-[#34f59f]"
-                      : "bg-transparent border-[#2a3a63]/50 text-[#8899c2]/70"
-                }">
-                  <span class="w-11 text-right font-black">${stop.d}</span>
-                  <span>${stop.icon}</span>
-                  <span class="flex-1 font-bold truncate">${stop.name}</span>
-                  ${isCurrent ? `<span class="rocket-bob text-sm">🚀</span>` : reached ? `<span>✓</span>` : ""}
-                </div>
-              `;
-            }).join("")}
+          <div class="text-right text-xs font-black">
+            <div class="text-[#ffd166]">${unlockedCount}/${trophies.length}</div>
+            <div class="text-[10px] text-[#38e8ff]">${eggsFound}/${EASTER_EGGS.length} EGGS</div>
           </div>
         </section>
 
-        <!-- Tiered Trophies Preview -->
-        <section class="px-box rounded-sm p-3 space-y-2">
-          <div class="pixel-title text-xs font-black text-[#ffd166]">🏆 TROPHY CASE</div>
-          ${trophies.map(t => {
-            const tier = getTier(t.val, t.tiers);
-            const pct = tier.next ? Math.min(100, (t.val / tier.next) * 100) : 100;
-            return `
-              <div class="bg-[#0b1020] border border-[#2a3a63] rounded-sm p-2">
-                <div class="flex items-center justify-between text-xs mb-1">
-                  <span class="font-black text-[#eef3ff]">${t.name}</span>
-                  <span class="font-black" style="color:${tier.color}">${tier.name}</span>
-                </div>
-                <div class="h-1.5 bg-[#060914] rounded-sm overflow-hidden">
-                  <div class="h-full transition-all" style="width:${pct}%; background:${tier.color}"></div>
-                </div>
-                <div class="text-[11px] text-[#8899c2] mt-1">${t.val.toLocaleString()} ${tier.next ? `/ ${tier.next.toLocaleString()}` : "MAXED"}</div>
-              </div>
-            `;
-          }).join("")}
+        <!-- Engraved Plaque Inspector -->
+        <section class="px-box rounded-sm p-3 border-[#ffd166]/60">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-xs text-[#eef3ff]">${selTrophy.name.toUpperCase()}</div>
+            <span class="text-xs font-black px-1.5 py-0.5 rounded-sm border" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
+          </div>
+          <div class="text-[11px] text-[#8899c2] mt-1">${selTrophy.desc}</div>
+          <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden mt-2">
+            <div class="h-full transition-all" style="width:${Math.max(2, selPct)}%; background:${selTier.color}"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-[#8899c2] mt-1">
+            <span>${selTrophy.val.toLocaleString()} ${selTier.next ? `/ ${selTier.next.toLocaleString()}` : "MAXED!"}</span>
+            <span>TIERS: ${selTrophy.tiers.join(" · ")}</span>
+          </div>
         </section>
 
-        <!-- Real Pi Easter Eggs -->
-        <section class="px-box rounded-sm p-3 space-y-1.5">
-          <div class="pixel-title text-xs font-black text-[#38e8ff]">★ π EASTER EGGS</div>
-          <div class="grid grid-cols-1 gap-1.5">
-            ${EASTER_EGGS.slice(0, 6).map(e => {
+        <!-- Wooden Arcade Trophy Shelves -->
+        <section class="px-box rounded-sm p-2.5 bg-gradient-to-b from-[#131b31] to-[#0b1020]">
+          ${renderShelf(shelf1)}
+          ${renderShelf(shelf2)}
+        </section>
+
+        <!-- Metallic Easter Egg Relic Shelf -->
+        <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#10182d] to-[#090e1c]">
+          <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] mb-2">★ π EASTER EGG SHELF (${eggsFound}/${EASTER_EGGS.length})</div>
+          <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2 px-1">
+            ${EASTER_EGGS.map(e => {
               const found = digits >= e.pos + e.code.length - 1;
               return `
-                <div class="flex items-center justify-between text-xs px-2 py-1.5 rounded-sm border ${
-                  found ? "border-[#ffd166]/60 bg-[#ffd166]/10 text-[#ffe399]" : "border-[#2a3a63]/60 text-[#8899c2]"
-                }">
-                  <span class="font-bold truncate">${found ? `★ ${e.title} (${e.code})` : `??? ${e.hint}`}</span>
-                  <span class="text-[11px] shrink-0 ml-2">#${e.pos}</span>
+                <div class="flex flex-col items-center justify-center py-2.5 px-1 rounded-t-sm border-2 border-b-0 text-center ${
+                  found ? "bg-[#ffd166]/14 border-[#ffd166]/70 text-[#ffe399]" : "bg-[#0c1222] border-[#2a3a63]/55 text-[#6c7ca3]"
+                }" title="${found ? `${e.title} (${e.code})` : e.hint}">
+                  <div class="text-lg leading-none">${found ? "★" : "◆"}</div>
+                  <div class="text-xs font-black mt-1 truncate max-w-full">${found ? e.code : "???"}</div>
+                  <div class="text-[10px] opacity-80">#${e.pos}</div>
                 </div>
               `;
             }).join("")}
           </div>
-          <div class="text-[11px] text-[#8899c2] pt-0.5">+ ${EASTER_EGGS.length - 6} more hidden up to digit #2,000 (incl. 1989 at #1,000!)</div>
+          <div class="relic-shelf h-4 rounded-sm w-full mb-2"></div>
+          <div class="text-[11px] sm:text-xs text-[#8899c2] text-center">Includes <span class="text-[#ffd166] font-bold">1989</span> @ #1,000, <span class="text-[#38e8ff] font-bold">2027</span> @ #1,513 & <span class="text-[#ffd166] font-bold">7777</span> @ #1,589</div>
         </section>
       `;
     }
@@ -830,7 +1298,15 @@
         }
       }
       saveState();
-      render();
+  
+    // Register offline PWA service worker (works on HTTPS / GitHub Pages / localhost)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    render();
     }
 
     function bindViewEvents() {
@@ -894,11 +1370,79 @@
         saveState();
         render();
       };
+
+      const wallFullBtn = document.getElementById("wallFullBtn");
+      if (wallFullBtn) wallFullBtn.onclick = () => {
+        playBlip();
+        state.wallMode = "full";
+        saveState();
+        render();
+      };
+      const wallBig3Btn = document.getElementById("wallBig3Btn");
+      if (wallBig3Btn) wallBig3Btn.onclick = () => {
+        playBlip();
+        state.wallMode = "big3";
+        saveState();
+        render();
+      };
+
+      // Voyage scene jump & test controls
+      const jumpShip = document.getElementById("jumpShipBtn");
+      if (jumpShip) jumpShip.onclick = () => {
+        const r = document.getElementById("rocketAnchor");
+        if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "center" });
+      };
+      const jumpTop = document.getElementById("jumpTopBtn");
+      if (jumpTop) jumpTop.onclick = () => {
+        const v = document.getElementById("voyageScroll");
+        if (v) v.scrollTo({ top: 0, behavior: "smooth" });
+      };
+      const jumpEarth = document.getElementById("jumpEarthBtn");
+      if (jumpEarth) jumpEarth.onclick = () => {
+        const v = document.getElementById("voyageScroll");
+        if (v) v.scrollTo({ top: v.scrollHeight, behavior: "smooth" });
+      };
+      const sim100 = document.getElementById("sim100Btn");
+      if (sim100) sim100.onclick = () => {
+        const before = state.unlockedChunks;
+        state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 20);
+        for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 9 !== 4;
+        saveState();
+        showToast(`ALTITUDE: ${state.unlockedChunks * 5} DIGITS`, "#38e8ff");
+        render();
+      };
+      const sim500 = document.getElementById("sim500Btn");
+      if (sim500) sim500.onclick = () => {
+        const before = state.unlockedChunks;
+        state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 100);
+        for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 11 !== 3;
+        saveState();
+        showToast(`ALTITUDE: ${state.unlockedChunks * 5} DIGITS`, "#ffd166");
+        render();
+      };
+      const simResetShip = document.getElementById("simResetShipBtn");
+      if (simResetShip) simResetShip.onclick = () => {
+        state.unlockedChunks = 0;
+        state.chunkClean = {};
+        saveState();
+        showToast("BACK ON LAUNCHPAD", "#ff5c8a");
+        render();
+      };
+
+      // Trophy shelf selection
+      document.querySelectorAll(".trophy-btn").forEach(b => {
+        b.onclick = () => {
+          state.selectedTrophy = b.dataset.trophy;
+          saveState();
+          render();
+        };
+      });
     }
 
     // Global controls
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.onclick = () => {
+        playBlip();
         state.tab = btn.dataset.tab;
         if (state.tab === "quiz" && !quiz) resetQuizSession();
         saveState();
@@ -908,8 +1452,30 @@
 
     document.getElementById("soundToggle").onclick = () => {
       state.sound = !state.sound;
+      if (state.sound) playCoin();
       saveState();
       render();
+    };
+
+    const fakeJoy = document.getElementById("fakeJoyBtn");
+    if (fakeJoy) fakeJoy.onclick = () => {
+      playBlip();
+      showToast("🕹️ CLACK!", "#38e8ff");
+    };
+    const fakeA = document.getElementById("fakeBtnA");
+    if (fakeA) fakeA.onclick = () => {
+      playTone(523.25, 0.08, "square", 0.09);
+      showToast("★ A BUTTON!", "#ffd166");
+    };
+    const fakeB = document.getElementById("fakeBtnB");
+    if (fakeB) fakeB.onclick = () => {
+      playTone(659.25, 0.08, "square", 0.09);
+      showToast("★ B BUTTON!", "#34f59f");
+    };
+    const fakeCoin = document.getElementById("fakeCoinBtn");
+    if (fakeCoin) fakeCoin.onclick = () => {
+      playCoin();
+      showToast("🪙 CREDIT +1 · FREE PLAY!", "#ff5c8a");
     };
 
     document.getElementById("exportBtn").onclick = () => {
