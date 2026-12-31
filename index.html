@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PiQuest 2K — Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --pq-bg: #070b16;
+      --pq-panel: #10172b;
+      --pq-panel2: #16203a;
+      --pq-border: #2a3a63;
+      --pq-text: #eef3ff;
+      --pq-muted: #8899c2;
+      --pq-cyan: #38e8ff;
+      --pq-emerald: #34f59f;
+      --pq-gold: #ffd166;
+      --pq-gold-dim: #b5831b;
+      --pq-coral: #ff5c8a;
+      --pq-amber: #ff9f43;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(56, 232, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 90%, rgba(255, 209, 102, 0.07), transparent 42%),
+        var(--pq-bg);
+      color: var(--pq-text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      min-height: 100vh;
+    }
+
+    .crt::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+      z-index: 50;
+    }
+
+    .px-box {
+      background: var(--pq-panel);
+      border: 2px solid var(--pq-border);
+      box-shadow: 0 4px 0 #040711, inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .px-btn {
+      border: 2px solid rgba(255,255,255,0.18);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.6);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
+      user-select: none;
+    }
+    .px-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.6);
+    }
+
+    .pixel-title {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #000, 0 0 12px rgba(56, 232, 255, 0.35);
+    }
+
+    @keyframes goldShimmer {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(255,209,102,0.55), 0 0 10px rgba(255,209,102,0.18); border-color: #ffd166; }
+      50% { box-shadow: 0 0 0 1px rgba(255,232,140,0.9), 0 0 14px rgba(255,209,102,0.38); border-color: #fff0a8; }
+    }
+    .chunk-gold {
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.2), rgba(181, 131, 27, 0.14));
+      border: 2px solid var(--pq-gold);
+      color: #ffe399;
+      animation: goldShimmer 2.8s ease-in-out infinite;
+    }
+
+    .chunk-polish {
+      background: rgba(255, 92, 138, 0.14);
+      border: 2px dashed var(--pq-coral);
+      color: #ffadc4;
+    }
+
+    @keyframes activePulse {
+      0%, 100% { border-color: #38e8ff; box-shadow: 0 0 10px rgba(56,232,255,0.28); }
+      50% { border-color: #b8f6ff; box-shadow: 0 0 16px rgba(56,232,255,0.55); }
+    }
+    .chunk-active {
+      background: rgba(56, 232, 255, 0.14);
+      border: 2px solid var(--pq-cyan);
+      color: #c7f9ff;
+      animation: activePulse 1.6s ease-in-out infinite;
+    }
+
+    .chunk-locked {
+      background: rgba(255, 255, 255, 0.02);
+      border: 2px solid rgba(42, 58, 99, 0.55);
+      color: rgba(136, 153, 194, 0.32);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(4px); }
+    }
+    .do-shake { animation: shake 0.28s ease; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0.4; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .pop-in { animation: popIn 0.14s ease-out; }
+
+    @keyframes rocketBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .rocket-bob { animation: rocketBob 1.8s ease-in-out infinite; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="crt flex justify-center">
+  <!-- Phone-first Arcade Shell -->
+  <div id="app" class="w-full max-w-[440px] min-h-screen flex flex-col relative pb-20">
+
+    <!-- Top Arcade Header -->
+    <header class="sticky top-0 z-30 bg-[#070b16]/95 backdrop-blur border-b-2 border-[#2a3a63] px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-sm bg-[#16203a] border-2 border-[#38e8ff] flex items-center justify-center shrink-0">
+          <span class="text-[#38e8ff] font-black text-sm leading-none">π</span>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="pixel-title text-sm font-black text-[#eef3ff] truncate">PIQUEST 2K</div>
+          <div class="text-[11px] text-[#8899c2]">2027 PROTOTYPE</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-xs font-bold px-2 py-1 rounded-sm" title="Toggle 8-bit audio">SFX: ON</button>
+        <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-bold px-2 py-1 rounded-sm" title="Export JSON save">SAVE</button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="mainView" class="flex-1 p-3 space-y-3"></main>
+
+    <!-- Toast Banner -->
+    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
+      <div id="toastInner" class="px-3 py-2 rounded-sm border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-xs font-black tracking-wider shadow-lg text-center"></div>
+    </div>
+
+    <!-- Bottom Arcade Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-[#0b1020]/98 border-t-2 border-[#2a3a63] grid grid-cols-4 px-1 py-1.5 gap-1">
+      <button data-tab="hub" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
+        <span>🏠</span><span>HUB</span>
+      </button>
+      <button data-tab="quiz" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
+        <span>🎮</span><span>QUIZ</span>
+      </button>
+      <button data-tab="wall" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
+        <span>🧱</span><span>WALL</span>
+      </button>
+      <button data-tab="ship" class="nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5">
+        <span>🚀</span><span>SHIP</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Verified first 2,000 fractional digits of Pi (computed via Chudnovsky)
+    const PI_2000 =
+      "14159265358979323846264338327950288419716939937510" +
+      "58209749445923078164062862089986280348253421170679" +
+      "82148086513282306647093844609550582231725359408128" +
+      "48111745028410270193852110555964462294895493038196" +
+      "44288109756659334461284756482337867831652712019091" +
+      "45648566923460348610454326648213393607260249141273" +
+      "72458700660631558817488152092096282925409171536436" +
+      "78925903600113305305488204665213841469519415116094" +
+      "33057270365759591953092186117381932611793105118548" +
+      "07446237996274956735188575272489122793818301194912" +
+      "98336733624406566430860213949463952247371907021798" +
+      "60943702770539217176293176752384674818467669405132" +
+      "00056812714526356082778577134275778960917363717872" +
+      "14684409012249534301465495853710507922796892589235" +
+      "42019956112129021960864034418159813629774771309960" +
+      "51870721134999999837297804995105973173281609631859" +
+      "50244594553469083026425223082533446850352619311881" +
+      "71010003137838752886587533208381420617177669147303" +
+      "59825349042875546873115956286388235378759375195778" +
+      "18577805321712268066130019278766111959092164201989" +
+      "38095257201065485863278865936153381827968230301952" +
+      "03530185296899577362259941389124972177528347913151" +
+      "55748572424541506959508295331168617278558890750983" +
+      "81754637464939319255060400927701671139009848824012" +
+      "85836160356370766010471018194295559619894676783744" +
+      "94482553797747268471040475346462080466842590694912" +
+      "93313677028989152104752162056966024058038150193511" +
+      "25338243003558764024749647326391419927260426992279" +
+      "67823547816360093417216412199245863150302861829745" +
+      "55706749838505494588586926995690927210797509302955" +
+      "32116534498720275596023648066549911988183479775356" +
+      "63698074265425278625518184175746728909777727938000" +
+      "81647060016145249192173217214772350141441973568548" +
+      "16136115735255213347574184946843852332390739414333" +
+      "45477624168625189835694855620992192221842725502542" +
+      "56887671790494601653466804988627232791786085784383" +
+      "82796797668145410095388378636095068006422512520511" +
+      "73929848960841284886269456042419652850222106611863" +
+      "06744278622039194945047123713786960956364371917287" +
+      "46776465757396241389086583264599581339047802759009";
+
+    const CHUNK_SIZE = 5;
+    const TOTAL_CHUNKS = 400; // 2000 digits
+
+    const LANDMARKS = [
+      { d: 0, name: "Launchpad", icon: "🌍" },
+      { d: 5, name: "Liftoff!", icon: "🔥" },
+      { d: 15, name: "NASA Nav Spec", icon: "🛰️" },
+      { d: 50, name: "Stratosphere", icon: "🌌" },
+      { d: 100, name: "Kármán Line", icon: "✨" },
+      { d: 250, name: "The Moon", icon: "🌙" },
+      { d: 314, name: "Lunar π Orbit", icon: "🥧" },
+      { d: 500, name: "Venus Flyby", icon: "🌕" },
+      { d: 628, name: "Mars (τ×100)", icon: "🔴" },
+      { d: 750, name: "Asteroid Belt", icon: "☄️" },
+      { d: 850, name: "Jupiter", icon: "🟠" },
+      { d: 1000, name: "Saturn · Halfway!", icon: "🪐" },
+      { d: 1250, name: "Uranus", icon: "🩵" },
+      { d: 1500, name: "Neptune", icon: "🔵" },
+      { d: 1700, name: "Pluto & Kuiper", icon: "❄️" },
+      { d: 1825, name: "Heliopause (2027)", icon: "☀️" },
+      { d: 1900, name: "Voyager 1 Zone", icon: "📡" },
+      { d: 2000, name: "Interstellar 2K", icon: "🏆" },
+    ];
+
+    const EASTER_EGGS = [
+      { pos: 351, code: "789", title: "Straight Flush", hint: "Three climbing digits" },
+      { pos: 395, code: "116", title: "Nov 6", hint: "A certain short birthday" },
+      { pos: 409, code: "365", title: "Full Year", hint: "Days in a non-leap year" },
+      { pos: 600, code: "2000", title: "Foreshadowing", hint: "Your final destination appears early" },
+      { pos: 762, code: "999999", title: "Feynman Point", hint: "Six of the same in a row" },
+      { pos: 854, code: "1000", title: "Kilo Signal", hint: "Halfway mark spotted early" },
+      { pos: 889, code: "1776", title: "Founding Digits", hint: "Historic American year" },
+      { pos: 959, code: "321", title: "Launch Sequence", hint: "Rocket countdown" },
+      { pos: 997, code: "1989", title: "Birth Year at Halfway", hint: "Lands right on digit #1,000!" },
+      { pos: 1272, code: "404", title: "Digit Not Found", hint: "Classic HTTP error" },
+      { pos: 1510, code: "9872027", title: "2027 Countdown", hint: "Countdown into your resolution year" },
+      { pos: 1589, code: "7777", title: "Arcade Jackpot", hint: "Four lucky sevens" },
+      { pos: 1924, code: "123", title: "Final Approach", hint: "One, two, three..." },
+    ];
+
+    const STORAGE_KEY = "piquest_2k_proto_v1";
+
+    function makeDefaultState() {
+      // Seeded demo state so user immediately sees Solid Gold vs Needs Polish vs Active vs Locked
+      return {
+        unlockedChunks: 5, // 25 digits unlocked; active chunk is #6 (26-30)
+        // true = currently cleanly memorized (Solid Gold), false = needs polish
+        chunkClean: { 0: true, 1: true, 2: false, 3: true, 4: true },
+        streak: 4,
+        bestRun: 25,
+        totalTyped: 142,
+        fullOrbits: 3,
+        sound: true,
+        peek: true,
+        quizMode: "hearts", // sudden | hearts | drill
+        quizScope: "full",  // full | recent
+        selectedChunk: null,
+        tab: "hub",
+      };
+    }
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return makeDefaultState();
+        return { ...makeDefaultState(), ...JSON.parse(raw) };
+      } catch {
+        return makeDefaultState();
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Active quiz session (ephemeral)
+    let quiz = null;
+    function resetQuizSession() {
+      const targetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
+      const startIdx = state.quizScope === "recent" ? Math.max(0, targetEnd - 30) : 0;
+      quiz = {
+        startIdx,
+        targetEnd,
+        cursor: startIdx,
+        hearts: 3,
+        mistakes: 0,
+        status: "playing", // playing | won | lost
+        lastWrong: null,
+        missedChunks: new Set(),
+        shake: false,
+      };
+    }
+
+    // Simple 8-bit Web Audio synth
+    let audioCtx = null;
+    const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+    function playDigitTone(digit) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "triangle";
+        o.frequency.value = SCALE[digit % 10];
+        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.12);
+      } catch {}
+    }
+    function playErrorTone() {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(150, audioCtx.currentTime);
+        o.frequency.linearRampToValueAtTime(95, audioCtx.currentTime + 0.18);
+        g.gain.setValueAtTime(0.09, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.21);
+      } catch {}
+    }
+    function playFanfare() {
+      if (!state.sound) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        setTimeout(() => {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "square";
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + 0.17);
+          } catch {}
+        }, i * 75);
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg, color = "#ffd166") {
+      const el = document.getElementById("toast");
+      const inner = document.getElementById("toastInner");
+      inner.textContent = msg;
+      inner.style.borderColor = color;
+      inner.style.color = color;
+      el.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2200);
+    }
+
+    function getSolidGoldCount() {
+      let c = 0;
+      for (let i = 0; i < state.unlockedChunks; i++) {
+        if (state.chunkClean[i] !== false) c++;
+      }
+      return c;
+    }
+
+    function getCurrentLandmark(digits) {
+      let cur = LANDMARKS[0];
+      let next = LANDMARKS[1];
+      for (let i = 0; i < LANDMARKS.length; i++) {
+        if (digits >= LANDMARKS[i].d) {
+          cur = LANDMARKS[i];
+          next = LANDMARKS[i + 1] || null;
+        }
+      }
+      return { cur, next };
+    }
+
+    function chunkDigits(idx) {
+      return PI_2000.slice(idx * CHUNK_SIZE, (idx + 1) * CHUNK_SIZE);
+    }
+
+    function advanceChunk() {
+      if (state.unlockedChunks >= TOTAL_CHUNKS) {
+        showToast("2,000 DIGITS CLEARED!", "#34f59f");
+        return;
+      }
+      // Mark the just-completed active chunk as Solid Gold
+      state.chunkClean[state.unlockedChunks] = true;
+      state.unlockedChunks++;
+      saveState();
+      playFanfare();
+      const d = state.unlockedChunks * CHUNK_SIZE;
+      showToast(`STAGE CLEAR! #${d - 4}–${d} LOCKED IN`, "#34f59f");
+    }
+
+    function getTier(val, tiers) {
+      const names = ["LOCKED", "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND"];
+      const colors = ["#5c6c94", "#cd7f32", "#cbd5e1", "#ffd166", "#38e8ff", "#d98cff"];
+      let idx = 0;
+      for (let i = 0; i < tiers.length; i++) {
+        if (val >= tiers[i]) idx = i + 1;
+      }
+      return { name: names[idx], color: colors[idx], next: tiers[idx] || null };
+    }
+
+    function render() {
+      // Update header & nav state
+      document.getElementById("soundToggle").textContent = state.sound ? "SFX: ON" : "SFX: OFF";
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = "nav-btn py-2 rounded-sm text-xs font-black tracking-wide flex flex-col items-center gap-0.5 border-2 " +
+          (active
+            ? "bg-[#16203a] border-[#38e8ff] text-[#38e8ff]"
+            : "bg-transparent border-transparent text-[#8899c2]");
+      });
+
+      const root = document.getElementById("mainView");
+      if (state.tab === "hub") root.innerHTML = renderHub();
+      else if (state.tab === "quiz") root.innerHTML = renderQuiz();
+      else if (state.tab === "wall") root.innerHTML = renderWall();
+      else root.innerHTML = renderShip();
+
+      bindViewEvents();
+    }
+
+    function renderHub() {
+      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const activeIdx = Math.min(state.unlockedChunks, TOTAL_CHUNKS - 1);
+      const activeSeq = chunkDigits(activeIdx);
+      const solidGold = getSolidGoldCount();
+      const needsPolish = state.unlockedChunks - solidGold;
+      const { cur, next } = getCurrentLandmark(digits);
+      const pct = Math.min(100, (digits / 2000) * 100);
+
+      return `
+        <!-- Hero: Current 5-Digit Stage -->
+        <section class="px-box rounded-sm p-3.5 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-black text-[#38e8ff] tracking-wider">STAGE ${String(activeIdx + 1).padStart(2, "0")} · #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
+            <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-bold px-2 py-0.5 rounded-sm">
+              ${state.peek ? "HIDE" : "PEEK"}
+            </button>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 my-2">
+            ${activeSeq.split("").map(d => `
+              <div class="h-14 rounded-sm bg-[#090f20] border-2 border-[#38e8ff] flex items-center justify-center text-2xl font-black text-[#eef3ff] shadow-[0_0_12px_rgba(56,232,255,0.2)]">
+                ${state.peek ? d : "?"}
+              </div>
+            `).join("")}
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-3">
+            <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-black text-sm py-2.5 rounded-sm tracking-wider">
+              ▶ PLAY QUIZ
+            </button>
+            <button id="manualAdvanceBtn" class="px-btn bg-[#16203a] text-[#ffd166] font-black text-xs px-3 py-2.5 rounded-sm" title="Unlock next 5 digits">
+              +5 NEXT
+            </button>
+          </div>
+        </section>
+
+        <!-- Mini Rocket Altitude Bar -->
+        <section class="px-box rounded-sm p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-black text-[#eef3ff]">${cur.icon} ${cur.name.toUpperCase()}</span>
+            <span class="text-[#38e8ff] font-bold">${digits} / 2,000</span>
+          </div>
+          <div class="h-3 bg-[#080c18] border border-[#2a3a63] rounded-sm overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(1.5, pct)}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-[#8899c2] mt-1">
+            <span>${pct.toFixed(1)}% TO INTERSTELLAR</span>
+            <span>${next ? `NEXT: ${next.icon} ${next.d}` : "COMPLETE!"}</span>
+          </div>
+        </section>
+
+        <!-- Core Stats Grid -->
+        <section class="grid grid-cols-2 gap-2.5">
+          <div class="px-box rounded-sm p-3">
+            <div class="text-[11px] text-[#8899c2] font-bold">MEMORIZED</div>
+            <div class="text-2xl font-black text-[#38e8ff] mt-0.5">${digits}</div>
+            <div class="text-[11px] text-[#8899c2]">${state.unlockedChunks} / 400 chunks</div>
+          </div>
+          <div class="px-box rounded-sm p-3 border-[#ffd166]/60">
+            <div class="text-[11px] text-[#ffd166] font-bold">SOLID GOLD</div>
+            <div class="text-2xl font-black text-[#ffd166] mt-0.5">${solidGold}</div>
+            <div class="text-[11px] ${needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"}">
+              ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
+            </div>
+          </div>
+          <div class="px-box rounded-sm p-3">
+            <div class="text-[11px] text-[#8899c2] font-bold">STREAK</div>
+            <div class="text-2xl font-black text-[#34f59f] mt-0.5">${state.streak}d</div>
+            <div class="text-[11px] text-[#8899c2]">Daily habit</div>
+          </div>
+          <div class="px-box rounded-sm p-3">
+            <div class="text-[11px] text-[#8899c2] font-bold">BEST RUN</div>
+            <div class="text-2xl font-black text-[#eef3ff] mt-0.5">${state.bestRun}</div>
+            <div class="text-[11px] text-[#8899c2]">${state.fullOrbits} full orbits</div>
+          </div>
+        </section>
+
+        <!-- Prototype Controls Strip -->
+        <section class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-[#8899c2] font-bold">DEMO:</span>
+          <div class="flex gap-1.5">
+            <button id="sim50Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-[11px] font-bold px-2 py-1 rounded-sm">+50 DIGITS</button>
+            <button id="simResetBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-[11px] font-bold px-2 py-1 rounded-sm">RESET 0</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderQuiz() {
+      if (!quiz) resetQuizSession();
+      const entered = PI_2000.slice(quiz.startIdx, quiz.cursor);
+      const totalInRun = quiz.targetEnd - quiz.startIdx;
+      const doneInRun = quiz.cursor - quiz.startIdx;
+      const pct = Math.min(100, (doneInRun / totalInRun) * 100);
+      const tail = entered.slice(-14);
+      const expected = PI_2000[quiz.cursor];
+
+      const heartsHtml = state.quizMode === "hearts"
+        ? [0, 1, 2].map(i => `<span class="text-base ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
+        : state.quizMode === "sudden"
+          ? `<span class="text-xs font-black text-[#ff5c8a]">1 LIFE</span>`
+          : `<span class="text-xs font-black text-[#34f59f]">DRILL ∞</span>`;
+
+      let overlay = "";
+      if (quiz.status === "won") {
+        overlay = `
+          <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5">
+            <div class="pixel-title text-base font-black text-[#34f59f]">★ STAGE CLEAR! ★</div>
+            <div class="text-xs text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-black text-xs py-2.5 rounded-sm">RUN IT BACK</button>
+              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-black text-xs py-2.5 rounded-sm">NEXT 5 →</button>
+            </div>
+          </div>
+        `;
+      } else if (quiz.status === "lost") {
+        overlay = `
+          <div class="px-box rounded-sm p-4 border-[#ff5c8a] text-center space-y-2.5">
+            <div class="pixel-title text-base font-black text-[#ff5c8a]">GAME OVER</div>
+            <div class="text-xs text-[#eef3ff]">Reached digit #${quiz.cursor} (expected <span class="text-[#ffd166] font-black">${expected}</span>, pressed ${quiz.lastWrong})</div>
+            <div class="text-[11px] text-[#ffadc4]">Chunk #${Math.floor(quiz.cursor / 5) + 1} marked as Needs Polish</div>
+            <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-black text-xs py-2.5 rounded-sm">TRY AGAIN</button>
+          </div>
+        `;
+      }
+
+      return `
+        <!-- Mode Picker -->
+        <section class="flex gap-1.5">
+          ${[
+            ["sudden", "SUDDEN DEATH"],
+            ["hearts", "3 HEARTS"],
+            ["drill", "DRILL"],
+          ].map(([id, label]) => `
+            <button data-mode="${id}" class="mode-btn px-btn flex-1 py-1.5 rounded-sm text-[11px] font-black ${
+              state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
+            }">${label}</button>
+          `).join("")}
+        </section>
+
+        <!-- Scope + Hearts -->
+        <section class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex gap-1">
+            <button data-scope="full" class="scope-btn px-2 py-1 rounded-sm border font-bold ${
+              state.quizScope === "full" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
+            }">FULL 3.</button>
+            <button data-scope="recent" class="scope-btn px-2 py-1 rounded-sm border font-bold ${
+              state.quizScope === "recent" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
+            }">LAST 25+5</button>
+          </div>
+          <div class="flex items-center gap-1">${heartsHtml}</div>
+        </section>
+
+        <!-- Live Digit Screen -->
+        <section id="quizScreen" class="px-box rounded-sm p-3 space-y-2 ${quiz.shake ? "do-shake" : ""}">
+          <div class="flex justify-between text-[11px] text-[#8899c2]">
+            <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
+            <span class="text-[#ffd166]">${doneInRun} / ${totalInRun}</span>
+          </div>
+          <div class="h-14 rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 flex items-center justify-end overflow-hidden text-xl font-black tracking-widest">
+            <span class="text-[#8899c2] mr-1">${quiz.startIdx === 0 ? "3." : "…"}</span>
+            <span class="text-[#34f59f]">${tail}</span>
+            <span class="inline-block w-3 h-6 bg-[#38e8ff] ml-1 animate-pulse"></span>
+          </div>
+          <div class="h-2 bg-[#080c18] rounded-sm overflow-hidden">
+            <div class="h-full bg-[#38e8ff] transition-all duration-150" style="width:${pct}%"></div>
+          </div>
+        </section>
+
+        ${overlay || `
+        <!-- Chunky Arcade Numpad -->
+        <section class="grid grid-cols-3 gap-2 pt-1">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `
+            <button data-digit="${n}" class="pad-btn px-btn h-14 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-2xl font-black">${n}</button>
+          `).join("")}
+          <button id="peekHintBtn" class="px-btn h-14 rounded-sm bg-[#10172b] text-[#ffd166] text-xs font-black">HINT</button>
+          <button data-digit="0" class="pad-btn px-btn h-14 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-2xl font-black">0</button>
+          <button id="retryQuizBtn" class="px-btn h-14 rounded-sm bg-[#10172b] text-[#ff5c8a] text-xs font-black">RESET</button>
+        </section>
+        `}
+      `;
+    }
+
+    function renderWall() {
+      const solidGold = getSolidGoldCount();
+      const needsPolish = state.unlockedChunks - solidGold;
+      const sel = state.selectedChunk;
+
+      let inspector = "";
+      if (sel !== null && sel >= 0 && sel < TOTAL_CHUNKS) {
+        const startD = sel * 5 + 1;
+        const endD = startD + 4;
+        const unlocked = sel < state.unlockedChunks;
+        const isClean = state.chunkClean[sel] !== false;
+        const egg = EASTER_EGGS.find(e => e.pos >= startD && e.pos <= endD);
+        inspector = `
+          <div class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-black text-[#eef3ff]">CHUNK #${sel + 1} · DIGITS ${startD}–${endD} ${egg && unlocked ? "★" : ""}</div>
+              <div class="text-[11px] ${!unlocked ? "text-[#8899c2]" : isClean ? "text-[#ffd166]" : "text-[#ff5c8a]"}">
+                ${!unlocked ? "Locked" : isClean ? "SOLID GOLD (Cleanly memorized)" : "NEEDS POLISH (Missed recently)"}
+                ${egg && unlocked ? ` · ${egg.title}` : ""}
+              </div>
+            </div>
+            ${unlocked ? `
+              <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-[11px] font-bold px-2 py-1 rounded-sm shrink-0">
+                ${isClean ? "MARK MISS" : "MARK GOLD"}
+              </button>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      const chunksHtml = [];
+      for (let i = 0; i < TOTAL_CHUNKS; i++) {
+        const seq = chunkDigits(i);
+        const startD = i * 5 + 1;
+        const hasEgg = i < state.unlockedChunks && EASTER_EGGS.some(e => e.pos >= startD && e.pos <= startD + 4);
+        let cls = "chunk-locked";
+        if (i < state.unlockedChunks) {
+          cls = state.chunkClean[i] === false ? "chunk-polish" : "chunk-gold";
+        } else if (i === state.unlockedChunks) {
+          cls = "chunk-active";
+        }
+        chunksHtml.push(`
+          <button data-chunk="${i}" class="chunk-cell ${cls} rounded-sm py-1.5 px-1 text-center font-black text-xs tracking-wider relative">
+            ${seq}
+            ${hasEgg ? `<span class="absolute -top-1 -right-1 text-[10px] text-[#38e8ff]">★</span>` : ""}
+          </button>
+        `);
+      }
+
+      return `
+        <section class="px-box rounded-sm p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+          <span class="text-[#ffd166]">■ GOLD ${solidGold}</span>
+          <span class="text-[#ff5c8a]">■ POLISH ${needsPolish}</span>
+          <span class="text-[#38e8ff]">■ ACTIVE 1</span>
+          <span class="text-[#8899c2]">■ ALL 2,000</span>
+        </section>
+        ${inspector}
+        <section class="grid grid-cols-4 gap-1.5">
+          ${chunksHtml.join("")}
+        </section>
+      `;
+    }
+
+    function renderShip() {
+      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const solidGold = getSolidGoldCount();
+
+      const trophies = [
+        { name: "Solid Gold Sectors", val: solidGold, tiers: [10, 50, 125, 250, 400] },
+        { name: "Flawless Flight", val: state.bestRun, tiers: [50, 150, 314, 600, 1000] },
+        { name: "Full Orbit Count", val: state.fullOrbits, tiers: [10, 30, 75, 150, 300] },
+        { name: "Mission Streak", val: state.streak, tiers: [7, 30, 75, 150, 365] },
+        { name: "Thruster Burn", val: state.totalTyped, tiers: [1000, 10000, 50000, 100000, 250000] },
+      ];
+
+      // Show rocket voyage stops (top = 2000 interstellar, bottom = 0 launchpad)
+      const reversedStops = [...LANDMARKS].reverse();
+
+      return `
+        <!-- Rocket Voyage Preview -->
+        <section class="px-box rounded-sm p-3">
+          <div class="flex items-center justify-between mb-2">
+            <div class="pixel-title text-xs font-black text-[#38e8ff]">🚀 SOLAR SYSTEM CLIMB</div>
+            <span class="text-xs font-bold text-[#ffd166]">${digits} / 2,000</span>
+          </div>
+          <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+            ${reversedStops.map((stop, idx) => {
+              const reached = digits >= stop.d;
+              const isCurrent = reached && (idx === 0 || digits < reversedStops[idx - 1].d);
+              return `
+                <div class="flex items-center gap-2 text-xs px-2 py-1 rounded-sm border ${
+                  isCurrent
+                    ? "bg-[#16203a] border-[#38e8ff] text-[#eef3ff]"
+                    : reached
+                      ? "bg-[#101c1a] border-[#34f59f]/50 text-[#34f59f]"
+                      : "bg-transparent border-[#2a3a63]/50 text-[#8899c2]/70"
+                }">
+                  <span class="w-11 text-right font-black">${stop.d}</span>
+                  <span>${stop.icon}</span>
+                  <span class="flex-1 font-bold truncate">${stop.name}</span>
+                  ${isCurrent ? `<span class="rocket-bob text-sm">🚀</span>` : reached ? `<span>✓</span>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </section>
+
+        <!-- Tiered Trophies Preview -->
+        <section class="px-box rounded-sm p-3 space-y-2">
+          <div class="pixel-title text-xs font-black text-[#ffd166]">🏆 TROPHY CASE</div>
+          ${trophies.map(t => {
+            const tier = getTier(t.val, t.tiers);
+            const pct = tier.next ? Math.min(100, (t.val / tier.next) * 100) : 100;
+            return `
+              <div class="bg-[#0b1020] border border-[#2a3a63] rounded-sm p-2">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="font-black text-[#eef3ff]">${t.name}</span>
+                  <span class="font-black" style="color:${tier.color}">${tier.name}</span>
+                </div>
+                <div class="h-1.5 bg-[#060914] rounded-sm overflow-hidden">
+                  <div class="h-full transition-all" style="width:${pct}%; background:${tier.color}"></div>
+                </div>
+                <div class="text-[11px] text-[#8899c2] mt-1">${t.val.toLocaleString()} ${tier.next ? `/ ${tier.next.toLocaleString()}` : "MAXED"}</div>
+              </div>
+            `;
+          }).join("")}
+        </section>
+
+        <!-- Real Pi Easter Eggs -->
+        <section class="px-box rounded-sm p-3 space-y-1.5">
+          <div class="pixel-title text-xs font-black text-[#38e8ff]">★ π EASTER EGGS</div>
+          <div class="grid grid-cols-1 gap-1.5">
+            ${EASTER_EGGS.slice(0, 6).map(e => {
+              const found = digits >= e.pos + e.code.length - 1;
+              return `
+                <div class="flex items-center justify-between text-xs px-2 py-1.5 rounded-sm border ${
+                  found ? "border-[#ffd166]/60 bg-[#ffd166]/10 text-[#ffe399]" : "border-[#2a3a63]/60 text-[#8899c2]"
+                }">
+                  <span class="font-bold truncate">${found ? `★ ${e.title} (${e.code})` : `??? ${e.hint}`}</span>
+                  <span class="text-[11px] shrink-0 ml-2">#${e.pos}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="text-[11px] text-[#8899c2] pt-0.5">+ ${EASTER_EGGS.length - 6} more hidden up to digit #2,000 (incl. 1989 at #1,000!)</div>
+        </section>
+      `;
+    }
+
+    function handleDigitPress(d) {
+      if (!quiz || quiz.status !== "playing") return;
+      const expected = PI_2000[quiz.cursor];
+      state.totalTyped++;
+
+      if (String(d) === expected) {
+        playDigitTone(d);
+        quiz.cursor++;
+        if (quiz.cursor > state.bestRun && quiz.startIdx === 0 && quiz.mistakes === 0) {
+          state.bestRun = quiz.cursor;
+        }
+        // Check if we finished the whole target run!
+        if (quiz.cursor >= quiz.targetEnd) {
+          quiz.status = "won";
+          if (quiz.startIdx === 0 && quiz.targetEnd >= 25) state.fullOrbits++;
+          // Restore any unlocked chunk that was passed cleanly in this run
+          const startChunk = Math.floor(quiz.startIdx / CHUNK_SIZE);
+          const endChunk = Math.min(state.unlockedChunks, Math.floor(quiz.targetEnd / CHUNK_SIZE));
+          for (let c = startChunk; c < endChunk; c++) {
+            if (!quiz.missedChunks.has(c)) state.chunkClean[c] = true;
+          }
+          playFanfare();
+        }
+      } else {
+        playErrorTone();
+        quiz.mistakes++;
+        quiz.lastWrong = d;
+        const cIdx = Math.floor(quiz.cursor / CHUNK_SIZE);
+        quiz.missedChunks.add(cIdx);
+        // Drop Solid Gold immediately if this chunk was already unlocked!
+        if (cIdx < state.unlockedChunks) {
+          state.chunkClean[cIdx] = false;
+        }
+        quiz.shake = true;
+        setTimeout(() => { if (quiz) { quiz.shake = false; const s = document.getElementById("quizScreen"); if (s) s.classList.remove("do-shake"); } }, 280);
+
+        if (state.quizMode === "sudden") {
+          quiz.status = "lost";
+        } else if (state.quizMode === "hearts") {
+          quiz.hearts--;
+          if (quiz.hearts <= 0) quiz.status = "lost";
+          else showToast(`MISS! EXPECTED ${expected} (${quiz.hearts} ♥ LEFT)`, "#ff5c8a");
+        } else {
+          showToast(`EXPECTED ${expected}`, "#ff5c8a");
+        }
+      }
+      saveState();
+      render();
+    }
+
+    function bindViewEvents() {
+      const peekBtn = document.getElementById("peekToggle");
+      if (peekBtn) peekBtn.onclick = () => { state.peek = !state.peek; saveState(); render(); };
+
+      const goQuiz = document.getElementById("goQuizBtn");
+      if (goQuiz) goQuiz.onclick = () => { state.tab = "quiz"; resetQuizSession(); saveState(); render(); };
+
+      const advBtn = document.getElementById("manualAdvanceBtn");
+      if (advBtn) advBtn.onclick = () => { advanceChunk(); resetQuizSession(); render(); };
+
+      const sim50 = document.getElementById("sim50Btn");
+      if (sim50) sim50.onclick = () => {
+        const before = state.unlockedChunks;
+        state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 10);
+        for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 7 !== 3;
+        state.bestRun = Math.max(state.bestRun, state.unlockedChunks * 5 - 10);
+        saveState();
+        showToast(`SIMULATED TO ${state.unlockedChunks * 5} DIGITS`, "#38e8ff");
+        render();
+      };
+
+      const simReset = document.getElementById("simResetBtn");
+      if (simReset) simReset.onclick = () => {
+        state = { ...makeDefaultState(), unlockedChunks: 0, chunkClean: {}, bestRun: 0, streak: 0, totalTyped: 0, fullOrbits: 0 };
+        saveState();
+        resetQuizSession();
+        showToast("RESET TO LAUNCHPAD", "#ff5c8a");
+        render();
+      };
+
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.onclick = () => { state.quizMode = b.dataset.mode; saveState(); resetQuizSession(); render(); };
+      });
+      document.querySelectorAll(".scope-btn").forEach(b => {
+        b.onclick = () => { state.quizScope = b.dataset.scope; saveState(); resetQuizSession(); render(); };
+      });
+      document.querySelectorAll(".pad-btn").forEach(b => {
+        b.onclick = () => handleDigitPress(Number(b.dataset.digit));
+      });
+      const retry = document.getElementById("retryQuizBtn");
+      if (retry) retry.onclick = () => { resetQuizSession(); render(); };
+
+      const unlockNext = document.getElementById("unlockNextBtn");
+      if (unlockNext) unlockNext.onclick = () => { advanceChunk(); resetQuizSession(); render(); };
+
+      const hintBtn = document.getElementById("peekHintBtn");
+      if (hintBtn) hintBtn.onclick = () => {
+        if (quiz && quiz.status === "playing") showToast(`NEXT DIGIT: ${PI_2000[quiz.cursor]}`, "#ffd166");
+      };
+
+      document.querySelectorAll(".chunk-cell").forEach(b => {
+        b.onclick = () => { state.selectedChunk = Number(b.dataset.chunk); render(); };
+      });
+
+      const toggleClean = document.getElementById("toggleChunkCleanBtn");
+      if (toggleClean) toggleClean.onclick = () => {
+        const i = state.selectedChunk;
+        state.chunkClean[i] = state.chunkClean[i] === false ? true : false;
+        saveState();
+        render();
+      };
+    }
+
+    // Global controls
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.tab = btn.dataset.tab;
+        if (state.tab === "quiz" && !quiz) resetQuizSession();
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById("soundToggle").onclick = () => {
+      state.sound = !state.sound;
+      saveState();
+      render();
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "piquest-2k-save.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("SAVE EXPORTED (.JSON)", "#ffd166");
+    };
+
+    // Physical keyboard support when on Quiz tab
+    window.addEventListener("keydown", (e) => {
+      if (state.tab !== "quiz") return;
+      if (e.key >= "0" && e.key <= "9") {
+        handleDigitPress(Number(e.key));
+      } else if (e.key.toLowerCase() === "r") {
+        resetQuizSession(); render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
