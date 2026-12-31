@@ -1,4 +1,4 @@
-const CACHE_NAME = "piquest-2k-v3";
+const CACHE_NAME = "piquest-2k-v4";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

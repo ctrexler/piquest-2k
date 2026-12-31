@@ -445,10 +445,12 @@
     ];
 
     const EASTER_EGGS = [
+      { pos: 153, code: "111", title: "First Triple", hint: "First repeating triple digit in π" },
       { pos: 351, code: "789", title: "Straight Flush", hint: "Three climbing digits" },
       { pos: 395, code: "116", title: "Nov 6", hint: "A certain short birthday" },
       { pos: 409, code: "365", title: "Full Year", hint: "Days in a non-leap year" },
       { pos: 600, code: "2000", title: "Foreshadowing", hint: "Your final destination appears early" },
+      { pos: 710, code: "1212", title: "Sound Check", hint: "Testing, testing..." },
       { pos: 762, code: "999999", title: "Feynman Point", hint: "Six of the same in a row" },
       { pos: 854, code: "1000", title: "Kilo Signal", hint: "Halfway mark spotted early" },
       { pos: 889, code: "1776", title: "Founding Digits", hint: "Historic American year" },
@@ -1269,16 +1271,18 @@
         </div>
       `;
 
-      // Group all 13 Easter Eggs onto shelves of 4 (last shelf has 5 or 3+3+3+4)
+      // Group all 15 Easter Eggs onto 5 even shelves of 3
       const eggRows = [
-        EASTER_EGGS.slice(0, 4),
-        EASTER_EGGS.slice(4, 8),
-        EASTER_EGGS.slice(8, 13),
+        EASTER_EGGS.slice(0, 3),
+        EASTER_EGGS.slice(3, 6),
+        EASTER_EGGS.slice(6, 9),
+        EASTER_EGGS.slice(9, 12),
+        EASTER_EGGS.slice(12, 15),
       ];
 
       const renderEggShelf = (items) => `
         <div class="pt-3">
-          <div class="grid ${items.length === 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4"} gap-2 px-1 sm:px-2">
+          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2">
             ${items.map(e => {
               const found = digits >= e.pos + e.code.length - 1;
               const eggId = `egg_${e.pos}`;
