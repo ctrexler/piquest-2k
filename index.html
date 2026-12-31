@@ -42,13 +42,19 @@
         #05070e;
       color: var(--pq-text);
       font-family: var(--pq-mono);
-      letter-spacing: 0.04em;
-      font-size: 15px;
+      letter-spacing: 0.03em;
+      font-size: 21px;
+      line-height: 1.2;
       min-height: 100vh;
     }
 
-    button, h1, h2, h3, .pixel-font {
+    h1, h2, h3, .pixel-font {
       font-family: var(--pq-pixel);
+    }
+
+    button {
+      font-family: var(--pq-mono);
+      letter-spacing: 0.04em;
     }
 
     .num-wall-font {
@@ -254,8 +260,8 @@
 
       <!-- Tiny corner utility toggles (keeps marquee art 100% centered!) -->
       <div class="absolute top-2 right-2.5 sm:right-8 flex items-center gap-1.5 z-10">
-        <button id="soundToggle" class="px-btn bg-[#10172b]/90 text-[#eef3ff] text-[9px] sm:text-[10px] font-black px-2 py-1" title="Toggle 8-bit audio">SFX:ON</button>
-        <button id="exportBtn" class="px-btn bg-[#10172b]/90 text-[#ffd166] text-[9px] sm:text-[10px] font-black px-2 py-1" title="Export JSON save">SAVE</button>
+        <button id="soundToggle" class="px-btn bg-[#10172b]/90 text-[#eef3ff] text-base sm:text-lg font-bold px-2.5 py-0.5" title="Toggle 8-bit audio">SFX:ON</button>
+        <button id="exportBtn" class="px-btn bg-[#10172b]/90 text-[#ffd166] text-base sm:text-lg font-bold px-2.5 py-0.5" title="Export JSON save">SAVE</button>
       </div>
 
       <!-- Large Centered Marquee Title Art -->
@@ -316,19 +322,19 @@
 
         <!-- Fixed In-Screen Pixel Tabs (Locked to bottom of virtual CRT screen!) -->
         <nav class="shrink-0 bg-[#080d1e] border-t-2 border-[#2a3a63] grid grid-cols-5 p-1.5 gap-1">
-          <button data-tab="hub" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+          <button data-tab="hub" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
             <span class="text-sm">🏠</span><span>HUB</span>
           </button>
-          <button data-tab="quiz" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+          <button data-tab="quiz" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
             <span class="text-sm">🎮</span><span>QUIZ</span>
           </button>
-          <button data-tab="wall" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+          <button data-tab="wall" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
             <span class="text-sm">🧱</span><span>WALL</span>
           </button>
-          <button data-tab="ship" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+          <button data-tab="ship" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
             <span class="text-sm">🚀</span><span>SHIP</span>
           </button>
-          <button data-tab="trophy" class="nav-btn py-2 text-[9px] sm:text-[10px] font-black tracking-wide flex flex-col items-center gap-1">
+          <button data-tab="trophy" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
             <span class="text-sm">🏆</span><span>TROPHY</span>
           </button>
         </nav>
@@ -337,7 +343,7 @@
 
     <!-- Toast Banner -->
     <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
-      <div id="toastInner" class="pixel-font px-4 py-2 border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-[10px] sm:text-xs font-black tracking-wider shadow-lg text-center"></div>
+      <div id="toastInner" class="pixel-font px-4 py-2 border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-xs sm:text-sm font-black tracking-wider shadow-lg text-center"></div>
     </div>
 
     <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
@@ -355,22 +361,22 @@
               <circle cx="24.5" cy="11.5" r="4.5" fill="#fda4af" opacity="0.9"/>
             </g>
           </svg>
-          <span class="pixel-font text-[10px] text-[#9fb0d9] tracking-widest -mt-0.5">1P STICK</span>
+          <span class="pixel-font text-base sm:text-lg text-[#9fb0d9] tracking-widest -mt-0.5">1P STICK</span>
         </button>
 
         <!-- Larger Glowing Insert Coin Plate -->
         <button id="fakeCoinBtn" class="px-btn flex flex-col items-center justify-center px-4 py-3 sm:px-5 sm:py-3.5 bg-[#230c18] border-2 border-[#ff5c8a] text-[#ff5c8a] shadow-[0_0_18px_rgba(255,92,138,0.42)]" title="Insert coin chime!">
           <span class="w-2.5 h-8 bg-[#070205] border border-[#ff5c8a]/70 mb-2"></span>
-          <span class="pixel-font text-[9px] sm:text-[10px] tracking-wider leading-snug text-center">INSERT<br/>COIN</span>
+          <span class="pixel-font text-base sm:text-lg tracking-wider leading-snug text-center">INSERT<br/>COIN</span>
         </button>
 
         <!-- Larger 2 Angled Arcade Action Buttons (A & B) -->
         <div class="flex flex-col items-center gap-2">
           <div class="flex items-end gap-4 sm:gap-5">
-            <button id="fakeBtnA" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#ffd166] text-[#3a2600] text-sm sm:text-base font-black" title="Arcade A button">A</button>
-            <button id="fakeBtnB" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#34f59f] text-[#05301e] text-sm sm:text-base font-black mb-3" title="Arcade B button">B</button>
+            <button id="fakeBtnA" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#ffd166] text-[#3a2600] text-2xl sm:text-3xl font-bold" title="Arcade A button">A</button>
+            <button id="fakeBtnB" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#34f59f] text-[#05301e] text-2xl sm:text-3xl font-bold mb-3" title="Arcade B button">B</button>
           </div>
-          <span class="pixel-font text-[10px] text-[#9fb0d9] tracking-widest">FIRE · JUMP</span>
+          <span class="pixel-font text-base sm:text-lg text-[#9fb0d9] tracking-widest">FIRE · JUMP</span>
         </div>
       </div>
     </footer>
@@ -640,7 +646,7 @@
       document.getElementById("soundToggle").textContent = state.sound ? "SFX: ON" : "SFX: OFF";
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === state.tab;
-        btn.className = "nav-btn py-2 sm:py-2.5 rounded-sm text-[11px] sm:text-xs font-black tracking-wide flex flex-col items-center gap-0.5 border-2 transition-all " +
+        btn.className = "nav-btn py-1.5 sm:py-2 rounded-sm text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5 border-2 transition-all " +
           (active
             ? "bg-[#12263f] border-[#38e8ff] text-[#38e8ff] shadow-[0_0_12px_rgba(56,232,255,0.38),0_3px_0_#081829]"
             : "bg-[#151e36] border-[#2a3a63] text-[#8899c2] shadow-[0_3px_0_#090d1a] hover:text-[#eef3ff]");
@@ -681,23 +687,23 @@
         <!-- Hero: Current 5-Digit Stage -->
         <section class="px-box rounded-sm p-3.5 relative overflow-hidden">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-black text-[#38e8ff] tracking-wider">STAGE ${String(activeIdx + 1).padStart(2, "0")} · #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
-            <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-bold px-2 py-0.5 rounded-sm">
+            <span class="text-lg sm:text-xl font-bold text-[#38e8ff] tracking-wider">STAGE ${String(activeIdx + 1).padStart(2, "0")} · #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
+            <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-3 py-0.5 rounded-sm">
               ${state.peek ? "HIDE" : "PEEK"}
             </button>
           </div>
           <div class="grid grid-cols-5 gap-1.5 my-2">
             ${activeSeq.split("").map(d => `
-              <div class="h-14 rounded-sm bg-[#090f20] border-2 border-[#38e8ff] flex items-center justify-center text-2xl font-black text-[#eef3ff] shadow-[0_0_12px_rgba(56,232,255,0.2)]">
+              <div class="h-16 sm:h-20 rounded-sm bg-[#090f20] border-2 border-[#38e8ff] flex items-center justify-center text-4xl sm:text-5xl font-bold text-[#eef3ff] shadow-[0_0_12px_rgba(56,232,255,0.2)]">
                 ${state.peek ? d : "?"}
               </div>
             `).join("")}
           </div>
           <div class="flex items-center justify-between gap-2 mt-3">
-            <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-black text-sm py-2.5 rounded-sm tracking-wider">
+            <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl sm:text-2xl py-2.5 rounded-sm tracking-wider">
               ▶ PLAY QUIZ
             </button>
-            <button id="manualAdvanceBtn" class="px-btn bg-[#16203a] text-[#ffd166] font-black text-xs px-3 py-2.5 rounded-sm" title="Unlock next 5 digits">
+            <button id="manualAdvanceBtn" class="px-btn bg-[#16203a] text-[#ffd166] font-bold text-lg sm:text-xl px-3.5 py-2.5 rounded-sm" title="Unlock next 5 digits">
               +5 NEXT
             </button>
           </div>
@@ -705,14 +711,14 @@
 
         <!-- Mini Rocket Altitude Bar -->
         <section class="px-box rounded-sm p-3">
-          <div class="flex items-center justify-between text-xs mb-1.5">
+          <div class="flex items-center justify-between text-lg sm:text-xl mb-1.5">
             <span class="font-black text-[#eef3ff]">${cur.icon} ${cur.name.toUpperCase()}</span>
             <span class="text-[#38e8ff] font-bold">${digits} / 2,000</span>
           </div>
           <div class="h-3 bg-[#080c18] border border-[#2a3a63] rounded-sm overflow-hidden">
             <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(1.5, pct)}%"></div>
           </div>
-          <div class="flex items-center justify-between text-[11px] text-[#8899c2] mt-1">
+          <div class="flex items-center justify-between text-base text-[#8899c2] mt-1">
             <span>${pct.toFixed(1)}% TO INTERSTELLAR</span>
             <span>${next ? `NEXT: ${next.icon} ${next.d}` : "COMPLETE!"}</span>
           </div>
@@ -721,35 +727,35 @@
         <!-- Core Stats Grid -->
         <section class="grid grid-cols-2 gap-2.5">
           <div class="px-box rounded-sm p-3">
-            <div class="text-[11px] text-[#8899c2] font-bold">MEMORIZED</div>
-            <div class="text-2xl font-black text-[#38e8ff] mt-0.5">${digits}</div>
-            <div class="text-[11px] text-[#8899c2]">${state.unlockedChunks} / 400 chunks</div>
+            <div class="text-base text-[#8899c2] font-bold">MEMORIZED</div>
+            <div class="text-4xl sm:text-5xl font-bold text-[#38e8ff] mt-0.5 leading-none">${digits}</div>
+            <div class="text-base text-[#8899c2]">${state.unlockedChunks} / 400 chunks</div>
           </div>
           <div class="px-box rounded-sm p-3 border-[#ffd166]/60">
-            <div class="text-[11px] text-[#ffd166] font-bold">SOLID GOLD</div>
-            <div class="text-2xl font-black text-[#ffd166] mt-0.5">${solidGold}</div>
-            <div class="text-[11px] ${needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"}">
+            <div class="text-base text-[#ffd166] font-bold">SOLID GOLD</div>
+            <div class="text-4xl sm:text-5xl font-bold text-[#ffd166] mt-0.5 leading-none">${solidGold}</div>
+            <div class="text-base ${needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"}">
               ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
             </div>
           </div>
           <div class="px-box rounded-sm p-3">
-            <div class="text-[11px] text-[#8899c2] font-bold">STREAK</div>
-            <div class="text-2xl font-black text-[#34f59f] mt-0.5">${state.streak}d</div>
-            <div class="text-[11px] text-[#8899c2]">Daily habit</div>
+            <div class="text-base text-[#8899c2] font-bold">STREAK</div>
+            <div class="text-4xl sm:text-5xl font-bold text-[#34f59f] mt-0.5 leading-none">${state.streak}d</div>
+            <div class="text-base text-[#8899c2]">Daily habit</div>
           </div>
           <div class="px-box rounded-sm p-3">
-            <div class="text-[11px] text-[#8899c2] font-bold">BEST RUN</div>
-            <div class="text-2xl font-black text-[#eef3ff] mt-0.5">${state.bestRun}</div>
-            <div class="text-[11px] text-[#8899c2]">${state.fullOrbits} full orbits</div>
+            <div class="text-base text-[#8899c2] font-bold">BEST RUN</div>
+            <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] mt-0.5 leading-none">${state.bestRun}</div>
+            <div class="text-base text-[#8899c2]">${state.fullOrbits} full orbits</div>
           </div>
         </section>
 
         <!-- Prototype Controls Strip -->
         <section class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2">
-          <span class="text-[11px] text-[#8899c2] font-bold">DEMO:</span>
+          <span class="text-base text-[#8899c2] font-bold">DEMO:</span>
           <div class="flex gap-1.5">
-            <button id="sim50Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-[11px] font-bold px-2 py-1 rounded-sm">+50 DIGITS</button>
-            <button id="simResetBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-[11px] font-bold px-2 py-1 rounded-sm">RESET 0</button>
+            <button id="sim50Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-base font-bold px-2 py-1 rounded-sm">+50 DIGITS</button>
+            <button id="simResetBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-base font-bold px-2 py-1 rounded-sm">RESET 0</button>
           </div>
         </section>
       `;
@@ -787,7 +793,7 @@
           <div class="px-box rounded-sm p-4 border-[#ff5c8a] text-center space-y-2.5">
             <div class="pixel-title text-base font-black text-[#ff5c8a]">GAME OVER</div>
             <div class="text-xs text-[#eef3ff]">Reached digit #${quiz.cursor} (expected <span class="text-[#ffd166] font-black">${expected}</span>, pressed ${quiz.lastWrong})</div>
-            <div class="text-[11px] text-[#ffadc4]">Chunk #${Math.floor(quiz.cursor / 5) + 1} marked as Needs Polish</div>
+            <div class="text-base text-[#ffadc4]">Chunk #${Math.floor(quiz.cursor / 5) + 1} marked as Needs Polish</div>
             <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-black text-xs py-2.5 rounded-sm">TRY AGAIN</button>
           </div>
         `;
@@ -801,14 +807,14 @@
             ["hearts", "3 HEARTS"],
             ["drill", "DRILL"],
           ].map(([id, label]) => `
-            <button data-mode="${id}" class="mode-btn px-btn flex-1 py-1.5 rounded-sm text-[11px] font-black ${
+            <button data-mode="${id}" class="mode-btn px-btn flex-1 py-2 rounded-sm text-base sm:text-lg font-bold ${
               state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
             }">${label}</button>
           `).join("")}
         </section>
 
         <!-- Scope + Hearts -->
-        <section class="flex items-center justify-between gap-2 text-xs">
+        <section class="flex items-center justify-between gap-2 text-base sm:text-lg">
           <div class="flex gap-1">
             <button data-scope="full" class="scope-btn px-2 py-1 rounded-sm border font-bold ${
               state.quizScope === "full" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
@@ -822,11 +828,11 @@
 
         <!-- Live Digit Screen -->
         <section id="quizScreen" class="px-box rounded-sm p-3 space-y-2 ${quiz.shake ? "do-shake" : ""}">
-          <div class="flex justify-between text-[11px] text-[#8899c2]">
+          <div class="flex justify-between text-base text-[#8899c2]">
             <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
             <span class="text-[#ffd166]">${doneInRun} / ${totalInRun}</span>
           </div>
-          <div class="h-14 rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 flex items-center justify-end overflow-hidden text-xl font-black tracking-widest">
+          <div class="h-16 sm:h-20 rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 flex items-center justify-end overflow-hidden text-3xl sm:text-4xl font-bold tracking-widest">
             <span class="text-[#8899c2] mr-1">${quiz.startIdx === 0 ? "3." : "…"}</span>
             <span class="text-[#34f59f]">${tail}</span>
             <span class="inline-block w-3 h-6 bg-[#38e8ff] ml-1 animate-pulse"></span>
@@ -840,11 +846,11 @@
         <!-- Chunky Arcade Numpad -->
         <section class="grid grid-cols-3 gap-2 pt-1">
           ${[1,2,3,4,5,6,7,8,9].map(n => `
-            <button data-digit="${n}" class="pad-btn px-btn h-14 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-2xl font-black">${n}</button>
+            <button data-digit="${n}" class="pad-btn px-btn h-16 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl font-bold">${n}</button>
           `).join("")}
-          <button id="peekHintBtn" class="px-btn h-14 rounded-sm bg-[#10172b] text-[#ffd166] text-xs font-black">HINT</button>
-          <button data-digit="0" class="pad-btn px-btn h-14 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-2xl font-black">0</button>
-          <button id="retryQuizBtn" class="px-btn h-14 rounded-sm bg-[#10172b] text-[#ff5c8a] text-xs font-black">RESET</button>
+          <button id="peekHintBtn" class="px-btn h-16 rounded-sm bg-[#10172b] text-[#ffd166] text-xl font-bold">HINT</button>
+          <button data-digit="0" class="pad-btn px-btn h-16 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl font-bold">0</button>
+          <button id="retryQuizBtn" class="px-btn h-16 rounded-sm bg-[#10172b] text-[#ff5c8a] text-xl font-bold">RESET</button>
         </section>
         `}
       `;
@@ -863,16 +869,16 @@
         const isClean = state.chunkClean[sel] !== false;
         const egg = EASTER_EGGS.find(e => e.pos >= startD && e.pos <= endD);
         inspector = `
-          <div class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2 text-base sm:text-lg">
             <div class="min-w-0">
               <div class="font-black text-[#eef3ff]">CHUNK #${sel + 1} · DIGITS ${startD}–${endD} ${egg && unlocked ? "★" : ""}</div>
-              <div class="text-[11px] ${!unlocked ? "text-[#8899c2]" : isClean ? "text-[#ffd166]" : "text-[#ff5c8a]"}">
+              <div class="text-base ${!unlocked ? "text-[#8899c2]" : isClean ? "text-[#ffd166]" : "text-[#ff5c8a]"}">
                 ${!unlocked ? "Locked" : isClean ? "SOLID GOLD (Cleanly memorized)" : "NEEDS POLISH (Missed recently)"}
                 ${egg && unlocked ? ` · ${egg.title}` : ""}
               </div>
             </div>
             ${unlocked ? `
-              <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-[11px] font-bold px-2 py-1 rounded-sm shrink-0">
+              <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-base font-bold px-2 py-1 rounded-sm shrink-0">
                 ${isClean ? "MARK MISS" : "MARK GOLD"}
               </button>
             ` : ""}
@@ -893,8 +899,8 @@
           cls = "chunk-active";
         }
         const cellStyle = isFull
-          ? "py-0.5 sm:py-1 px-0 text-[10px] sm:text-xs md:text-sm tracking-[0.06em]"
-          : "py-2 sm:py-3 px-1 text-xl sm:text-3xl tracking-[0.14em]";
+          ? "py-1 px-0 text-sm sm:text-base md:text-lg tracking-[0.04em]"
+          : "py-2.5 sm:py-3 px-1 text-2xl sm:text-4xl tracking-[0.12em]";
         chunksHtml.push(`
           <button data-chunk="${i}" class="chunk-cell num-wall-font ${cls} ${cellStyle} text-center font-bold relative leading-tight m-0 rounded-none border-0 outline-none">
             ${seq}${hasEgg ? `<span class="absolute top-0 right-0.5 ${isFull ? "text-[8px]" : "text-xs"} text-[#38e8ff]" title="Contains a Pi Easter Egg!">★</span>` : ""}
@@ -904,15 +910,15 @@
 
       return `
         <section class="px-box p-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:text-xs font-black pixel-font">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-black pixel-font">
             <span class="text-[#ffd166]">■GOLD ${solidGold}</span>
             <span class="text-[#ff5c8a]">■POL ${needsPolish}</span>
             <span class="text-[#38e8ff]">■ACT</span>
             <span class="text-[#38e8ff]">★EGG</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="wallFullBtn" class="px-btn text-[9px] sm:text-[10px] font-black px-2 py-1 ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#16203a] text-[#8899c2]"}">FULL 2K</button>
-            <button id="wallBig3Btn" class="px-btn text-[9px] sm:text-[10px] font-black px-2 py-1 ${!isFull ? "bg-[#ffd166] text-[#221700]" : "bg-[#16203a] text-[#8899c2]"}">BIG 3-COL</button>
+            <button id="wallFullBtn" class="px-btn text-base sm:text-lg font-bold px-2.5 py-0.5 ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#16203a] text-[#8899c2]"}">FULL 2K</button>
+            <button id="wallBig3Btn" class="px-btn text-base sm:text-lg font-bold px-2.5 py-0.5 ${!isFull ? "bg-[#ffd166] text-[#221700]" : "bg-[#16203a] text-[#8899c2]"}">BIG 3-COL</button>
           </div>
         </section>
         ${inspector}
@@ -1054,7 +1060,7 @@
           return `
             <div class="absolute left-0 right-0 flex items-center gap-2 px-3 z-10" style="top:${y}px; transform:translateY(-50%);">
               <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
-              <div class="px-2.5 py-0.5 rounded-sm text-[11px] font-black border-2 bg-[#070b16]/90 whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
+              <div class="px-2.5 py-0.5 rounded-sm text-base sm:text-lg font-bold border-2 bg-[#070b16]/90 whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
                 #${s.d} ${s.name}
               </div>
               <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
@@ -1066,9 +1072,9 @@
           <div class="absolute ${isLeft ? "left-3 sm:left-6 flex-row" : "right-3 sm:right-6 flex-row-reverse text-right"} flex items-center gap-2.5 max-w-[44%] z-10" style="top:${y}px; transform:translateY(-50%);">
             <div class="shrink-0 ${reached ? "opacity-100" : "opacity-55"}">${planetSvg(s.art)}</div>
             <div class="min-w-0 leading-tight">
-              <div class="text-xs font-black" style="color:${reached ? s.accent : "#a6b6de"}">#${s.d}</div>
-              <div class="text-xs font-black text-[#eef3ff] truncate">${s.name}</div>
-              <div class="text-[10px] text-[#9fb0d9] truncate">${s.sub}</div>
+              <div class="text-base sm:text-lg font-bold" style="color:${reached ? s.accent : "#a6b6de"}">#${s.d}</div>
+              <div class="text-base sm:text-lg font-bold text-[#eef3ff] truncate">${s.name}</div>
+              <div class="text-sm sm:text-base text-[#9fb0d9] truncate">${s.sub}</div>
             </div>
           </div>
         `;
@@ -1080,12 +1086,12 @@
           <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
             <div class="min-w-0">
               <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">${cur.icon} ${cur.name}</div>
-              <div class="text-[11px] text-[#8899c2]">ALT: <span class="text-[#ffd166] font-black">${digits}</span> / 2,000 ${next ? `· NEXT #${next.d}` : "· MAX!"}</div>
+              <div class="text-base text-[#8899c2]">ALT: <span class="text-[#ffd166] font-black">${digits}</span> / 2,000 ${next ? `· NEXT #${next.d}` : "· MAX!"}</div>
             </div>
             <div class="flex gap-1.5 shrink-0">
-              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-xs font-black px-2.5 py-1 rounded-sm">SHIP</button>
-              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs font-black px-2.5 py-1 rounded-sm">2K</button>
-              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs font-black px-2.5 py-1 rounded-sm">0</button>
+              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">SHIP</button>
+              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">2K</button>
+              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">0</button>
             </div>
           </section>
 
@@ -1135,12 +1141,12 @@
           </div>
 
           <!-- Compact Floating Test Flight Controls -->
-          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-1.5 flex items-center justify-between gap-2 text-xs shadow-lg">
+          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-1.5 flex items-center justify-between gap-2 text-base sm:text-lg shadow-lg">
             <span class="text-[#8899c2] font-black">TEST FLIGHT:</span>
             <div class="flex gap-1.5">
-              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] font-black px-2.5 py-1 rounded-sm">+100</button>
-              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] font-black px-2.5 py-1 rounded-sm">+500</button>
-              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] font-black px-2.5 py-1 rounded-sm">0</button>
+              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">+100</button>
+              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">+500</button>
+              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">0</button>
             </div>
           </section>
         </div>
@@ -1183,8 +1189,8 @@
                   active ? "bg-[#16203a]/90 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
                 }">
                   ${pixelTrophySvg(tier.color, locked)}
-                  <div class="text-[10px] font-black mt-1 truncate max-w-full" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
-                  <div class="text-[10px] text-[#eef3ff] font-bold truncate max-w-full">${t.name.split(" ")[0]}</div>
+                  <div class="text-sm sm:text-base font-bold mt-1 truncate max-w-full" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
+                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold truncate max-w-full">${t.name.split(" ")[0]}</div>
                 </button>
               `;
             }).join("")}
@@ -1198,11 +1204,11 @@
         <section class="px-box rounded-sm p-3 flex items-center justify-between">
           <div>
             <div class="pixel-title text-sm font-black text-[#ffd166]">🏆 TROPHY ROOM</div>
-            <div class="text-[11px] text-[#8899c2]">Tap any trophy to inspect tier progress</div>
+            <div class="text-base text-[#8899c2]">Tap any trophy to inspect tier progress</div>
           </div>
           <div class="text-right text-xs font-black">
             <div class="text-[#ffd166]">${unlockedCount}/${trophies.length}</div>
-            <div class="text-[10px] text-[#38e8ff]">${eggsFound}/${EASTER_EGGS.length} EGGS</div>
+            <div class="text-base sm:text-lg text-[#38e8ff]">${eggsFound}/${EASTER_EGGS.length} EGGS</div>
           </div>
         </section>
 
@@ -1212,11 +1218,11 @@
             <div class="font-black text-xs text-[#eef3ff]">${selTrophy.name.toUpperCase()}</div>
             <span class="text-xs font-black px-1.5 py-0.5 rounded-sm border" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
           </div>
-          <div class="text-[11px] text-[#8899c2] mt-1">${selTrophy.desc}</div>
+          <div class="text-base text-[#8899c2] mt-1">${selTrophy.desc}</div>
           <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden mt-2">
             <div class="h-full transition-all" style="width:${Math.max(2, selPct)}%; background:${selTier.color}"></div>
           </div>
-          <div class="flex justify-between text-[11px] text-[#8899c2] mt-1">
+          <div class="flex justify-between text-base text-[#8899c2] mt-1">
             <span>${selTrophy.val.toLocaleString()} ${selTier.next ? `/ ${selTier.next.toLocaleString()}` : "MAXED!"}</span>
             <span>TIERS: ${selTrophy.tiers.join(" · ")}</span>
           </div>
@@ -1239,14 +1245,14 @@
                   found ? "bg-[#ffd166]/14 border-[#ffd166]/70 text-[#ffe399]" : "bg-[#0c1222] border-[#2a3a63]/55 text-[#6c7ca3]"
                 }" title="${found ? `${e.title} (${e.code})` : e.hint}">
                   <div class="text-lg leading-none">${found ? "★" : "◆"}</div>
-                  <div class="text-xs font-black mt-1 truncate max-w-full">${found ? e.code : "???"}</div>
-                  <div class="text-[10px] opacity-80">#${e.pos}</div>
+                  <div class="text-base sm:text-lg font-bold mt-1 truncate max-w-full">${found ? e.code : "???"}</div>
+                  <div class="text-sm opacity-90">#${e.pos}</div>
                 </div>
               `;
             }).join("")}
           </div>
           <div class="relic-shelf h-4 rounded-sm w-full mb-2"></div>
-          <div class="text-[11px] sm:text-xs text-[#8899c2] text-center">Includes <span class="text-[#ffd166] font-bold">1989</span> @ #1,000, <span class="text-[#38e8ff] font-bold">2027</span> @ #1,513 & <span class="text-[#ffd166] font-bold">7777</span> @ #1,589</div>
+          <div class="text-base sm:text-lg text-[#8899c2] text-center">Includes <span class="text-[#ffd166] font-bold">1989</span> @ #1,000, <span class="text-[#38e8ff] font-bold">2027</span> @ #1,513 & <span class="text-[#ffd166] font-bold">7777</span> @ #1,589</div>
         </section>
       `;
     }
