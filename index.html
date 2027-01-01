@@ -330,15 +330,17 @@
     .moon-orbit { animation: moonOrbitDot 7s linear infinite; transform-box: fill-box; transform-origin: center; }
     .moon-orbit-fast { animation: moonOrbitDot 4.4s linear infinite reverse; transform-box: fill-box; transform-origin: center; }
 
-    /* Space Map fog-of-war vertical pixel-mosaic reveal, stop pop-up & frozen locked states */
-    @keyframes zoneRevealUp {
-      0%   { clip-path: inset(0 0 0% 0); opacity: 1; }
-      100% { clip-path: inset(0 0 100% 0); opacity: 0; }
+    /* Space Map fog-of-war bouncy pixel-pop reveal, stop pop-up & frozen locked states */
+    @keyframes pixelPopBounce {
+      0%   { transform: scale(0) translateY(10px); opacity: 0; }
+      42%  { transform: scale(1.26) translateY(-2px); opacity: 1; }
+      68%  { transform: scale(0.96) translateY(0px); opacity: 0.96; }
+      100% { transform: scale(1) translateY(0px); opacity: 0; }
     }
-    @keyframes zoneMosaicSweep {
-      0%   { transform: translateY(100%); opacity: 0.95; }
-      88%  { opacity: 0.9; }
-      100% { transform: translateY(-100%); opacity: 0; }
+    @keyframes fogCurtainFade {
+      0%   { opacity: 1; }
+      35%  { opacity: 0.85; }
+      100% { opacity: 0; }
     }
     @keyframes stopPopUnlock {
       0%   { transform: translateY(-50%) scale(0.28); opacity: 0; }
@@ -346,36 +348,24 @@
       100% { transform: translateY(-50%) scale(1); opacity: 1; }
     }
     .fog-zone {
-      background: linear-gradient(180deg, rgba(6,9,18,0.84) 0%, rgba(10,14,26,0.78) 100%);
-      backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
-      -webkit-backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
+      background: linear-gradient(180deg, rgba(6,9,18,0.88) 0%, rgba(10,14,26,0.82) 100%);
       overflow: hidden;
     }
     .fog-revealing {
-      background-image:
-        linear-gradient(180deg, rgba(6,9,18,0.84) 0%, rgba(10,14,26,0.78) 100%),
-        repeating-conic-gradient(rgba(56,232,255,0.22) 0% 25%, rgba(255,209,102,0.12) 0% 50%);
-      background-size: 100% 100%, 24px 24px;
-      animation: zoneRevealUp 2.2s steps(22, end) forwards;
+      background: rgba(6,9,18,0.55);
+      animation: fogCurtainFade 0.85s ease-out forwards;
     }
-    .fog-revealing::after {
-      content: "";
+    .zone-px-block {
       position: absolute;
-      inset: 0;
+      border-radius: 2px;
       pointer-events: none;
-      background:
-        repeating-linear-gradient(90deg, rgba(56,232,255,0.55) 0 18px, rgba(255,209,102,0.45) 18px 36px, transparent 36px 54px),
-        repeating-conic-gradient(rgba(56,232,255,0.35) 0% 25%, rgba(7,11,22,0.65) 0% 50%);
-      background-size: 100% 24px, 24px 24px;
-      background-repeat: repeat-x, repeat;
-      background-position: bottom center, center;
-      height: 120px;
-      top: auto;
-      bottom: 0;
-      animation: zoneMosaicSweep 2.2s steps(22, end) forwards;
+      transform-origin: center;
+      box-shadow: 0 0 8px currentColor;
+      animation: pixelPopBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      will-change: transform, opacity;
     }
     .stop-pop-unlock {
-      animation: stopPopUnlock 0.52s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+      animation: stopPopUnlock 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) both;
     }
     .anim-frozen, .anim-frozen * {
       animation-play-state: paused !important;
@@ -960,6 +950,10 @@
         <!-- Virtual Arcade Screen Content (relative wrapper holds tab-switch mosaic canvas + living CRT FX!) -->
         <div id="crtScreenWrap" class="crt-tube-frame relative flex-1 min-h-0 w-full flex flex-col overflow-hidden bg-[#040712]">
           <main id="mainView" class="crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3"></main>
+          <!-- Toast Banner (3/4 up ON the virtual CRT screen!) -->
+          <div id="toast" class="absolute top-[25%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-200 w-[90%] max-w-md flex justify-center">
+            <div id="toastInner" class="pixel-font px-4 py-2 sm:px-5 sm:py-2.5 rounded-sm border-[3px] border-[#ffd166] bg-[#080e1f]/95 text-[#ffd166] text-base sm:text-xl font-black tracking-wider shadow-[0_0_28px_rgba(0,0,0,0.88)] text-center break-words whitespace-normal leading-snug max-w-full"></div>
+          </div>
           <div class="crt-glass-glare" aria-hidden="true"></div>
           <div class="crt-beam" aria-hidden="true"></div>
           <span class="crt-pix-speck bg-[#38e8ff] text-[#38e8ff]" style="left:5%; bottom:12%; animation-delay:-0.4s; animation-duration:3.8s;"></span>
@@ -999,11 +993,6 @@
           </button>
         </nav>
       </div>
-    </div>
-
-    <!-- Toast Banner -->
-    <div id="toast" class="fixed top-[25%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 w-[86vw] max-w-md flex justify-center">
-      <div id="toastInner" class="pixel-font px-5 py-2.5 rounded-sm border-[3px] border-[#ffd166] bg-[#080e1f]/95 text-[#ffd166] text-base sm:text-xl font-black tracking-wider shadow-[0_0_28px_rgba(0,0,0,0.88)] text-center break-words whitespace-normal leading-snug max-w-full"></div>
     </div>
 
     <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
@@ -1511,6 +1500,50 @@
         playStopUnlockSfx();
       }
     }
+    function scrollShipToCenter(behavior = "smooth") {
+      const v = document.getElementById("voyageScroll");
+      if (!v) return;
+      const d = getMapDigits();
+      const y = shipPosY(d);
+      const maxTop = Math.max(0, v.scrollHeight - v.clientHeight);
+      const targetTop = Math.max(0, Math.min(maxTop, y - v.clientHeight * 0.54));
+      v.scrollTo({ top: targetTop, behavior });
+    }
+    function populateZonePixelReveal(fogEl) {
+      if (!fogEl || fogEl.dataset.pxBuilt === "1") return;
+      fogEl.dataset.pxBuilt = "1";
+      const h = fogEl.offsetHeight || 220;
+      const w = fogEl.offsetWidth || 360;
+      const colors = ["#38e8ff", "#ffd166", "#34f59f", "#ff5c8a", "#d98cff", "#eef3ff"];
+      const cols = Math.max(7, Math.min(12, Math.floor(w / 34)));
+      const cellW = w / cols;
+      const rows = Math.max(5, Math.min(14, Math.floor(h / 32)));
+      const frag = document.createDocumentFragment();
+      for (let r = 0; r < rows; r++) {
+        // Bottom row (r = 0) pops first; top row (r = rows - 1) finishes briskly upwards
+        const rowDelay = (r / Math.max(1, rows - 1)) * 0.42;
+        for (let c = 0; c < cols; c++) {
+          if (Math.random() < 0.22) continue; // natural organic gaps as pixels pop
+          const sq = document.createElement("span");
+          const sz = Math.round(18 + Math.random() * 18);
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          const left = Math.round(c * cellW + (Math.random() - 0.5) * 10);
+          const bottom = Math.round((r / rows) * h + (Math.random() - 0.5) * 14);
+          const delay = (rowDelay + Math.random() * 0.22).toFixed(3);
+          sq.className = "zone-px-block";
+          sq.style.width = sz + "px";
+          sq.style.height = sz + "px";
+          sq.style.left = left + "px";
+          sq.style.bottom = bottom + "px";
+          sq.style.background = color;
+          sq.style.color = color;
+          sq.style.animationDelay = delay + "s";
+          frag.appendChild(sq);
+        }
+      }
+      fogEl.innerHTML = "";
+      fogEl.appendChild(frag);
+    }
     function startShipFlight(fromD, toD, opts = {}) {
       const isReplay = !!opts.isReplay;
       cancelShipReplay();
@@ -1544,7 +1577,8 @@
 
       const centerScrollAt = (y) => {
         if (!scroller) return;
-        const targetTop = Math.max(0, y - scroller.clientHeight * 0.56);
+        const maxTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        const targetTop = Math.max(0, Math.min(maxTop, y - scroller.clientHeight * 0.54));
         scroller.scrollTop = targetTop;
       };
       centerScrollAt(startY);
@@ -1566,9 +1600,9 @@
       const pendingTitles = Array.from(document.querySelectorAll("[data-title-min]"))
         .map(el => ({ el, min: parseFloat(el.dataset.titleMin), label: el.dataset.zoneLabel, glow: el.dataset.zoneGlow, done: false }));
 
-      // Gentle cinematic cruise speed (~230 px/s, clamped between 2.2s and 18s)
-      const durationMs = Math.max(2200, Math.min(18000, (distPx / 230) * 1000));
-      const ignitionHoldMs = isReplay && start === 0 ? 780 : 220;
+      // Gentle cinematic cruise speed (~260 px/s, clamped between 1.6s and 14s)
+      const durationMs = Math.max(1600, Math.min(14000, (distPx / 260) * 1000));
+      const ignitionHoldMs = isReplay && start === 0 ? 780 : 140;
       let prevD = start;
       let lastSfxTime = 0;
 
@@ -1620,11 +1654,12 @@
             }
           }
 
-          // Lift zone fog curtains vertically + brighten zone titles
+          // Brisk bouncy pixel-pop reveal on zone curtains + brighten zone titles
           let hitZone = false;
           for (const f of pendingFogs) {
             if (!f.done && f.min <= curD) {
               f.done = true;
+              populateZonePixelReveal(f.el);
               f.el.classList.add("fog-revealing");
               hitZone = true;
             }
@@ -1678,8 +1713,7 @@
             saveState();
             if (isReplay) showToast(`★ ARRIVED AT #${end}!`, "#34f59f");
             render();
-            const finalR = document.getElementById("rocketAnchor");
-            if (finalR && finalR.scrollIntoView) finalR.scrollIntoView({ behavior: "auto", block: "center" });
+            requestAnimationFrame(() => scrollShipToCenter("auto"));
           }
         };
 
@@ -3055,7 +3089,7 @@
       }).join("");
 
       return `
-        <div class="relative w-full flex flex-col" style="height: calc(100vh - 168px); min-height: 540px;">
+        <div class="relative w-full h-full flex-1 min-h-0 flex flex-col">
           <!-- Floating Translucent Voyage HUD -->
           <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
             <div class="min-w-0">
@@ -3095,7 +3129,7 @@
               <!-- Live Animated Clouds, Asteroids, Kuiper Rocks, Comets & Orbiting Satellites (hidden/frozen until reached) -->
               ${ambientBands}
 
-              <!-- Per-Zone Desaturated Fog-of-War Curtains (lift vertically on unlock!) -->
+              <!-- Per-Zone Desaturated Fog-of-War Curtains (pop open with bouncy pixels on unlock!) -->
               ${fogOverlays}
 
               <!-- Larger Zone Titles (visible above fog!) -->
@@ -3147,14 +3181,16 @@
           </div>
 
           <!-- Compact Floating Test Flight Controls -->
-          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-base shadow-lg">
-            <span class="text-[#8899c2] font-black text-sm sm:text-base shrink-0">TEST:</span>
+          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
+            <span class="text-[#8899c2] font-black text-xs sm:text-sm shrink-0">TEST:</span>
             <div class="flex gap-1 flex-wrap justify-end">
-              <button id="sim1Btn" class="px-btn bg-[#16203a] text-[#34f59f] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+1</button>
-              <button id="sim10Btn" class="px-btn bg-[#16203a] text-[#a5f3fc] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+10</button>
-              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+100</button>
-              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+500</button>
-              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">0</button>
+              <button id="simNeg10Btn" class="px-btn bg-[#16203a] text-[#ff85a7] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-10</button>
+              <button id="simNeg1Btn" class="px-btn bg-[#16203a] text-[#ffadc4] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-1</button>
+              <button id="sim1Btn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+1</button>
+              <button id="sim10Btn" class="px-btn bg-[#16203a] text-[#a5f3fc] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+10</button>
+              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+100</button>
+              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+500</button>
+              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">0</button>
             </div>
           </section>
         </div>
@@ -3605,8 +3641,7 @@
       if (jumpShip) jumpShip.onclick = () => {
         cancelShipReplay();
         render();
-        const r = document.getElementById("rocketAnchor");
-        if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "center" });
+        requestAnimationFrame(() => scrollShipToCenter("smooth"));
       };
       const jumpTop = document.getElementById("jumpTopBtn");
       if (jumpTop) jumpTop.onclick = () => {
@@ -3621,15 +3656,31 @@
       const applyTestFlight = (prevD, color) => {
         cancelShipReplay();
         const nextD = getActualMapDigits();
-        shipRevealFrom = prevD;
+        shipRevealFrom = nextD > prevD ? prevD : null;
         state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
         saveState();
         triggerMapUnlockSfx(prevD, nextD);
         showToast(`ALTITUDE: ${nextD} DIGITS`, color);
         render();
-        const r = document.getElementById("rocketAnchor");
-        if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "center" });
+        requestAnimationFrame(() => {
+          document.querySelectorAll(".fog-revealing").forEach(el => populateZonePixelReveal(el));
+          scrollShipToCenter("smooth");
+        });
       };
+      const stepBackDigits = (amount, color) => {
+        const prevD = getActualMapDigits();
+        if (prevD <= 0) return;
+        const targetD = Math.max(0, prevD - amount);
+        const newChunks = Math.floor(targetD / CHUNK_SIZE);
+        state.unlockedChunks = newChunks;
+        shipTestExtraDigits = targetD - newChunks * CHUNK_SIZE;
+        saveState();
+        applyTestFlight(prevD, color);
+      };
+      const simNeg10 = document.getElementById("simNeg10Btn");
+      if (simNeg10) simNeg10.onclick = () => stepBackDigits(10, "#ff85a7");
+      const simNeg1 = document.getElementById("simNeg1Btn");
+      if (simNeg1) simNeg1.onclick = () => stepBackDigits(1, "#ffadc4");
       const sim1 = document.getElementById("sim1Btn");
       if (sim1) sim1.onclick = () => {
         const prevD = getActualMapDigits();
@@ -3812,8 +3863,7 @@
                 startShipFlight(seen, target, { isReplay: false });
               } else {
                 render();
-                const r = document.getElementById("rocketAnchor");
-                if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "auto", block: "center" });
+                requestAnimationFrame(() => scrollShipToCenter("auto"));
               }
             } else {
               render();
