@@ -139,13 +139,53 @@
     .wall-grid-full {
       display: grid;
       grid-template-columns: repeat(10, minmax(0, 1fr));
+      grid-template-rows: repeat(40, minmax(0, 1fr));
       gap: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .wall-cell-full {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      line-height: 1;
+      font-size: clamp(6px, 1.35vh, 13px);
+      overflow: hidden;
+      border-width: 1px;
     }
     @media (min-width: 720px) {
       .wall-grid-full {
         grid-template-columns: repeat(20, minmax(0, 1fr));
+        grid-template-rows: repeat(20, minmax(0, 1fr));
+      }
+      .wall-cell-full {
+        font-size: clamp(8px, 1.7vh, 16px);
       }
     }
+
+    @keyframes pixelZoomIn {
+      0% { transform: scale(0.32); opacity: 0.25; filter: contrast(2) brightness(1.6); }
+      28% { transform: scale(0.68); opacity: 0.7; filter: contrast(1.5) brightness(1.3); }
+      60% { transform: scale(1.06); opacity: 0.95; filter: contrast(1.15) brightness(1.1); }
+      82% { transform: scale(0.97); opacity: 1; filter: none; }
+      100% { transform: scale(1); opacity: 1; filter: none; }
+    }
+    @keyframes pixelZoomOut {
+      0% { transform: scale(1.85); opacity: 0.25; filter: contrast(2) brightness(1.6); }
+      32% { transform: scale(1.28); opacity: 0.7; filter: contrast(1.5) brightness(1.3); }
+      64% { transform: scale(0.94); opacity: 0.95; filter: contrast(1.15) brightness(1.1); }
+      85% { transform: scale(1.03); opacity: 1; filter: none; }
+      100% { transform: scale(1); opacity: 1; filter: none; }
+    }
+    .pixel-zoom-in { animation: pixelZoomIn 0.45s steps(8, end) both; transform-origin: center center; will-change: transform, opacity; }
+    .pixel-zoom-out { animation: pixelZoomOut 0.45s steps(8, end) both; transform-origin: center center; will-change: transform, opacity; }
 
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
