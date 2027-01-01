@@ -988,7 +988,7 @@
           ${inspector ? `<div class="shrink-0 px-2 pt-2">${inspector}</div>` : ""}
 
           <!-- Wall Grid Area (No scroll in zoomed-out FULL 2K mode!) -->
-          <div class="flex-1 min-h-0 w-full ${isFull ? "overflow-hidden p-1" : "overflow-y-auto p-2"}">
+          <div id="wallViewport" class="relative flex-1 min-h-0 w-full ${isFull ? "overflow-hidden p-1" : "overflow-y-auto p-2"}">
             <section class="border-2 border-[#2a3a63] bg-[#060914] ${animClass} ${isFull ? "wall-grid-full" : "grid grid-cols-3 gap-0 w-full"}">
               ${chunksHtml.join("")}
             </section>
@@ -1539,18 +1539,86 @@
         render();
       };
 
+      function runWallPixelTransition(direction) {
+        const vp = document.getElementById("wallViewport");
+        if (!vp || !vp.getBoundingClientRect) return;
+        const rect = vp.getBoundingClientRect();
+        const w = Math.max(120, Math.floor(rect.width));
+        const h = Math.max(120, Math.floor(rect.height));
+
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        cv.style.position = "absolute";
+        cv.style.inset = "0";
+        cv.style.width = "100%";
+        cv.style.height = "100%";
+        cv.style.pointerEvents = "none";
+        cv.style.zIndex = "40";
+        cv.style.imageRendering = "pixelated";
+        vp.appendChild(cv);
+
+        const ctx = cv.getContext("2d");
+        if (!ctx) { cv.remove(); return; }
+
+        // Build exact color palette from the user's actual 400 chunk states
+        const chunkColor = (idx) => {
+          if (idx < state.unlockedChunks) {
+            return state.chunkClean[idx] === false ? "#ff5c8a" : "#ffd166";
+          }
+          if (idx === state.unlockedChunks) return "#38e8ff";
+          return (idx % 3 === 0) ? "#162240" : "#0b1124";
+        };
+
+        // Stepped chunky mosaic sizes (SNES-style large-pixel blur!)
+        const steps = direction === "in"
+          ? [6, 12, 22, 36, 48, 32, 18, 8]
+          : [48, 36, 24, 16, 10, 6];
+        const opacities = direction === "in"
+          ? [0.65, 0.85, 0.96, 1.0, 0.95, 0.78, 0.48, 0.22]
+          : [0.95, 0.92, 0.85, 0.65, 0.42, 0.2];
+
+        let frame = 0;
+        const drawStep = () => {
+          if (frame >= steps.length) {
+            cv.remove();
+            return;
+          }
+          const block = steps[frame];
+          const alpha = opacities[frame];
+          const cols = Math.ceil(w / block);
+          const rows = Math.ceil(h / block);
+          ctx.clearRect(0, 0, w, h);
+          ctx.globalAlpha = alpha;
+          ctx.imageSmoothingEnabled = false;
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const norm = (r * cols + c) / Math.max(1, cols * rows);
+              const idx = Math.min(TOTAL_CHUNKS - 1, Math.floor(norm * TOTAL_CHUNKS));
+              ctx.fillStyle = chunkColor(idx);
+              // Slight checkerboard shimmer so locked area reads as chunky pixels
+              if (idx > state.unlockedChunks && ((r + c + frame) % 2 === 0)) {
+                ctx.fillStyle = "#101a33";
+              }
+              ctx.fillRect(c * block, r * block, block - 1, block - 1);
+            }
+          }
+          frame++;
+          setTimeout(drawStep, 52);
+        };
+        drawStep();
+      }
+
       const wallZoomToggle = document.getElementById("wallZoomToggle");
       if (wallZoomToggle) wallZoomToggle.onclick = () => {
         playBlip();
-        if (state.wallMode === "big3") {
-          state.wallMode = "full";
-          wallZoomAnim = "out";
-        } else {
-          state.wallMode = "big3";
-          wallZoomAnim = "in";
-        }
+        const dir = state.wallMode === "big3" ? "out" : "in";
+        state.wallMode = dir === "out" ? "full" : "big3";
+        wallZoomAnim = dir;
         saveState();
         render();
+        runWallPixelTransition(dir);
       };
 
       // Voyage scene jump & test controls
