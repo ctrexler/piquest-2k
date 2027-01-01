@@ -1002,8 +1002,26 @@
     let shipRevealFrom = null;    // Tracks previous altitude to trigger vertical zone reveal + stop pop-ups once
     let shipVisualOverride = null;// Temporary displayed altitude during launch replay or deferred reveal climb
     let shipBlastOff = false;     // Shows roaring blast-off fire + billowing smoke puffs at launchpad
+    let shipFlightActive = false; // True while rAF flight is in progress (pre-mounts upcoming stops hidden/frozen)
+    let shipFlightTarget = 0;
     let shipReplayTimers = [];
+    let shipReplayRaf = null;
     const ZONE_THRESHOLDS = [100, 314, 550, 730, 850, 1250, 1585, 1825];
+    // Must match renderShip() vertical geometry so rAF rocket + trail + scroll stay perfectly synced
+    const SHIP_SCENE_H = 7200;
+    function shipPosY(d) {
+      const clamped = Math.min(2000, Math.max(0, d));
+      const frac = clamped <= 200
+        ? (clamped / 200) * 0.18
+        : 0.18 + ((clamped - 200) / 1800) * 0.82;
+      return SHIP_SCENE_H - 125 - frac * (SHIP_SCENE_H - 225);
+    }
+    function shipDigitsAtY(y) {
+      const frac = Math.max(0, Math.min(1, (SHIP_SCENE_H - 125 - y) / (SHIP_SCENE_H - 225)));
+      return frac <= 0.18
+        ? (frac / 0.18) * 200
+        : 200 + ((frac - 0.18) / 0.82) * 1800;
+    }
     function getActualMapDigits() {
       return Math.min(2000, Math.max(0, state.unlockedChunks * CHUNK_SIZE + shipTestExtraDigits));
     }
@@ -1013,8 +1031,14 @@
     function cancelShipReplay() {
       shipReplayTimers.forEach(id => clearTimeout(id));
       shipReplayTimers = [];
+      if (shipReplayRaf !== null) {
+        cancelAnimationFrame(shipReplayRaf);
+        shipReplayRaf = null;
+      }
       shipVisualOverride = null;
       shipBlastOff = false;
+      shipFlightActive = false;
+      shipFlightTarget = 0;
     }
     function triggerMapUnlockSfx(prevD, nextD) {
       if (nextD <= prevD) return;
@@ -1041,58 +1065,171 @@
         return;
       }
 
-      // Build clean stepped keyframes (all crossed stops + zones, capped nicely for long flights)
-      const milestones = SPACE_STOPS.map(s => s.d).filter(d => d > start && d <= end);
-      let steps = [];
-      if (milestones.length <= 16) {
-        steps = milestones;
-      } else {
-        // Keep all main stops + every Nth minor stop so long replays feel epic & brisk
-        const mains = SPACE_STOPS.filter(s => s.tier === "main" && s.d > start && s.d <= end).map(s => s.d);
-        steps = [...new Set([...mains, end])].sort((a, b) => a - b);
-      }
-      if (!steps.length || steps[steps.length - 1] !== end) steps.push(end);
-
       shipVisualOverride = start;
       shipBlastOff = isReplay && start === 0;
+      shipFlightActive = true;
+      shipFlightTarget = end;
       shipRevealFrom = null;
       render();
-      const scrollRocket = (behavior = "auto") => {
-        const r = document.getElementById("rocketAnchor");
-        if (r && r.scrollIntoView) r.scrollIntoView({ behavior, block: "center" });
+
+      const scroller = document.getElementById("voyageScroll");
+      const rocket = document.getElementById("rocketAnchor");
+      const trail = document.getElementById("flightTrail");
+      const badge = document.getElementById("rocketAltBadge");
+      const hudAlt = document.getElementById("hudAltNum");
+      const sceneInner = document.getElementById("shipSceneInner");
+      const smokeEl = document.getElementById("blastSmokeEl");
+      const plumeEl = document.getElementById("blastPlumeEl");
+
+      const startY = shipPosY(start);
+      const endY = shipPosY(end);
+      const distPx = Math.max(1, Math.abs(startY - endY));
+
+      const centerScrollAt = (y) => {
+        if (!scroller) return;
+        const targetTop = Math.max(0, y - scroller.clientHeight * 0.56);
+        scroller.scrollTop = targetTop;
       };
-      scrollRocket("auto");
+      centerScrollAt(startY);
 
       if (isReplay) {
         showToast("T-3… 2… 1… IGNITION!", "#ffd166");
         playBlastOffSfx();
       }
 
-      const initialDelay = isReplay ? 820 : 280;
-      const stepMs = steps.length > 10 ? 280 : steps.length > 5 ? 360 : 480;
-      let prev = start;
+      // Collect pending DOM nodes once so rAF never queries the whole tree per frame
+      const pendingStops = Array.from(document.querySelectorAll("[data-stop-d]"))
+        .map(el => ({ el, d: parseFloat(el.dataset.stopD), done: false }));
+      const pendingDots = Array.from(document.querySelectorAll("[data-rail-d]"))
+        .map(el => ({ el, d: parseFloat(el.dataset.railD), accent: el.dataset.accent, isMain: el.dataset.isMain === "1", done: false }));
+      const pendingBands = Array.from(document.querySelectorAll("[data-band-y]"))
+        .map(el => ({ el, y: parseFloat(el.dataset.bandY), done: false }));
+      const pendingFogs = Array.from(document.querySelectorAll("[data-fog-min]"))
+        .map(el => ({ el, min: parseFloat(el.dataset.fogMin), done: false }));
+      const pendingTitles = Array.from(document.querySelectorAll("[data-title-min]"))
+        .map(el => ({ el, min: parseFloat(el.dataset.titleMin), label: el.dataset.zoneLabel, glow: el.dataset.zoneGlow, done: false }));
 
-      steps.forEach((d, idx) => {
-        const t = setTimeout(() => {
-          if (state.tab !== "ship") { cancelShipReplay(); return; }
-          shipBlastOff = isReplay && idx === 0 && d < 60;
-          shipRevealFrom = prev;
-          shipVisualOverride = d;
-          triggerMapUnlockSfx(prev, d);
-          prev = d;
-          const isFinal = idx === steps.length - 1;
-          if (isFinal) {
+      // Gentle cinematic cruise speed (~230 px/s, clamped between 2.2s and 18s)
+      const durationMs = Math.max(2200, Math.min(18000, (distPx / 230) * 1000));
+      const ignitionHoldMs = isReplay && start === 0 ? 780 : 220;
+      let prevD = start;
+      let lastSfxTime = 0;
+
+      const beginTimer = setTimeout(() => {
+        if (state.tab !== "ship" || !shipFlightActive) { cancelShipReplay(); return; }
+        let t0 = null;
+
+        const tick = (now) => {
+          if (state.tab !== "ship" || !shipFlightActive) { cancelShipReplay(); return; }
+          if (t0 === null) t0 = now;
+          const p = Math.min(1, (now - t0) / durationMs);
+          // Smooth gentle ease-in at liftoff and gentle ease-out at destination
+          const eased = p < 0.08
+            ? (p / 0.08) * (p / 0.08) * 0.08
+            : p > 0.92
+              ? 1 - Math.pow((1 - p) / 0.08, 2) * 0.08
+              : p;
+          const curY = startY + (endY - startY) * eased;
+          const curD = shipDigitsAtY(curY);
+          const roundedD = Math.round(curD);
+
+          if (rocket) rocket.style.top = (curY - 48) + "px";
+          if (trail) trail.style.height = Math.max(4, shipPosY(0) - curY) + "px";
+          if (badge) badge.textContent = "#" + roundedD;
+          if (hudAlt) hudAlt.textContent = String(roundedD);
+          centerScrollAt(curY);
+
+          // Fade out launchpad smoke + ignition shake after liftoff
+          if (isReplay && curD > 35) {
+            if (sceneInner) sceneInner.classList.remove("launch-shake");
+            if (smokeEl) smokeEl.style.opacity = String(Math.max(0, 1 - (curD - 35) / 35));
+            if (plumeEl && curD > 55) plumeEl.style.opacity = String(Math.max(0, 1 - (curD - 55) / 35));
+          }
+
+          // Wake ambient bands in-place as rocket glides past
+          for (const b of pendingBands) {
+            if (!b.done && b.y >= curY - 4) {
+              b.done = true;
+              b.el.classList.remove("anim-frozen", "opacity-0", "invisible");
+            }
+          }
+
+          // Light up exact rail dots
+          for (const rd of pendingDots) {
+            if (!rd.done && rd.d <= curD) {
+              rd.done = true;
+              rd.el.style.background = rd.accent;
+              if (rd.isMain) rd.el.style.boxShadow = `0 0 10px ${rd.accent}`;
+            }
+          }
+
+          // Lift zone fog curtains vertically + brighten zone titles
+          let hitZone = false;
+          for (const f of pendingFogs) {
+            if (!f.done && f.min <= curD) {
+              f.done = true;
+              f.el.classList.add("fog-revealing");
+              hitZone = true;
+            }
+          }
+          for (const zt of pendingTitles) {
+            if (!zt.done && zt.min <= curD) {
+              zt.done = true;
+              zt.el.textContent = zt.label;
+              zt.el.classList.remove("text-[#9fb0d9]/45", "border-white/15");
+              zt.el.classList.add("text-[#eef3ff]/85", "border-t-2", "border-white/40", "bg-[#070b16]/50", "stop-pop-unlock");
+              if (zt.glow) zt.el.style.textShadow = `0 0 12px ${zt.glow}`;
+            }
+          }
+
+          // Pop stops open in-place as rocket passes each one
+          let hitMain = false;
+          let hitMinor = false;
+          for (const st of pendingStops) {
+            if (!st.done && st.d <= curD) {
+              st.done = true;
+              st.el.classList.remove("anim-frozen", "opacity-0", "invisible", "stop-pending");
+              st.el.classList.add("stop-pop-unlock");
+              if (st.el.dataset.isMain === "1") hitMain = true;
+              else hitMinor = true;
+            }
+          }
+
+          // Gentle throttled unlock SFX so sound stays crisp and musical
+          if (hitZone) {
+            playZoneUnlockSfx();
+            lastSfxTime = now;
+          } else if (hitMain && now - lastSfxTime > 120) {
+            playMainUnlockSfx();
+            lastSfxTime = now;
+          } else if (hitMinor && now - lastSfxTime > 110) {
+            playStopUnlockSfx();
+            lastSfxTime = now;
+          }
+
+          prevD = curD;
+
+          if (p < 1) {
+            shipReplayRaf = requestAnimationFrame(tick);
+          } else {
+            shipReplayRaf = null;
+            shipFlightActive = false;
+            shipFlightTarget = 0;
             shipVisualOverride = null;
             shipBlastOff = false;
             state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
             saveState();
             if (isReplay) showToast(`★ ARRIVED AT #${end}!`, "#34f59f");
+            render();
+            const finalR = document.getElementById("rocketAnchor");
+            if (finalR && finalR.scrollIntoView) finalR.scrollIntoView({ behavior: "auto", block: "center" });
           }
-          render();
-          scrollRocket("smooth");
-        }, initialDelay + idx * stepMs);
-        shipReplayTimers.push(t);
-      });
+        };
+
+        shipReplayRaf = requestAnimationFrame(tick);
+      }, ignitionHoldMs);
+
+      shipReplayTimers.push(beginTimer);
     }
 
     let toastTimer = null;
@@ -2057,27 +2194,29 @@
         const m = h.match(/top:([\d.-]+)px/);
         const y = m ? parseFloat(m[1]) : 0;
         const ok = y >= posY(digits) - 4;
-        return ok ? h : h.replace('class="', 'class="anim-frozen opacity-0 invisible ');
+        return ok ? h : h.replace('class="', `data-band-y="${y}" class="anim-frozen opacity-0 invisible `);
       }).join("");
 
       const stopsHtml = stopsAsc.map(s => {
         const reached = digits >= s.d;
+        const pendingFlight = !reached && shipFlightActive && s.d <= shipFlightTarget;
         const justUnlocked = prevDigits !== null && prevDigits < s.d && reached;
         const isMain = s.tier === "main";
         const dotColor = reached ? s.accent : "rgba(136,153,194,0.22)";
         // Exact altitude dot on center trajectory rail
-        const railDot = `<div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none ${isMain ? "w-3.5 h-3.5 rotate-45 border-2 border-[#070b16]" : "w-2 h-2 rounded-full"}" style="top:${s.rawY}px; background:${dotColor}; ${isMain && reached ? `box-shadow:0 0 10px ${s.accent};` : ""}"></div>`;
+        const railDot = `<div ${pendingFlight ? `data-rail-d="${s.d}" data-accent="${s.accent}" data-is-main="${isMain ? "1" : "0"}"` : ""} class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none ${isMain ? "w-3.5 h-3.5 rotate-45 border-2 border-[#070b16]" : "w-2 h-2 rounded-full"}" style="top:${s.rawY}px; background:${dotColor}; ${isMain && reached ? `box-shadow:0 0 10px ${s.accent};` : ""}"></div>`;
 
-        if (!reached) {
+        if (!reached && !pendingFlight) {
           // Keep unreached pit stops hidden and their animations frozen until reached
           return railDot;
         }
 
-        const popCls = justUnlocked ? "stop-pop-unlock" : "";
+        const stateCls = pendingFlight ? "stop-pending anim-frozen opacity-0 invisible" : (justUnlocked ? "stop-pop-unlock" : "");
+        const stopAttr = pendingFlight ? `data-stop-d="${s.d}" data-is-main="${isMain ? "1" : "0"}"` : "";
 
         if (s.side === "line") {
           return railDot + `
-            <div class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""} ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+            <div ${stopAttr} class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""} ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
               <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
               <div class="px-2.5 py-1 rounded-sm ${isMain ? "border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "border"} bg-[#070b16]/94 text-center whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
                 <div class="${isMain ? "text-base sm:text-lg font-black leading-tight" : "text-sm font-bold leading-tight"}">${isMain ? "★ " : ""}#${s.d} ${s.name}</div>
@@ -2104,8 +2243,8 @@
           // Place planet label box on the OPPOSITE side of the rail so it NEVER overlaps the planet
           const boxSide = isLeft ? "right-2 sm:right-4 text-right" : "left-2 sm:left-4 text-left";
           return railDot + `
-            <div class="absolute pointer-events-none z-[2] opacity-95 ${popCls}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
-            <div class="absolute ${boxSide} z-10 max-w-[46%] ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+            <div ${stopAttr} class="absolute pointer-events-none z-[2] ${pendingFlight ? "stop-pending anim-frozen opacity-0 invisible" : "opacity-95"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
+            <div ${stopAttr} class="absolute ${boxSide} z-10 max-w-[46%] ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
               <div class="inline-block bg-[#070b16]/90 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.75)] leading-tight" style="border-color:${s.accent}">
                 <div class="text-base sm:text-lg font-black" style="color:${s.accent}">★ #${s.d}</div>
                 <div class="text-base sm:text-lg font-bold text-[#eef3ff] whitespace-nowrap">${s.name}</div>
@@ -2115,7 +2254,7 @@
           `;
         }
         return railDot + `
-          <div class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[45%]"} z-10 ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+          <div ${stopAttr} class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[45%]"} z-10 ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
             <div class="shrink-0 ${motionClass} opacity-100">${sprite}</div>
             <div class="min-w-0 leading-tight ${isMain ? "bg-[#070b16]/88 border-2 px-2 py-0.5 rounded-sm shadow-[0_0_12px_rgba(0,0,0,0.55)]" : ""}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
               <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${s.accent}">${isMain ? "★ " : ""}#${s.d}</div>
@@ -2213,15 +2352,17 @@
         const botY = posY(b.min);
         const h = Math.max(0, botY - topY);
         if (unlocked && !justUnlocked) return "";
-        return `<div class="absolute left-0 right-0 pointer-events-none z-[4] fog-zone ${justUnlocked ? "fog-revealing" : ""}" style="top:${topY}px; height:${h}px;"></div>`;
+        const fogAttr = !unlocked && shipFlightActive && b.min <= shipFlightTarget ? `data-fog-min="${b.min}"` : "";
+        return `<div ${fogAttr} class="absolute left-0 right-0 pointer-events-none z-[4] fog-zone ${justUnlocked ? "fog-revealing" : ""}" style="top:${topY}px; height:${h}px;"></div>`;
       }).join("");
 
       // Larger, bolder zone names visible above the fog (brighter once unlocked)
       const zoneTitlesHtml = BIOMES.slice(1).map(b => {
         const unlocked = digits >= b.min;
         const justUnlocked = prevDigits !== null && prevDigits < b.min && unlocked;
+        const titleAttr = !unlocked && shipFlightActive && b.min <= shipFlightTarget ? `data-title-min="${b.min}" data-zone-label="${b.label}" data-zone-glow="${b.glow}"` : "";
         return `
-          <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[6] whitespace-nowrap pixel-title text-sm sm:text-lg font-black tracking-[0.14em] px-3 py-1 rounded-sm ${unlocked ? "text-[#eef3ff]/85 border-t-2 border-white/40 bg-[#070b16]/50" : "text-[#9fb0d9]/45 border-t border-white/15"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="top:${posY(b.min + 14)}px; ${unlocked ? `text-shadow:0 0 12px ${b.glow};` : ""}">
+          <div ${titleAttr} class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[6] whitespace-nowrap pixel-title text-sm sm:text-lg font-black tracking-[0.14em] px-3 py-1 rounded-sm ${unlocked ? "text-[#eef3ff]/85 border-t-2 border-white/40 bg-[#070b16]/50" : "text-[#9fb0d9]/45 border-t border-white/15"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="top:${posY(b.min + 14)}px; ${unlocked ? `text-shadow:0 0 12px ${b.glow};` : ""}">
             ${unlocked ? "" : "🔒 "}${b.label}
           </div>
         `;
@@ -2234,7 +2375,7 @@
             <div class="min-w-0">
               <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">${cur.icon} ${cur.name}</div>
               <div class="text-sm sm:text-base text-[#8899c2] truncate">
-                ALT: <span class="text-[#ffd166] font-black">${digits}</span>/2,000
+                ALT: <span id="hudAltNum" class="text-[#ffd166] font-black">${digits}</span>/2,000
                 ${nextStop ? ` · <span style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">${nextStop.tier === "main" ? "★" : "▸"}#${nextStop.d} ${nextStop.name}</span>` : " · MAX!"}
               </div>
             </div>
@@ -2248,7 +2389,7 @@
 
           <!-- Stretched Full-Screen Vertical Space Flight Canvas -->
           <div id="voyageScroll" class="w-full h-full overflow-y-auto relative no-scrollbar">
-            <div class="relative w-full overflow-hidden ${shipBlastOff ? "launch-shake" : ""}" style="height:${SCENE_H}px; background: ${biomeGradient};">
+            <div id="shipSceneInner" class="relative w-full overflow-hidden ${shipBlastOff ? "launch-shake" : ""}" style="height:${SCENE_H}px; background: ${biomeGradient};">
               <!-- Giant Edge-of-Screen Biome Scenery, Sun Arc, Earth Limb, Constellations & Altimeter Ticks -->
               ${biomeScenery}
 
@@ -2263,7 +2404,7 @@
 
               <!-- Center Flight Trajectory Rail (biome-reactive glow trail!) -->
               <div class="absolute top-14 bottom-20 left-1/2 -translate-x-1/2 border-l-2 border-dashed border-[#eef3ff]/28"></div>
-              <div class="absolute left-1/2 -translate-x-1/2 w-1.5 rounded-full" style="bottom:80px; height:${Math.max(4, posY(0) - posY(digits))}px; background:linear-gradient(0deg, #34f59f, #38e8ff, ${curBiome.rail}); box-shadow:0 0 10px ${curBiome.glow};"></div>
+              <div id="flightTrail" class="absolute left-1/2 -translate-x-1/2 w-1.5 rounded-full" style="bottom:80px; height:${Math.max(4, posY(0) - posY(digits))}px; background:linear-gradient(0deg, #34f59f, #38e8ff, ${curBiome.rail}); box-shadow:0 0 10px ${curBiome.glow};"></div>
 
               <!-- Live Animated Clouds, Asteroids, Kuiper Rocks, Comets & Orbiting Satellites (hidden/frozen until reached) -->
               ${ambientBands}
@@ -2288,7 +2429,7 @@
 
               ${shipBlastOff ? `
                 <!-- Blast-Off Smoke Puffs on Launchpad -->
-                <div class="pointer-events-none absolute left-1/2 bottom-12 z-[19]">
+                <div id="blastSmokeEl" class="pointer-events-none absolute left-1/2 bottom-12 z-[19]">
                   <div class="smoke-puff-l absolute -left-4 w-7 h-5 bg-[#eef3ff]/90 rounded-sm"></div>
                   <div class="smoke-puff-l absolute -left-2 w-6 h-4 bg-[#cbd5e1]/85 rounded-sm" style="animation-delay:-0.35s;"></div>
                   <div class="smoke-puff-l absolute -left-6 w-5 h-4 bg-[#94a3b8]/75 rounded-sm" style="animation-delay:-0.7s;"></div>
@@ -2300,13 +2441,13 @@
 
               <!-- Player Rocket Positioned at Exact Digit Altitude -->
               <div id="rocketAnchor" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center z-20" style="top:${rocketTop}px;">
-                <div class="px-2 py-0.5 mb-0.5 rounded-sm bg-[#070b16]/90 border-2 text-xs font-black whitespace-nowrap" style="border-color:${curBiome.rail}; color:${curBiome.rail}; box-shadow:0 0 10px ${curBiome.glow};">
+                <div id="rocketAltBadge" class="px-2 py-0.5 mb-0.5 rounded-sm bg-[#070b16]/90 border-2 text-xs font-black whitespace-nowrap" style="border-color:${curBiome.rail}; color:${curBiome.rail}; box-shadow:0 0 10px ${curBiome.glow};">
                   #${digits}
                 </div>
                 <div class="relative rocket-bob scale-110">
                   ${pixelRocketSvg(curBiome.f1, curBiome.f2, curBiome.glow)}
                   ${shipBlastOff ? `
-                    <svg viewBox="0 0 24 30" class="blast-plume pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14" shape-rendering="crispEdges">
+                    <svg id="blastPlumeEl" viewBox="0 0 24 30" class="blast-plume pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14" shape-rendering="crispEdges">
                       <polygon points="4,0 20,0 16,18 12,30 8,18" fill="#ff7a00"/>
                       <polygon points="7,0 17,0 14,15 12,24 10,15" fill="#ffd166"/>
                       <polygon points="9,0 15,0 12,14" fill="#ffffff"/>
