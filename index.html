@@ -815,6 +815,52 @@
       animation: borderTraceRun 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 
+    /* New Trophy Unlock Celebration Overlay & Confetti */
+    @keyframes trophyBurstIn {
+      0%   { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+      52%  { transform: scale(1.18) rotate(6deg); opacity: 1; }
+      74%  { transform: scale(0.95) rotate(-3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes trophyHaloSpin {
+      0%   { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes confettiFly {
+      0%   { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.4) rotate(260deg); opacity: 0; }
+    }
+    .trophy-burst-card {
+      animation: trophyBurstIn 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .trophy-halo-rays {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      width: 240px;
+      height: 240px;
+      pointer-events: none;
+      opacity: 0.34;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255,209,102,0.55) 0deg 14deg,
+        transparent 14deg 30deg
+      );
+      border-radius: 9999px;
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
+      animation: trophyHaloSpin 10s linear infinite;
+    }
+    .trophy-confetti-px {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      top: 42%;
+      left: 50%;
+      pointer-events: none;
+      animation: confettiFly 1.15s cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .joy-wiggle .joy-pivot,
       .btn-auto-press,
@@ -1291,10 +1337,12 @@
         fullOrbits: 3,
         sound: true,
         peek: false,
+        demoMode: false,
         quizMode: "hearts", // sudden | hearts | drill
         quizScope: "full",  // full | recent
         selectedChunk: null,
         mapSeenDigits: null,
+        seenTrophyTiers: null,
         tab: "hub",
       };
     }
@@ -1302,6 +1350,7 @@
     let wallInfoExpanded = false; // Ephemeral expand state for the Pi Wall chunk inspector drawer
     let quizStarted = false;      // Ephemeral flag to show Quiz setup screen before numpad & pi box
     let expandedHubStat = null;   // Ephemeral expanded stat card on Home Base
+    let celebratingTrophies = []; // Ephemeral newly earned trophies to celebrate when opening Trophy Room
     let state = loadState();
     function loadState() {
       try {
@@ -1832,7 +1881,63 @@
       for (let i = 0; i < tiers.length; i++) {
         if (val >= tiers[i]) idx = i + 1;
       }
-      return { name: names[idx], color: colors[idx], next: tiers[idx] || null };
+      return { idx, name: names[idx], color: colors[idx], next: tiers[idx] || null };
+    }
+
+    function getTrophiesList() {
+      const solidGold = getSolidGoldCount();
+      return [
+        { id: "solid", name: "Solid Gold Sectors", desc: "Chunks currently cleanly memorized (drops if missed!)", val: solidGold, tiers: [10, 50, 125, 250, 400] },
+        { id: "flawless", name: "Flawless Flight", desc: "Longest Sudden Death run from 3.", val: state.bestRun, tiers: [50, 150, 314, 600, 1000] },
+        { id: "orbits", name: "Full Orbit Count", desc: "Completed Full Runs from 3. (25+ digits)", val: state.fullOrbits, tiers: [10, 30, 75, 150, 300] },
+        { id: "streak", name: "Mission Streak", desc: "Consecutive days practiced in 2027", val: state.streak, tiers: [7, 30, 75, 150, 365] },
+        { id: "burn", name: "Thruster Burn", desc: "Total digits typed across all quizzes", val: state.totalTyped, tiers: [1000, 10000, 50000, 100000, 250000] },
+        { id: "laser", name: "Laser Lock", desc: "Consecutive perfect Full Runs (25+ digits)", val: Math.min(state.fullOrbits, 3), tiers: [3, 7, 14, 30, 60] },
+      ];
+    }
+
+    function getTrophySnapshot() {
+      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const snap = {};
+      for (const t of getTrophiesList()) {
+        snap[t.id] = getTier(t.val, t.tiers).idx;
+      }
+      for (const e of EASTER_EGGS) {
+        snap[`egg_${e.pos}`] = digits >= e.pos + e.code.length - 1 ? 1 : 0;
+      }
+      return snap;
+    }
+
+    function getUnseenTrophies() {
+      if (!state.seenTrophyTiers || typeof state.seenTrophyTiers !== "object") {
+        state.seenTrophyTiers = getTrophySnapshot();
+        return [];
+      }
+      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const newlyEarned = [];
+      for (const t of getTrophiesList()) {
+        const tier = getTier(t.val, t.tiers);
+        const prevIdx = state.seenTrophyTiers[t.id] || 0;
+        if (tier.idx > prevIdx) {
+          newlyEarned.push({ id: t.id, name: t.name, badge: tier.name.toUpperCase(), color: tier.color, isEgg: false });
+        }
+      }
+      for (const e of EASTER_EGGS) {
+        const eggId = `egg_${e.pos}`;
+        const found = digits >= e.pos + e.code.length - 1;
+        const prev = state.seenTrophyTiers[eggId] || 0;
+        if (found && !prev) {
+          newlyEarned.push({ id: eggId, name: e.title, badge: `EASTER EGG · ${e.code}`, color: "#ffd166", isEgg: true });
+        }
+      }
+      return newlyEarned;
+    }
+
+    function playTrophyFanfare() {
+      playTone(523.25, 0.1, "square", 0.08);
+      setTimeout(() => playTone(659.25, 0.1, "square", 0.08), 85);
+      setTimeout(() => playTone(783.99, 0.12, "square", 0.09), 170);
+      setTimeout(() => playTone(1046.5, 0.28, "triangle", 0.11), 260);
     }
 
     function render() {
@@ -1840,6 +1945,7 @@
       const sBtn = document.getElementById("soundToggle");
       if (sBtn) sBtn.textContent = state.sound ? "SFX: ON" : "SFX: OFF";
       const hasNewMap = state.unlockedChunks * CHUNK_SIZE > (state.mapSeenDigits ?? state.unlockedChunks * CHUNK_SIZE);
+      const hasNewTrophies = getUnseenTrophies().length > 0;
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === state.tab;
         btn.className = "nav-btn relative py-1.5 px-0.5 rounded-sm text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight border-2 transition-all " +
@@ -1848,9 +1954,16 @@
             : "bg-[#151e36] border-[#2a3a63] text-[#8899c2] shadow-[0_3px_0_#090d1a] hover:text-[#eef3ff]");
         const oldDot = btn.querySelector(".map-new-dot");
         if (oldDot) oldDot.remove();
+        const oldTrophyDot = btn.querySelector(".trophy-new-dot");
+        if (oldTrophyDot) oldTrophyDot.remove();
         if (btn.dataset.tab === "ship" && hasNewMap && !active) {
           const dot = document.createElement("span");
           dot.className = "map-new-dot absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#ffd166] border border-[#070b16] animate-pulse";
+          btn.appendChild(dot);
+        }
+        if (btn.dataset.tab === "trophy" && hasNewTrophies && !active) {
+          const dot = document.createElement("span");
+          dot.className = "trophy-new-dot absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#ffd166] border border-[#070b16] animate-pulse";
           btn.appendChild(dot);
         }
       });
@@ -1962,9 +2075,11 @@
               <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl py-1.5 rounded-sm tracking-wider">
                 ▶ PLAY QUIZ
               </button>
-              <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-lg px-3.5 py-1.5 rounded-sm" title="Unlock next 5 digits">
-                +5 →
-              </button>
+              ${state.demoMode ? `
+                <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-lg px-3.5 py-1.5 rounded-sm" title="Unlock next 5 digits">
+                  +5 →
+                </button>
+              ` : ""}
             </div>
           </section>
 
@@ -2167,19 +2282,22 @@
             })()}
           </div>
 
-          <!-- Compact System & Prototype Controls -->
+          <!-- Compact System & Optional Demo Mode Controls -->
           <section class="shrink-0 rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2 space-y-1.5">
-            <div class="grid grid-cols-2 gap-2">
-              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-base sm:text-lg font-bold py-1 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
-              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-1 rounded-sm" title="Export JSON save">💾 SAVE BACKUP</button>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-xs sm:text-base font-bold py-1 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
+              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-base font-bold py-1 rounded-sm" title="Export JSON save">💾 BACKUP</button>
+              <button id="demoModeToggle" class="px-btn text-xs sm:text-base font-bold py-1 rounded-sm ${state.demoMode ? "bg-[#3a1632] text-[#ff85d0] border border-[#ff5cb8]" : "bg-[#16203a] text-[#a3b6e0]"}" title="Toggle prototype testing controls">${state.demoMode ? "🧪 DEMO: ON" : "🧪 DEMO: OFF"}</button>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2a3a63]/60">
-              <span class="text-sm sm:text-base text-[#a3b6e0] font-bold">PROTOTYPE:</span>
-              <div class="flex gap-1.5">
-                <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
-                <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
+            ${state.demoMode ? `
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2a3a63]/60">
+                <span class="text-sm sm:text-base text-[#ff85d0] font-bold">PROTOTYPE:</span>
+                <div class="flex gap-1.5">
+                  <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
+                  <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
+                </div>
               </div>
-            </div>
+            ` : ""}
           </section>
         </div>
       `;
@@ -2463,13 +2581,17 @@
                     <div class="text-sm text-[#a3b6e0] font-bold">SEQUENCE</div>
                     <div class="num-wall-font text-3xl sm:text-4xl font-bold tracking-[0.22em] text-[#eef3ff] leading-none mt-0.5">${chunkDigits(sel)}</div>
                   </div>
-                  ${unlocked ? `
+                  ${unlocked && state.demoMode ? `
                     <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-sm sm:text-base font-bold px-3 py-1.5 rounded-sm shrink-0">
                       ${isClean ? "MARK MISS" : "MARK GOLD"}
                     </button>
                   ` : `
-                    <span class="px-2 py-1 rounded-sm border text-sm font-bold ${isActive ? "border-[#38e8ff] text-[#38e8ff]" : "border-[#5c6c94] text-[#a3b6e0]"}">
-                      ${isActive ? "ACTIVE" : "LOCKED"}
+                    <span class="px-2 py-1 rounded-sm border text-sm font-bold shrink-0 ${
+                      unlocked
+                        ? (isClean ? "border-[#ffd166] text-[#ffd166]" : "border-[#ff5c8a] text-[#ff5c8a]")
+                        : (isActive ? "border-[#38e8ff] text-[#38e8ff]" : "border-[#5c6c94] text-[#a3b6e0]")
+                    }">
+                      ${unlocked ? (isClean ? "GOLD" : "POLISH") : (isActive ? "ACTIVE" : "LOCKED")}
                     </span>
                   `}
                 </div>
@@ -3257,19 +3379,21 @@
             </div>
           </div>
 
-          <!-- Compact Floating Test Flight Controls -->
-          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/94 border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
-            <span class="text-[#8899c2] font-black text-xs sm:text-sm shrink-0">TEST:</span>
-            <div class="flex gap-1 flex-wrap justify-end">
-              <button id="simNeg10Btn" class="px-btn bg-[#16203a] text-[#ff85a7] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-10</button>
-              <button id="simNeg1Btn" class="px-btn bg-[#16203a] text-[#ffadc4] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-1</button>
-              <button id="sim1Btn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+1</button>
-              <button id="sim10Btn" class="px-btn bg-[#16203a] text-[#a5f3fc] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+10</button>
-              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+100</button>
-              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+500</button>
-              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">0</button>
-            </div>
-          </section>
+          ${state.demoMode ? `
+            <!-- Compact Floating Test Flight Controls -->
+            <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/94 border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
+              <span class="text-[#ff85d0] font-black text-xs sm:text-sm shrink-0">TEST:</span>
+              <div class="flex gap-1 flex-wrap justify-end">
+                <button id="simNeg10Btn" class="px-btn bg-[#16203a] text-[#ff85a7] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-10</button>
+                <button id="simNeg1Btn" class="px-btn bg-[#16203a] text-[#ffadc4] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-1</button>
+                <button id="sim1Btn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+1</button>
+                <button id="sim10Btn" class="px-btn bg-[#16203a] text-[#a5f3fc] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+10</button>
+                <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+100</button>
+                <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">+500</button>
+                <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">0</button>
+              </div>
+            </section>
+          ` : ""}
         </div>
       `;
     }
@@ -3295,16 +3419,7 @@
 
     function renderTrophies() {
       const digits = state.unlockedChunks * CHUNK_SIZE;
-      const solidGold = getSolidGoldCount();
-
-      const trophies = [
-        { id: "solid", name: "Solid Gold Sectors", desc: "Chunks currently cleanly memorized (drops if missed!)", val: solidGold, tiers: [10, 50, 125, 250, 400] },
-        { id: "flawless", name: "Flawless Flight", desc: "Longest Sudden Death run from 3.", val: state.bestRun, tiers: [50, 150, 314, 600, 1000] },
-        { id: "orbits", name: "Full Orbit Count", desc: "Completed Full Runs from 3. (25+ digits)", val: state.fullOrbits, tiers: [10, 30, 75, 150, 300] },
-        { id: "streak", name: "Mission Streak", desc: "Consecutive days practiced in 2027", val: state.streak, tiers: [7, 30, 75, 150, 365] },
-        { id: "burn", name: "Thruster Burn", desc: "Total digits typed across all quizzes", val: state.totalTyped, tiers: [1000, 10000, 50000, 100000, 250000] },
-        { id: "laser", name: "Laser Lock", desc: "Consecutive perfect Full Runs (25+ digits)", val: Math.min(state.fullOrbits, 3), tiers: [3, 7, 14, 30, 60] },
-      ];
+      const trophies = getTrophiesList();
 
       const tierColors = ["#cd7f32", "#cbd5e1", "#ffd166", "#38e8ff", "#d98cff"];
       const tierNames = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"];
@@ -3448,8 +3563,48 @@
         </div>
       `;
 
+      let celebrateHtml = "";
+      if (celebratingTrophies.length > 0) {
+        const confettiColors = ["#ffd166", "#38e8ff", "#ff5c8a", "#34f59f", "#d98cff", "#eef3ff"];
+        const confettiPieces = Array.from({ length: 24 }, (_, i) => {
+          const angle = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+          const dist = 78 + (i % 4) * 28;
+          const dx = Math.round(Math.cos(angle) * dist);
+          const dy = Math.round(Math.sin(angle) * dist - 18);
+          const col = confettiColors[i % confettiColors.length];
+          const delay = ((i % 6) * 0.04).toFixed(2);
+          return `<span class="trophy-confetti-px" style="--dx:${dx}px; --dy:${dy}px; background:${col}; box-shadow:0 0 8px ${col}; animation-delay:${delay}s;"></span>`;
+        }).join("");
+        const countLabel = celebratingTrophies.length === 1
+          ? "★ NEW TROPHY UNLOCKED! ★"
+          : `★ ${celebratingTrophies.length} NEW TROPHIES UNLOCKED! ★`;
+        celebrateHtml = `
+          <div id="trophyCelebrateOverlay" class="absolute inset-0 z-40 bg-[#040712]/88 flex flex-col items-center justify-center p-4 overflow-hidden">
+            <div class="trophy-halo-rays" aria-hidden="true"></div>
+            ${confettiPieces}
+            <div class="trophy-burst-card relative z-10 w-full max-w-sm rounded-sm border-2 border-[#ffd166] bg-gradient-to-b from-[#1a2545] to-[#0a1022] p-4 shadow-[0_0_36px_rgba(255,209,102,0.35)] text-center space-y-3">
+              <div class="pixel-title text-sm sm:text-base font-black text-[#ffd166] tracking-wider">${countLabel}</div>
+              <div class="max-h-[240px] overflow-y-auto space-y-2.5 pr-1">
+                ${celebratingTrophies.map(item => `
+                  <div class="rounded-sm bg-[#060a18]/85 border-2 px-3 py-2.5 flex items-center gap-3 text-left" style="border-color:${item.color}">
+                    <div class="shrink-0 scale-110">${pixelTrophySvg(item.color, false)}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-black tracking-wider" style="color:${item.color}">${item.badge}</div>
+                      <div class="text-lg sm:text-xl font-bold text-[#eef3ff] leading-tight truncate">${item.name}</div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              <button id="claimTrophiesBtn" class="px-btn w-full bg-[#ffd166] text-[#221700] font-black text-xl py-2.5 rounded-sm tracking-wider">
+                ★ CLAIM TROPH${celebratingTrophies.length === 1 ? "Y" : "IES"}!
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       return `
-        <div class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+        <div class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
           <!-- Fixed Top Header + Fixed-Height Detail Plaque -->
           <div class="shrink-0 bg-[#050814] border-b-2 border-[#2a3a63] px-3 sm:px-4 pt-2.5 pb-3 space-y-2 z-20">
             <h2 class="pixel-title text-2xl sm:text-3xl font-black text-[#ffd166] tracking-widest text-center">🏆 TROPHY ROOM</h2>
@@ -3471,6 +3626,7 @@
               ${eggRows.map(renderEggShelf).join("")}
             </section>
           </div>
+          ${celebrateHtml}
         </div>
       `;
     }
@@ -3811,6 +3967,17 @@
           if (newScroller) newScroller.scrollTop = prevScroll;
         };
       });
+      const claimBtn = document.getElementById("claimTrophiesBtn");
+      if (claimBtn) claimBtn.onclick = () => {
+        playCoin();
+        if (celebratingTrophies.length > 0) {
+          state.selectedTrophy = celebratingTrophies[0].id;
+        }
+        state.seenTrophyTiers = getTrophySnapshot();
+        celebratingTrophies = [];
+        saveState();
+        render();
+      };
 
       const sToggle = document.getElementById("soundToggle");
       if (sToggle) sToggle.onclick = () => {
@@ -3830,6 +3997,16 @@
         a.click();
         URL.revokeObjectURL(url);
         showToast("SAVE EXPORTED (.JSON)", "#ffd166");
+      };
+
+      const demoToggle = document.getElementById("demoModeToggle");
+      if (demoToggle) demoToggle.onclick = () => {
+        playBlip();
+        state.demoMode = !state.demoMode;
+        if (!state.demoMode) shipTestExtraDigits = 0;
+        saveState();
+        showToast(state.demoMode ? "🧪 DEMO MODE: ON" : "FINAL APP MODE (DEMO OFF)", state.demoMode ? "#ff85d0" : "#34f59f");
+        render();
       };
     }
 
@@ -3925,6 +4102,15 @@
               quizStarted = false;
               resetQuizSession();
             }
+            if (state.tab === "trophy") {
+              const unseen = getUnseenTrophies();
+              if (unseen.length > 0) {
+                celebratingTrophies = unseen;
+                setTimeout(playTrophyFanfare, 120);
+              }
+            } else {
+              celebratingTrophies = [];
+            }
             saveState();
             if (state.tab === "ship") {
               const seen = state.mapSeenDigits ?? getActualMapDigits();
@@ -3933,7 +4119,6 @@
                 startShipFlight(seen, target, { isReplay: false });
               } else {
                 render();
-                requestAnimationFrame(() => scrollShipToCenter("auto"));
               }
             } else {
               render();
