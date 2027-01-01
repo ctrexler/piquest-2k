@@ -650,7 +650,7 @@
       });
 
       const root = document.getElementById("mainView");
-      if (state.tab === "ship") {
+      if (state.tab === "ship" || state.tab === "trophy") {
         root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-0";
       } else {
         root.className = "crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3";
@@ -1199,20 +1199,29 @@
       const selEgg = isEggSelected ? EASTER_EGGS.find(e => `egg_${e.pos}` === selectedId) : null;
       const selTrophy = !isEggSelected ? (trophies.find(t => t.id === selectedId) || trophies[0]) : null;
 
-      // Build detail plaque (supports both Skill & Progress trophies and Easter Egg trophies)
+      // Build fixed-height detail plaque so clicking any trophy NEVER resizes the box
       let plaqueHtml = "";
       if (selEgg) {
         const found = digits >= selEgg.pos + selEgg.code.length - 1;
+        const targetDigit = selEgg.pos + selEgg.code.length - 1;
+        const eggPct = Math.min(100, (digits / targetDigit) * 100);
         plaqueHtml = `
-          <section class="px-box rounded-sm p-3.5 sm:p-4 border-[#38e8ff]/70">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff]">${found ? selEgg.title : "MYSTERY EASTER EGG"}</div>
-              <span class="text-lg font-bold px-2 py-0.5 rounded-sm border-2 ${found ? "border-[#ffd166] text-[#ffd166]" : "border-[#5c6c94] text-[#8899c2]"}">
+          <section class="px-box rounded-sm px-3.5 py-2.5 border-[#38e8ff]/70 h-[154px] flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff] truncate">${found ? selEgg.title : "MYSTERY EASTER EGG"}</div>
+              <span class="text-base font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none ${found ? "border-[#ffd166] text-[#ffd166]" : "border-[#5c6c94] text-[#8899c2]"}">
                 ${found ? "FOUND!" : "LOCKED"}
               </span>
             </div>
-            <div class="text-lg sm:text-xl text-[#9fb0d9] mt-1.5">
-              ${found ? `Code: <span class="text-[#ffd166] font-bold">${selEgg.code}</span> · Starts at digit <span class="text-[#38e8ff] font-bold">#${selEgg.pos}</span>` : `Hint: ${selEgg.hint} · Digit #${selEgg.pos}`}
+            <div class="text-base sm:text-lg text-[#9fb0d9] truncate">
+              ${found ? `Code: <span class="text-[#ffd166] font-bold">${selEgg.code}</span> · Digit <span class="text-[#38e8ff] font-bold">#${selEgg.pos}</span>` : `Hint: ${selEgg.hint}`}
+            </div>
+            <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden">
+              <div class="h-full transition-all" style="width:${Math.max(2, eggPct)}%; background:${found ? "#ffd166" : "#38e8ff"}"></div>
+            </div>
+            <div class="flex items-center justify-between text-base text-[#eef3ff]">
+              <span>${digits.toLocaleString()} / ${targetDigit.toLocaleString()} digits</span>
+              <span class="text-[#38e8ff]">★ #${selEgg.pos}</span>
             </div>
           </section>
         `;
@@ -1221,29 +1230,43 @@
         const selPct = selTier.next ? Math.min(100, (selTrophy.val / selTier.next) * 100) : 100;
         const tiersRow = selTrophy.tiers.map((threshold, idx) => {
           const obtained = selTrophy.val >= threshold;
+          const label = threshold >= 10000 ? `${threshold / 1000}K` : threshold.toLocaleString();
           return `
-            <div class="flex items-center gap-1.5 ${obtained ? "opacity-100" : "opacity-30"}" title="${tierNames[idx]}: ${threshold.toLocaleString()}">
-              ${miniTrophySvg(tierColors[idx])}
-              <span class="text-lg sm:text-xl font-bold" style="color:${tierColors[idx]}">${threshold.toLocaleString()}</span>
+            <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 ${obtained ? "opacity-100" : "opacity-30"}" title="${tierNames[idx]}: ${threshold.toLocaleString()}">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" shape-rendering="crispEdges">
+                <rect x="3" y="4" width="3" height="2" fill="${tierColors[idx]}"/>
+                <rect x="2" y="6" width="2" height="4" fill="${tierColors[idx]}"/>
+                <rect x="4" y="10" width="2" height="2" fill="${tierColors[idx]}"/>
+                <rect x="18" y="4" width="3" height="2" fill="${tierColors[idx]}"/>
+                <rect x="20" y="6" width="2" height="4" fill="${tierColors[idx]}"/>
+                <rect x="18" y="10" width="2" height="2" fill="${tierColors[idx]}"/>
+                <rect x="6" y="3" width="12" height="9" fill="${tierColors[idx]}"/>
+                <rect x="7" y="12" width="10" height="2" fill="${tierColors[idx]}"/>
+                <rect x="7" y="4" width="2" height="6" fill="rgba(255,255,255,0.45)"/>
+                <rect x="10" y="14" width="4" height="4" fill="${tierColors[idx]}"/>
+                <rect x="7" y="18" width="10" height="2" fill="${tierColors[idx]}"/>
+                <rect x="5" y="20" width="14" height="3" fill="#2b1d12"/>
+              </svg>
+              <span class="text-sm sm:text-base font-bold leading-none" style="color:${tierColors[idx]}">${label}</span>
             </div>
           `;
         }).join("");
 
         plaqueHtml = `
-          <section class="px-box rounded-sm p-3.5 sm:p-4 border-[#ffd166]/70">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff]">${selTrophy.name}</div>
-              <span class="text-lg font-bold px-2 py-0.5 rounded-sm border-2" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
+          <section class="px-box rounded-sm px-3.5 py-2.5 border-[#ffd166]/70 h-[154px] flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff] truncate">${selTrophy.name}</div>
+              <span class="text-base font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
             </div>
-            <div class="text-lg sm:text-xl text-[#9fb0d9] mt-1">${selTrophy.desc}</div>
-            <div class="h-3 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden mt-2.5">
+            <div class="text-base sm:text-lg text-[#9fb0d9] truncate">${selTrophy.desc}</div>
+            <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden">
               <div class="h-full transition-all" style="width:${Math.max(2, selPct)}%; background:${selTier.color}"></div>
             </div>
-            <div class="text-lg sm:text-xl text-[#eef3ff] mt-1.5">
-              ${selTrophy.val.toLocaleString()} ${selTier.next ? `/ ${selTier.next.toLocaleString()}` : "— MAXED!"}
-            </div>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2.5 pt-2 border-t border-[#2a3a63]/80">
-              ${tiersRow}
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-base text-[#eef3ff] shrink-0">${selTrophy.val.toLocaleString()}${selTier.next ? ` / ${selTier.next.toLocaleString()}` : " MAX"}</span>
+              <div class="flex items-center justify-end gap-x-2 sm:gap-x-3 overflow-x-auto no-scrollbar">
+                ${tiersRow}
+              </div>
             </div>
           </section>
         `;
@@ -1251,18 +1274,20 @@
 
       const renderSkillShelf = (items) => `
         <div class="pt-3">
-          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2">
+          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2 items-stretch">
             ${items.map(t => {
               const tier = getTier(t.val, t.tiers);
               const locked = tier.name === "LOCKED";
               const active = selectedId === t.id;
               return `
-                <button data-trophy="${t.id}" class="trophy-btn flex flex-col items-center justify-end p-2 rounded-t-sm transition-transform active:scale-95 text-center ${
+                <button data-trophy="${t.id}" class="trophy-btn flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center h-[138px] ${
                   active ? "bg-[#16203a]/95 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
                 }">
-                  ${pixelTrophySvg(tier.color, locked)}
-                  <div class="text-base sm:text-lg font-bold mt-1 leading-none" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
-                  <div class="text-base sm:text-lg text-[#eef3ff] font-bold leading-tight mt-0.5">${t.name}</div>
+                  <div class="h-16 flex items-center justify-center shrink-0">
+                    ${pixelTrophySvg(tier.color, locked)}
+                  </div>
+                  <div class="text-base font-bold leading-none mt-1 shrink-0" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
+                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${t.name}</div>
                 </button>
               `;
             }).join("")}
@@ -1282,18 +1307,20 @@
 
       const renderEggShelf = (items) => `
         <div class="pt-3">
-          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2">
+          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2 items-stretch">
             ${items.map(e => {
               const found = digits >= e.pos + e.code.length - 1;
               const eggId = `egg_${e.pos}`;
               const active = selectedId === eggId;
               return `
-                <button data-trophy="${eggId}" class="trophy-btn flex flex-col items-center justify-end p-2 rounded-t-sm transition-transform active:scale-95 text-center ${
+                <button data-trophy="${eggId}" class="trophy-btn flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center h-[138px] ${
                   active ? "bg-[#16203a]/95 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
                 }">
-                  ${pixelTrophySvg(found ? "#ffd166" : "#38e8ff", !found)}
-                  <div class="text-base sm:text-lg font-bold mt-1 leading-none ${found ? "text-[#ffd166]" : "text-[#6c7ca3]"}">${found ? e.code : "???"}</div>
-                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-0.5">${found ? e.title : `#${e.pos}`}</div>
+                  <div class="h-16 flex items-center justify-center shrink-0">
+                    ${pixelTrophySvg(found ? "#ffd166" : "#38e8ff", !found)}
+                  </div>
+                  <div class="text-base font-bold leading-none mt-1 shrink-0 ${found ? "text-[#ffd166]" : "text-[#6c7ca3]"}">${found ? e.code : "???"}</div>
+                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${found ? e.title : `#${e.pos}`}</div>
                 </button>
               `;
             }).join("")}
@@ -1303,26 +1330,29 @@
       `;
 
       return `
-        <!-- Large Centered Title -->
-        <section class="py-2 text-center">
-          <h2 class="pixel-title text-2xl sm:text-3xl font-black text-[#ffd166] tracking-widest">🏆 TROPHY ROOM</h2>
-        </section>
+        <div class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+          <!-- Fixed Top Header + Fixed-Height Detail Plaque -->
+          <div class="shrink-0 bg-[#050814] border-b-2 border-[#2a3a63] px-3 sm:px-4 pt-2.5 pb-3 space-y-2 z-20">
+            <h2 class="pixel-title text-2xl sm:text-3xl font-black text-[#ffd166] tracking-widest text-center">🏆 TROPHY ROOM</h2>
+            ${plaqueHtml}
+          </div>
 
-        <!-- Detail Plaque -->
-        ${plaqueHtml}
+          <!-- Independently Scrollable Shelves Area -->
+          <div id="trophyScroll" class="flex-1 min-h-0 w-full overflow-y-auto px-3 sm:px-4 py-3 space-y-3">
+            <!-- Skill & Progress Trophies Shelves -->
+            <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#131b31] to-[#0b1020]">
+              <div class="pixel-title text-base sm:text-lg font-black text-[#ffd166] text-center mb-1">SKILL &amp; PROGRESS TROPHIES</div>
+              ${renderSkillShelf(trophies.slice(0, 3))}
+              ${renderSkillShelf(trophies.slice(3, 6))}
+            </section>
 
-        <!-- Skill & Progress Trophies Shelves -->
-        <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#131b31] to-[#0b1020]">
-          <div class="pixel-title text-base sm:text-lg font-black text-[#ffd166] text-center mb-1">SKILL &amp; PROGRESS TROPHIES</div>
-          ${renderSkillShelf(trophies.slice(0, 3))}
-          ${renderSkillShelf(trophies.slice(3, 6))}
-        </section>
-
-        <!-- Easter Egg Trophies Shelves -->
-        <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#10182d] to-[#090e1c]">
-          <div class="pixel-title text-base sm:text-lg font-black text-[#38e8ff] text-center mb-1">★ EASTER EGG TROPHIES</div>
-          ${eggRows.map(renderEggShelf).join("")}
-        </section>
+            <!-- Easter Egg Trophies Shelves -->
+            <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#10182d] to-[#090e1c]">
+              <div class="pixel-title text-base sm:text-lg font-black text-[#38e8ff] text-center mb-1">★ EASTER EGG TROPHIES</div>
+              ${eggRows.map(renderEggShelf).join("")}
+            </section>
+          </div>
+        </div>
       `;
     }
 
@@ -1504,13 +1534,17 @@
         render();
       };
 
-      // Trophy shelf selection
+      // Trophy shelf selection (preserve shelf scroll position!)
       document.querySelectorAll(".trophy-btn").forEach(b => {
         b.onclick = () => {
           playBlip();
+          const scroller = document.getElementById("trophyScroll");
+          const prevScroll = scroller ? scroller.scrollTop : 0;
           state.selectedTrophy = b.dataset.trophy;
           saveState();
           render();
+          const newScroller = document.getElementById("trophyScroll");
+          if (newScroller) newScroller.scrollTop = prevScroll;
         };
       });
 
