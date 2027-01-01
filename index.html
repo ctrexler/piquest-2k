@@ -748,6 +748,51 @@
       }
     }
 
+    function statIconSvg(type) {
+      if (type === "chip") {
+        // Pixel memory chip (MEMORIZED)
+        return `<svg viewBox="0 0 20 20" class="w-9 h-9 shrink-0" shape-rendering="crispEdges">
+          <rect x="4" y="4" width="12" height="12" fill="#0d2a3d" stroke="#38e8ff" stroke-width="2"/>
+          <rect x="7" y="7" width="6" height="6" fill="#38e8ff"/>
+          <rect x="6" y="1" width="2" height="3" fill="#38e8ff"/><rect x="12" y="1" width="2" height="3" fill="#38e8ff"/>
+          <rect x="6" y="16" width="2" height="3" fill="#38e8ff"/><rect x="12" y="16" width="2" height="3" fill="#38e8ff"/>
+          <rect x="1" y="6" width="3" height="2" fill="#38e8ff"/><rect x="1" y="12" width="3" height="2" fill="#38e8ff"/>
+          <rect x="16" y="6" width="3" height="2" fill="#38e8ff"/><rect x="16" y="12" width="3" height="2" fill="#38e8ff"/>
+        </svg>`;
+      }
+      if (type === "gem") {
+        // Pixel gold star/gem (SOLID GOLD)
+        return `<svg viewBox="0 0 20 20" class="w-9 h-9 shrink-0" shape-rendering="crispEdges">
+          <rect x="6" y="3" width="8" height="2" fill="#fff4b8"/>
+          <rect x="3" y="5" width="14" height="4" fill="#ffd166"/>
+          <rect x="5" y="9" width="10" height="3" fill="#f5b841"/>
+          <rect x="7" y="12" width="6" height="3" fill="#d9941c"/>
+          <rect x="9" y="15" width="2" height="2" fill="#b5740c"/>
+          <rect x="6" y="5" width="3" height="2" fill="#fff9d6"/>
+        </svg>`;
+      }
+      if (type === "flame") {
+        // Pixel streak flame (STREAK)
+        return `<svg viewBox="0 0 20 20" class="w-9 h-9 shrink-0" shape-rendering="crispEdges">
+          <rect x="9" y="2" width="2" height="3" fill="#34f59f"/>
+          <rect x="7" y="5" width="6" height="3" fill="#34f59f"/>
+          <rect x="5" y="8" width="10" height="6" fill="#22c58b"/>
+          <rect x="6" y="14" width="8" height="3" fill="#15805b"/>
+          <rect x="8" y="9" width="4" height="5" fill="#d7ffe9"/>
+        </svg>`;
+      }
+      // Pixel crown (BEST RUN)
+      return `<svg viewBox="0 0 20 20" class="w-9 h-9 shrink-0" shape-rendering="crispEdges">
+        <rect x="2" y="6" width="3" height="9" fill="#d98cff"/>
+        <rect x="8" y="4" width="4" height="11" fill="#d98cff"/>
+        <rect x="15" y="6" width="3" height="9" fill="#d98cff"/>
+        <rect x="5" y="9" width="3" height="6" fill="#b05fe0"/>
+        <rect x="12" y="9" width="3" height="6" fill="#b05fe0"/>
+        <rect x="2" y="14" width="16" height="3" fill="#f0c7ff"/>
+        <rect x="9" y="2" width="2" height="2" fill="#ffd166"/>
+      </svg>`;
+    }
+
     function renderHub() {
       const digits = state.unlockedChunks * CHUNK_SIZE;
       const activeIdx = Math.min(state.unlockedChunks, TOTAL_CHUNKS - 1);
@@ -758,89 +803,112 @@
       const pct = Math.min(100, (digits / 2000) * 100);
 
       return `
-        <!-- Hero: Current 5-Digit Stage -->
-        <section class="px-box rounded-sm p-3.5 relative overflow-hidden">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-lg sm:text-xl font-bold text-[#38e8ff] tracking-wider">STAGE ${String(activeIdx + 1).padStart(2, "0")} · #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
-            <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-3 py-0.5 rounded-sm">
-              ${state.peek ? "HIDE" : "PEEK"}
-            </button>
-          </div>
-          <div class="grid grid-cols-5 gap-1.5 my-2">
-            ${activeSeq.split("").map(d => `
-              <div class="h-16 sm:h-20 rounded-sm bg-[#090f20] border-2 border-[#38e8ff] flex items-center justify-center text-4xl sm:text-5xl font-bold text-[#eef3ff] shadow-[0_0_12px_rgba(56,232,255,0.2)]">
-                ${state.peek ? d : "?"}
+        <div class="space-y-4">
+          <!-- Hero: Current 5-Digit Stage -->
+          <section class="rounded-sm p-4 border-2 border-[#38e8ff]/75 bg-gradient-to-b from-[#132245] to-[#0b1228] shadow-[0_0_24px_rgba(56,232,255,0.14),0_4px_0_#040711]">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="inline-block w-2.5 h-2.5 bg-[#38e8ff] animate-pulse shrink-0"></span>
+                <span class="pixel-title text-sm sm:text-base font-black text-[#38e8ff] truncate">STAGE ${String(activeIdx + 1).padStart(2, "0")}</span>
+                <span class="text-lg text-[#9fb0d9] shrink-0">#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
               </div>
-            `).join("")}
-          </div>
-          <div class="flex items-center justify-between gap-2 mt-3">
-            <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl sm:text-2xl py-2.5 rounded-sm tracking-wider">
-              ▶ PLAY QUIZ
-            </button>
-            <button id="manualAdvanceBtn" class="px-btn bg-[#16203a] text-[#ffd166] font-bold text-lg sm:text-xl px-3.5 py-2.5 rounded-sm" title="Unlock next 5 digits">
-              +5 NEXT
-            </button>
-          </div>
-        </section>
-
-        <!-- Mini Rocket Altitude Bar -->
-        <section class="px-box rounded-sm p-3">
-          <div class="flex items-center justify-between text-lg sm:text-xl mb-1.5">
-            <span class="font-black text-[#eef3ff]">${cur.icon} ${cur.name.toUpperCase()}</span>
-            <span class="text-[#38e8ff] font-bold">${digits} / 2,000</span>
-          </div>
-          <div class="h-3 bg-[#080c18] border border-[#2a3a63] rounded-sm overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(1.5, pct)}%"></div>
-          </div>
-          <div class="flex items-center justify-between text-base text-[#8899c2] mt-1">
-            <span>${pct.toFixed(1)}% TO INTERSTELLAR</span>
-            <span>${next ? `NEXT: ${next.icon} ${next.d}` : "COMPLETE!"}</span>
-          </div>
-        </section>
-
-        <!-- Core Stats Grid -->
-        <section class="grid grid-cols-2 gap-2.5">
-          <div class="px-box rounded-sm p-3">
-            <div class="text-base text-[#8899c2] font-bold">MEMORIZED</div>
-            <div class="text-4xl sm:text-5xl font-bold text-[#38e8ff] mt-0.5 leading-none">${digits}</div>
-            <div class="text-base text-[#8899c2]">${state.unlockedChunks} / 400 chunks</div>
-          </div>
-          <div class="px-box rounded-sm p-3 border-[#ffd166]/60">
-            <div class="text-base text-[#ffd166] font-bold">SOLID GOLD</div>
-            <div class="text-4xl sm:text-5xl font-bold text-[#ffd166] mt-0.5 leading-none">${solidGold}</div>
-            <div class="text-base ${needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"}">
-              ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
+              <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-3 py-0.5 rounded-sm shrink-0">
+                ${state.peek ? "🙈 HIDE" : "👁 PEEK"}
+              </button>
             </div>
-          </div>
-          <div class="px-box rounded-sm p-3">
-            <div class="text-base text-[#8899c2] font-bold">STREAK</div>
-            <div class="text-4xl sm:text-5xl font-bold text-[#34f59f] mt-0.5 leading-none">${state.streak}d</div>
-            <div class="text-base text-[#8899c2]">Daily habit</div>
-          </div>
-          <div class="px-box rounded-sm p-3">
-            <div class="text-base text-[#8899c2] font-bold">BEST RUN</div>
-            <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] mt-0.5 leading-none">${state.bestRun}</div>
-            <div class="text-base text-[#8899c2]">${state.fullOrbits} full orbits</div>
-          </div>
-        </section>
+            <div class="grid grid-cols-5 gap-2 my-2">
+              ${activeSeq.split("").map(d => `
+                <div class="h-16 sm:h-20 rounded-sm bg-[#060a18] border-2 border-[#38e8ff] flex items-center justify-center text-5xl sm:text-6xl font-bold text-[#eef3ff] shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
+                  ${state.peek ? d : "?"}
+                </div>
+              `).join("")}
+            </div>
+            <div class="flex items-center gap-2.5 mt-3.5">
+              <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-2xl py-2.5 rounded-sm tracking-wider">
+                ▶ PLAY QUIZ
+              </button>
+              <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-xl px-4 py-2.5 rounded-sm" title="Unlock next 5 digits">
+                +5 →
+              </button>
+            </div>
+          </section>
 
-        <!-- Sound & Backup Controls -->
-        <section class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2">
-          <span class="text-lg text-[#8899c2] font-bold">SYSTEM:</span>
-          <div class="flex gap-2">
-            <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-lg font-bold px-3.5 py-1 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "SFX: ON" : "SFX: OFF"}</button>
-            <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-lg font-bold px-3.5 py-1 rounded-sm" title="Export JSON save">SAVE BACKUP</button>
-          </div>
-        </section>
+          <!-- Flight Progress Gauge with Rocket Marker -->
+          <section class="px-box rounded-sm px-3.5 py-3 bg-[#0c1428]">
+            <div class="flex items-center justify-between text-lg sm:text-xl mb-2">
+              <span class="font-bold text-[#eef3ff]">${cur.icon} ${cur.name.toUpperCase()}</span>
+              <span class="text-[#38e8ff] font-bold">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="relative h-4 bg-[#050814] border-2 border-[#2a3a63] rounded-sm">
+              <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(2, pct)}%"></div>
+              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-lg leading-none drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" style="left:${Math.min(97, Math.max(4, pct))}%">🚀</span>
+            </div>
+            <div class="flex items-center justify-between text-base text-[#8899c2] mt-1.5">
+              <span>${digits.toLocaleString()} / 2,000 digits</span>
+              <span>${next ? `Next: ${next.icon} #${next.d}` : "Interstellar!"}</span>
+            </div>
+          </section>
 
-        <!-- Prototype Controls Strip -->
-        <section class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2">
-          <span class="text-base text-[#8899c2] font-bold">DEMO:</span>
-          <div class="flex gap-1.5">
-            <button id="sim50Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-base font-bold px-2 py-1 rounded-sm">+50 DIGITS</button>
-            <button id="simResetBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-base font-bold px-2 py-1 rounded-sm">RESET 0</button>
-          </div>
-        </section>
+          <!-- 4 Distinct Color-Coded Stat Cards with Pixel Icons -->
+          <section class="grid grid-cols-2 gap-3">
+            <!-- Cyan: Memorized -->
+            <div class="rounded-sm p-3 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
+                ${statIconSvg("chip")}
+              </div>
+              <div class="text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
+              <div class="text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
+            </div>
+
+            <!-- Gold: Solid Gold -->
+            <div class="rounded-sm p-3 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
+                ${statIconSvg("gem")}
+              </div>
+              <div class="text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
+              <div class="text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
+                ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
+              </div>
+            </div>
+
+            <!-- Emerald: Streak -->
+            <div class="rounded-sm p-3 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
+                ${statIconSvg("flame")}
+              </div>
+              <div class="text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
+              <div class="text-base text-[#8bd9ba]">Keep it lit!</div>
+            </div>
+
+            <!-- Violet: Best Run -->
+            <div class="rounded-sm p-3 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
+                ${statIconSvg("crown")}
+              </div>
+              <div class="text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
+              <div class="text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
+            </div>
+          </section>
+
+          <!-- Compact System & Prototype Controls -->
+          <section class="rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-lg font-bold py-1.5 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
+              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-lg font-bold py-1.5 rounded-sm" title="Export JSON save">💾 SAVE BACKUP</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#2a3a63]/60">
+              <span class="text-base text-[#6c7ca3] font-bold">PROTOTYPE:</span>
+              <div class="flex gap-1.5">
+                <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
+                <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
+              </div>
+            </div>
+          </section>
+        </div>
       `;
     }
 
