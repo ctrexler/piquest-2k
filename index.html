@@ -493,12 +493,9 @@
 
     const LANDMARKS = [
       { d: 0, name: "Launchpad", icon: "🌍" },
-      { d: 5, name: "Liftoff!", icon: "🔥" },
-      { d: 15, name: "NASA Nav Spec", icon: "🛰️" },
-      { d: 50, name: "Stratosphere", icon: "🌌" },
       { d: 100, name: "Kármán Line", icon: "✨" },
-      { d: 250, name: "The Moon", icon: "🌙" },
-      { d: 314, name: "Lunar π Orbit", icon: "🥧" },
+      { d: 150, name: "Low Earth Orbit (ISS)", icon: "🛰️" },
+      { d: 314, name: "The Moon (π×100)", icon: "🌙" },
       { d: 500, name: "Venus Flyby", icon: "🌕" },
       { d: 628, name: "Mars (τ×100)", icon: "🔴" },
       { d: 750, name: "Asteroid Belt", icon: "☄️" },
@@ -507,9 +504,133 @@
       { d: 1250, name: "Uranus", icon: "🩵" },
       { d: 1500, name: "Neptune", icon: "🔵" },
       { d: 1700, name: "Pluto & Kuiper", icon: "❄️" },
-      { d: 1825, name: "Heliopause (2027)", icon: "☀️" },
+      { d: 1825, name: "Heliopause · 2027", icon: "☀️" },
       { d: 1900, name: "Voyager 1 Zone", icon: "📡" },
       { d: 2000, name: "Interstellar 2K", icon: "🏆" },
+    ];
+
+    // Full 103-mark flight plan (15 main + 88 minor, max gap = 25 digits / 5 chunks)
+    const SPACE_STOPS = [
+      // Zone 1: Earth & Atmosphere (0–150)
+      { d: 0, name: "Launchpad", sub: "Ignition ready", tier: "main", side: "line", art: "pad", accent: "#52d17f" },
+      { d: 5, name: "Liftoff!", sub: "First 5 digits locked", tier: "minor", side: "right", art: "flame", accent: "#ff9f43" },
+      { d: 15, name: "NASA Nav Spec", sub: "15 digits used by JPL", tier: "minor", side: "left", art: "radar", accent: "#38e8ff" },
+      { d: 20, name: "Troposphere", sub: "Cruising altitude", tier: "minor", side: "right", art: "plane", accent: "#7dd3fc" },
+      { d: 30, name: "SR-71 Ceiling", sub: "85,000 ft spy jet", tier: "minor", side: "left", art: "sr71", accent: "#94a3b8" },
+      { d: 39, name: "Universe Ruler", sub: "H-atom precision!", tier: "minor", side: "right", art: "atom", accent: "#d98cff" },
+      { d: 50, name: "Stratosphere", sub: "Weather balloon", tier: "minor", side: "left", art: "balloon", accent: "#ffd166" },
+      { d: 65, name: "Ozone Layer", sub: "Earth's sunscreen", tier: "minor", side: "right", art: "shield", accent: "#38bdf8" },
+      { d: 75, name: "Mesosphere", sub: "Shooting star burn", tier: "minor", side: "left", art: "meteor", accent: "#c084fc" },
+      { d: 90, name: "Noctilucent Clouds", sub: "Glowing ice wisps", tier: "minor", side: "right", art: "icecloud", accent: "#a5f3fc" },
+      { d: 100, name: "KÁRMÁN LINE", sub: "Space begins here", tier: "main", side: "line", art: "karman", accent: "#38e8ff" },
+      { d: 115, name: "Sputnik Orbit", sub: "First satellite (1957)", tier: "minor", side: "left", art: "sputnik", accent: "#cbd5e1" },
+      { d: 125, name: "Thermosphere", sub: "Aurora Borealis", tier: "minor", side: "right", art: "aurora", accent: "#34f59f" },
+      { d: 140, name: "Micro-Sat Swarm", sub: "Tiny blinking nodes", tier: "minor", side: "left", art: "swarm", accent: "#38e8ff" },
+      { d: 150, name: "LOW EARTH ORBIT", sub: "ISS passing overhead", tier: "main", side: "right", art: "iss", accent: "#38bdf8" },
+
+      // Zone 2: Near Space & Lunar Corridor (150–314)
+      { d: 153, name: "First Triple", sub: "111 beacon in π", tier: "minor", side: "left", art: "buoy", label: "111", accent: "#ffd166" },
+      { d: 175, name: "Hubble Telescope", sub: "Deep-field eye", tier: "minor", side: "right", art: "hubble", accent: "#ffd166" },
+      { d: 200, name: "GPS Ring", sub: "\"Recalculating...\"", tier: "minor", side: "left", art: "gps", accent: "#34f59f" },
+      { d: 225, name: "Van Allen Belt", sub: "Radiation zone", tier: "minor", side: "right", art: "radiation", accent: "#ff5c8a" },
+      { d: 250, name: "Geostationary Ring", sub: "Synced with Earth", tier: "minor", side: "left", art: "geosync", accent: "#38e8ff" },
+      { d: 275, name: "Apollo 8 Earthrise", sub: "Iconic blue marble", tier: "minor", side: "right", art: "earthrise", accent: "#60a5fa" },
+      { d: 295, name: "Lunar Signpost", sub: "\"NO LITTERING\"", tier: "minor", side: "left", art: "sign", label: "NO\nLIT", accent: "#ffd166" },
+      { d: 314, name: "THE MOON (π×100)", sub: "Lunar π orbit", tier: "main", side: "right", art: "moon", accent: "#cbd5e1" },
+
+      // Zone 3: Inner System (314–628)
+      { d: 335, name: "Tranquility Base", sub: "Bootprints in dust", tier: "minor", side: "left", art: "footprints", accent: "#e2e8f0" },
+      { d: 351, name: "Straight Flush", sub: "789 buoy in π", tier: "minor", side: "right", art: "buoy", label: "789", accent: "#ffd166" },
+      { d: 360, name: "360° Full Circle", sub: "Geometry gate", tier: "minor", side: "left", art: "circle", accent: "#38e8ff" },
+      { d: 380, name: "Earth-Moon L2", sub: "Far-side relay", tier: "minor", side: "right", art: "relay", accent: "#94a3b8" },
+      { d: 395, name: "James Webb (JWST)", sub: "Gold hex · 116 egg", tier: "minor", side: "left", art: "jwst", accent: "#ffd166" },
+      { d: 409, name: "Full-Year Marker", sub: "365 digits in π", tier: "minor", side: "right", art: "buoy", label: "365", accent: "#34f59f" },
+      { d: 430, name: "Solar Wind Edge", sub: "Charged breeze", tier: "minor", side: "left", art: "solarwind", accent: "#ffd166" },
+      { d: 450, name: "Mercury Approach", sub: "Innermost crag", tier: "minor", side: "right", art: "mercury", accent: "#a8a29e" },
+      { d: 475, name: "Perihelion Heat", sub: "Thermal shields up", tier: "minor", side: "left", art: "heat", accent: "#ff7a63" },
+      { d: 500, name: "VENUS FLYBY", sub: "25% mission done", tier: "main", side: "right", art: "venus", accent: "#ffd166" },
+      { d: 525, name: "Sulfuric Cloud Deck", sub: "Dense amber haze", tier: "minor", side: "left", art: "haze", accent: "#f5b841" },
+      { d: 550, name: "Parker Solar Probe", sub: "Sun-skimming speed", tier: "minor", side: "right", art: "parker", accent: "#ff9f43" },
+      { d: 575, name: "Solar Sail Craft", sub: "Photon propulsion", tier: "minor", side: "left", art: "sail", accent: "#e0f2fe" },
+      { d: 600, name: "Foreshadowing", sub: "2000 signal in π", tier: "minor", side: "right", art: "buoy", label: "2K", accent: "#d98cff" },
+      { d: 610, name: "Phobos & Deimos", sub: "Mars's twin moons", tier: "minor", side: "left", art: "twinmoons", accent: "#d6a394" },
+      { d: 628, name: "MARS (τ×100)", sub: "Red planet flyby", tier: "main", side: "right", art: "mars", accent: "#ff7a63" },
+
+      // Zone 4: Asteroid Belt (628–850)
+      { d: 650, name: "Mars Rover Signal", sub: "Beep from Gale Crater", tier: "minor", side: "left", art: "rover", accent: "#ff9f43" },
+      { d: 675, name: "Olympus Mons Ridge", sub: "Tallest volcano", tier: "minor", side: "right", art: "volcano", accent: "#f0826f" },
+      { d: 700, name: "Valles Marineris", sub: "Grand Martian canyon", tier: "minor", side: "left", art: "canyon", accent: "#e05a47" },
+      { d: 710, name: "Sound Check", sub: "1212 beacon in π", tier: "minor", side: "right", art: "buoy", label: "1212", accent: "#38e8ff" },
+      { d: 730, name: "Belt Dust Fringe", sub: "First pebbles", tier: "minor", side: "left", art: "pebbles", accent: "#94a3b8" },
+      { d: 750, name: "ASTEROID BELT", sub: "Rocky main belt", tier: "main", side: "right", art: "asteroids", accent: "#94a3b8" },
+      { d: 762, name: "Feynman Anomaly", sub: "999999 in π!", tier: "minor", side: "left", art: "glitch", label: "999", accent: "#ff5c8a" },
+      { d: 785, name: "Vesta", sub: "Bright cratered rock", tier: "minor", side: "right", art: "vesta", accent: "#cbd5e1" },
+      { d: 805, name: "Ceres", sub: "Dwarf planet", tier: "minor", side: "left", art: "ceres", accent: "#e2e8f0" },
+      { d: 825, name: "Dense Belt Cluster", sub: "Slalom course", tier: "minor", side: "right", art: "pebbles", accent: "#a8a29e" },
+      { d: 850, name: "JUPITER", sub: "King of planets", tier: "main", side: "left", art: "jupiter", accent: "#f5b841" },
+
+      // Zone 5: Jupiter to Saturn (850–1000)
+      { d: 854, name: "Kilo Signal Ping", sub: "1000 spotted early", tier: "minor", side: "right", art: "buoy", label: "1000", accent: "#38e8ff" },
+      { d: 875, name: "Io Plumes", sub: "Volcanic moon", tier: "minor", side: "left", art: "io", accent: "#ffd166" },
+      { d: 889, name: "Founding Digits", sub: "1776 buoy in π", tier: "minor", side: "right", art: "buoy", label: "1776", accent: "#ffd166" },
+      { d: 910, name: "Europa Ice Crust", sub: "Cracked ocean moon", tier: "minor", side: "left", art: "europa", accent: "#bae6fd" },
+      { d: 935, name: "Great Red Spot", sub: "Giant storm swirl", tier: "minor", side: "right", art: "redspot", accent: "#e05a47" },
+      { d: 959, name: "Launch Echo", sub: "321 countdown in π", tier: "minor", side: "left", art: "buoy", label: "321", accent: "#34f59f" },
+      { d: 975, name: "Ganymede & Callisto", sub: "Galilean outer pair", tier: "minor", side: "right", art: "twinmoons", accent: "#cbd5e1" },
+      { d: 997, name: "Birth-Year Capsule", sub: "1989 at halfway!", tier: "minor", side: "left", art: "capsule", label: "1989", accent: "#ffd166" },
+      { d: 1000, name: "SATURN · HALFWAY", sub: "1,000 digits cleared!", tier: "main", side: "right", art: "saturn", accent: "#ffd166" },
+
+      // Zone 6: Saturn to Uranus (1000–1250)
+      { d: 1025, name: "Cassini Division", sub: "Gap between rings", tier: "minor", side: "left", art: "ringgap", accent: "#ffe7a3" },
+      { d: 1050, name: "Enceladus Geysers", sub: "Ice jets in space", tier: "minor", side: "right", art: "geyser", accent: "#e0f2fe" },
+      { d: 1075, name: "Titan's Haze", sub: "Thick orange moon", tier: "minor", side: "left", art: "titan", accent: "#f59e0b" },
+      { d: 1100, name: "Cassini Farewell", sub: "Final plunge probe", tier: "minor", side: "right", art: "cassini", accent: "#ffd166" },
+      { d: 1125, name: "E-Ring Ice Dust", sub: "Faint icy sparkle", tier: "minor", side: "left", art: "sparkle", accent: "#bae6fd" },
+      { d: 1150, name: "Centaur Comet", sub: "Icy tail crossing", tier: "minor", side: "right", art: "comet", accent: "#7dd3fc" },
+      { d: 1175, name: "Deep Freeze Line", sub: "Way past snow line", tier: "minor", side: "left", art: "flake", accent: "#38bdf8" },
+      { d: 1200, name: "Phoebe Orbit", sub: "Backwards dark moon", tier: "minor", side: "right", art: "ceres", accent: "#94a3b8" },
+      { d: 1225, name: "Tilted Magneto", sub: "Skewed field arc", tier: "minor", side: "left", art: "magnet", accent: "#5eead4" },
+      { d: 1250, name: "URANUS", sub: "Sideways ice giant", tier: "main", side: "right", art: "uranus", accent: "#5eead4" },
+
+      // Zone 7: Uranus to Neptune (1250–1500)
+      { d: 1272, name: "Sector Not Found", sub: "404 glitch in π", tier: "minor", side: "left", art: "glitch", label: "404", accent: "#ff5c8a" },
+      { d: 1295, name: "Miranda Cliffs", sub: "Jagged ice moon", tier: "minor", side: "right", art: "miranda", accent: "#cbd5e1" },
+      { d: 1320, name: "Faint Ring Arc", sub: "Narrow dark ring", tier: "minor", side: "left", art: "ringgap", accent: "#99f6e4" },
+      { d: 1345, name: "Voyager 2 Point", sub: "1986 snapshot", tier: "minor", side: "right", art: "probe", accent: "#38e8ff" },
+      { d: 1370, name: "Methane Band", sub: "Cyan cloud drift", tier: "minor", side: "left", art: "haze", accent: "#22d3ee" },
+      { d: 1395, name: "Pale Blue Dot", sub: "Tiny Earth behind", tier: "minor", side: "right", art: "bluedot", accent: "#60a5fa" },
+      { d: 1420, name: "Faint Sun Corridor", sub: "Star-sized sunlight", tier: "minor", side: "left", art: "dimsun", accent: "#fef08a" },
+      { d: 1445, name: "Signal Delay: 4h", sub: "Light-time lag", tier: "minor", side: "right", art: "clock", accent: "#94a3b8" },
+      { d: 1470, name: "Dark Ice Frontier", sub: "Cold outer lane", tier: "minor", side: "left", art: "flake", accent: "#60a5fa" },
+      { d: 1490, name: "Supersonic Winds", sub: "1,200 mph gusts", tier: "minor", side: "right", art: "wind", accent: "#93c5fd" },
+      { d: 1500, name: "NEPTUNE", sub: "Deep azure giant", tier: "main", side: "left", art: "neptune", accent: "#60a5fa" },
+
+      // Zone 8: Kuiper Approach (1500–1700)
+      { d: 1510, name: "2027 Beacon", sub: "9872027 in π!", tier: "minor", side: "right", art: "buoy", label: "2027", accent: "#ffd166" },
+      { d: 1535, name: "Triton Geysers", sub: "Nitrogen plumes", tier: "minor", side: "left", art: "geyser", accent: "#bfdbfe" },
+      { d: 1560, name: "New Horizons", sub: "Fast Pluto flyby", tier: "minor", side: "right", art: "newhorizons", accent: "#ffd166" },
+      { d: 1585, name: "Kuiper Belt Edge", sub: "Icy rocks ahead", tier: "minor", side: "left", art: "pebbles", accent: "#94a3b8" },
+      { d: 1589, name: "Arcade Jackpot", sub: "7777 lucky digits", tier: "minor", side: "right", art: "buoy", label: "7777", accent: "#ffd166" },
+      { d: 1610, name: "Arrokoth", sub: "Contact binary rock", tier: "minor", side: "left", art: "arrokoth", accent: "#d6a394" },
+      { d: 1635, name: "Deep-Space Radio", sub: "Signal: 1 bar", tier: "minor", side: "right", art: "bars", accent: "#34f59f" },
+      { d: 1660, name: "Haumea & Ring", sub: "Spinning egg world", tier: "minor", side: "left", art: "haumea", accent: "#e2e8f0" },
+      { d: 1685, name: "Scattered Ice Disk", sub: "Drifting Kuiper dust", tier: "minor", side: "right", art: "sparkle", accent: "#cbd5e1" },
+      { d: 1700, name: "PLUTO & KUIPER", sub: "Heart-cratered world", tier: "main", side: "left", art: "pluto", accent: "#cbd5e1" },
+
+      // Zone 9: Edge of the Solar System (1700–2000)
+      { d: 1725, name: "Charon Binary", sub: "Mutual orbit dance", tier: "minor", side: "right", art: "twinmoons", accent: "#94a3b8" },
+      { d: 1750, name: "Makemake & Eris", sub: "Outer dwarf pair", tier: "minor", side: "left", art: "twinmoons", accent: "#f0abfc" },
+      { d: 1775, name: "Termination Shock", sub: "Solar wind slows", tier: "minor", side: "right", art: "shockwave", accent: "#38e8ff" },
+      { d: 1800, name: "Heliosheath Drift", sub: "Hot plasma sea", tier: "minor", side: "left", art: "haze", accent: "#a855f7" },
+      { d: 1825, name: "HELIOPAUSE · 2027", sub: "365×5 year goal!", tier: "main", side: "line", art: "heliopause", accent: "#ffd166" },
+      { d: 1850, name: "Pioneer 10 Plaque", sub: "Golden message", tier: "minor", side: "right", art: "plaque", accent: "#ffd166" },
+      { d: 1875, name: "Cosmic Ray Surge", sub: "Interstellar static", tier: "minor", side: "left", art: "radiation", accent: "#d98cff" },
+      { d: 1900, name: "VOYAGER 1 ZONE", sub: "Farthest human craft", tier: "main", side: "right", art: "voyager", accent: "#38e8ff" },
+      { d: 1924, name: "Final Approach", sub: "123 runway lights", tier: "minor", side: "left", art: "buoy", label: "123", accent: "#34f59f" },
+      { d: 1945, name: "Inner Oort Cloud", sub: "Distant comet shell", tier: "minor", side: "right", art: "oort", accent: "#bae6fd" },
+      { d: 1970, name: "Beyond Star Charts", sub: "Unmapped void", tier: "minor", side: "left", art: "compass", accent: "#d98cff" },
+      { d: 1985, name: "Last Relay Signal", sub: "Final ping home", tier: "minor", side: "right", art: "radar", accent: "#34f59f" },
+      { d: 2000, name: "INTERSTELLAR 2K", sub: "MISSION COMPLETE!", tier: "main", side: "left", art: "nebula", accent: "#ffd166" },
     ];
 
     const EASTER_EGGS = [
@@ -678,6 +799,13 @@
       return { cur, next };
     }
 
+    function getNextSpaceStop(digits) {
+      for (let i = 0; i < SPACE_STOPS.length; i++) {
+        if (SPACE_STOPS[i].d > digits) return SPACE_STOPS[i];
+      }
+      return null;
+    }
+
     function chunkDigits(idx) {
       return PI_2000.slice(idx * CHUNK_SIZE, (idx + 1) * CHUNK_SIZE);
     }
@@ -800,6 +928,7 @@
       const solidGold = getSolidGoldCount();
       const needsPolish = state.unlockedChunks - solidGold;
       const { cur, next } = getCurrentLandmark(digits);
+      const nextStop = getNextSpaceStop(digits);
       const pct = Math.min(100, (digits / 2000) * 100);
 
       return `
@@ -845,7 +974,17 @@
             </div>
             <div class="flex items-center justify-between text-base text-[#8899c2] mt-1.5">
               <span>${digits.toLocaleString()} / 2,000 digits</span>
-              <span>${next ? `Next: ${next.icon} #${next.d}` : "Interstellar!"}</span>
+              <span>${next ? `Main: ${next.icon} #${next.d}` : "Interstellar!"}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-base mt-1.5 pt-1.5 border-t border-[#2a3a63]/55">
+              ${nextStop ? `
+                <span class="truncate font-bold" style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">
+                  ${nextStop.tier === "main" ? "★" : "▸"} Next: #${nextStop.d} ${nextStop.name}
+                </span>
+                <span class="shrink-0 text-[#8899c2]">+${nextStop.d - digits}d</span>
+              ` : `
+                <span class="text-[#34f59f] font-bold">★ All 103 Space Map marks reached!</span>
+              `}
             </div>
           </section>
 
@@ -1255,75 +1394,215 @@
       return `<svg viewBox="0 0 44 44" class="w-16 h-16"><circle cx="22" cy="22" r="18" fill="#7c3aed" opacity="0.35"/><circle cx="22" cy="22" r="11" fill="#38e8ff" opacity="0.55"/><circle cx="22" cy="22" r="5" fill="#ffd166"/></svg>`;
     }
 
+    function minorSpriteSvg(type, accent = "#38e8ff", label = "") {
+      switch (type) {
+        case "flame":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8" shape-rendering="crispEdges"><rect x="10" y="3" width="4" height="4" fill="#ff5c8a"/><rect x="8" y="7" width="8" height="6" fill="#ff9f43"/><rect x="6" y="12" width="12" height="6" fill="#ffd166"/><rect x="9" y="11" width="6" height="6" fill="#fff7cc"/><rect x="9" y="18" width="6" height="3" fill="#ff9f43"/></svg>`;
+        case "radar":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8" shape-rendering="crispEdges"><path d="M5 17 Q12 11 19 17" fill="none" stroke="${accent}" stroke-width="2"/><path d="M7 12 Q12 7 17 12" fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.7"/><circle cx="12" cy="19" r="2.2" fill="#eef3ff"/><rect x="11" y="19" width="2" height="4" fill="#64748b"/></svg>`;
+        case "plane":
+          return `<svg viewBox="0 0 36 16" class="w-10 h-5" shape-rendering="crispEdges"><rect x="4" y="7" width="24" height="4" fill="#f8fafc"/><rect x="26" y="8" width="4" height="2" fill="#e2e8f0"/><rect x="4" y="3" width="4" height="4" fill="#ef4444"/><rect x="13" y="2" width="6" height="5" fill="#cbd5e1"/><rect x="13" y="11" width="6" height="4" fill="#cbd5e1"/><rect x="19" y="8" width="2" height="2" fill="#38bdf8"/></svg>`;
+        case "sr71":
+          return `<svg viewBox="0 0 36 16" class="w-10 h-5" shape-rendering="crispEdges"><rect x="6" y="7" width="26" height="3" fill="#334155"/><rect x="2" y="5" width="8" height="7" fill="#1e293b"/><rect x="14" y="4" width="6" height="3" fill="#475569"/><rect x="14" y="10" width="6" height="3" fill="#475569"/><rect x="24" y="8" width="4" height="1" fill="#38e8ff"/></svg>`;
+        case "atom":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="${accent}" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#38e8ff" stroke-width="1.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#ffd166" stroke-width="1.5" transform="rotate(-60 12 12)"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>`;
+        case "balloon":
+          return `<svg viewBox="0 0 24 34" class="w-7 h-10" shape-rendering="crispEdges"><circle cx="12" cy="11" r="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><path d="M8 10 Q12 4 16 10" fill="#ff5c8a" opacity="0.65"/><rect x="11" y="19" width="2" height="8" fill="#94a3b8"/><rect x="9" y="26" width="6" height="5" fill="#ffd166"/></svg>`;
+        case "shield":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8" shape-rendering="crispEdges"><path d="M12 3 L20 6 V12 Q20 18 12 21 Q4 18 4 12 V6 Z" fill="#0ea5e9" opacity="0.45" stroke="#38bdf8" stroke-width="2"/><rect x="11" y="7" width="2" height="9" fill="#bae6fd"/></svg>`;
+        case "meteor":
+          return `<svg viewBox="0 0 40 20" class="w-10 h-5"><line x1="2" y1="3" x2="26" y2="12" stroke="#38e8ff" stroke-width="2" opacity="0.6"/><line x1="10" y1="6" x2="29" y2="13" stroke="#ffd166" stroke-width="3" opacity="0.9"/><circle cx="31" cy="14" r="3.2" fill="#fff4b8"/></svg>`;
+        case "icecloud":
+          return `<svg viewBox="0 0 32 16" class="w-10 h-5" shape-rendering="crispEdges"><rect x="2" y="9" width="24" height="3" fill="#a5f3fc" opacity="0.75"/><rect x="7" y="5" width="18" height="3" fill="#e0f2fe" opacity="0.85"/><rect x="12" y="2" width="10" height="2" fill="#fff" opacity="0.7"/></svg>`;
+        case "sputnik":
+          return `<svg viewBox="0 0 26 24" class="w-8 h-8" shape-rendering="crispEdges"><line x1="13" y1="10" x2="3" y2="2" stroke="#94a3b8" stroke-width="1.3"/><line x1="13" y1="10" x2="23" y2="2" stroke="#94a3b8" stroke-width="1.3"/><line x1="13" y1="12" x2="3" y2="22" stroke="#94a3b8" stroke-width="1.3"/><line x1="13" y1="12" x2="23" y2="22" stroke="#94a3b8" stroke-width="1.3"/><circle cx="13" cy="11" r="5" fill="#e2e8f0"/><circle cx="11" cy="9" r="1.5" fill="#fff"/></svg>`;
+        case "aurora":
+          return `<svg viewBox="0 0 36 18" class="w-10 h-5"><path d="M2 14 Q9 4 18 11 T34 6" fill="none" stroke="#34f59f" stroke-width="3" opacity="0.8"/><path d="M2 16 Q10 8 18 14 T34 10" fill="none" stroke="#38e8ff" stroke-width="2" opacity="0.75"/></svg>`;
+        case "swarm":
+          return `<svg viewBox="0 0 28 20" class="w-8 h-6" shape-rendering="crispEdges"><rect x="3" y="4" width="3" height="3" fill="#38e8ff"/><rect x="12" y="2" width="3" height="3" fill="#ffd166"/><rect x="21" y="7" width="3" height="3" fill="#38e8ff"/><rect x="7" y="13" width="3" height="3" fill="#cbd5e1"/><rect x="18" y="14" width="3" height="3" fill="#34f59f"/></svg>`;
+        case "hubble":
+          return `<svg viewBox="0 0 32 20" class="w-9 h-6" shape-rendering="crispEdges"><rect x="2" y="7" width="7" height="6" fill="#38bdf8"/><rect x="23" y="7" width="7" height="6" fill="#38bdf8"/><rect x="9" y="5" width="14" height="10" fill="#cbd5e1"/><rect x="11" y="5" width="3" height="10" fill="#ffd166"/><rect x="19" y="7" width="3" height="6" fill="#1e293b"/></svg>`;
+        case "gps":
+          return `<svg viewBox="0 0 26 26" class="w-8 h-8"><circle cx="13" cy="13" r="9" fill="none" stroke="#34f59f" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="13" cy="4" r="2.2" fill="#ffd166"/><circle cx="21" cy="17" r="2.2" fill="#38e8ff"/><circle cx="5" cy="17" r="2.2" fill="#34f59f"/><circle cx="13" cy="13" r="2" fill="#eef3ff"/></svg>`;
+        case "radiation":
+          return `<svg viewBox="0 0 30 20" class="w-9 h-6"><path d="M2 10 Q8 2 15 10 T28 10" fill="none" stroke="${accent}" stroke-width="2.5" opacity="0.85"/><path d="M2 14 Q8 6 15 14 T28 14" fill="none" stroke="#ffd166" stroke-width="1.5" opacity="0.65"/></svg>`;
+        case "geosync":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7"><ellipse cx="14" cy="12" rx="12" ry="5" fill="none" stroke="#38e8ff" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="14" cy="12" r="4.5" fill="#2563eb"/><rect x="23" y="9" width="3" height="3" fill="#ffd166"/><rect x="2" y="11" width="3" height="3" fill="#cbd5e1"/></svg>`;
+        case "earthrise":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7"><circle cx="14" cy="10" r="6" fill="#2563eb"/><circle cx="12" cy="8" r="2" fill="#34f59f"/><rect x="0" y="17" width="28" height="7" fill="#94a3b8"/><rect x="4" y="18" width="5" height="2" fill="#64748b"/></svg>`;
+        case "sign":
+          return `<svg viewBox="0 0 28 30" class="w-8 h-9" shape-rendering="crispEdges"><rect x="13" y="16" width="2" height="12" fill="#94a3b8"/><rect x="2" y="3" width="24" height="14" fill="#1e293b" stroke="#ffd166" stroke-width="2"/><text x="14" y="12.5" text-anchor="middle" fill="#ffd166" font-size="7" font-weight="bold" font-family="monospace">${label ? label.replace("\n", " ") : "SIGN"}</text></svg>`;
+        case "footprints":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8" shape-rendering="crispEdges"><rect x="5" y="4" width="5" height="8" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1"/><rect x="14" y="10" width="5" height="8" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1"/><rect x="6" y="7" width="3" height="1" fill="#475569"/><rect x="15" y="13" width="3" height="1" fill="#475569"/></svg>`;
+        case "circle":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#38e8ff" stroke-width="2"/><text x="12" y="14.5" text-anchor="middle" fill="#ffd166" font-size="6.5" font-weight="bold" font-family="monospace">360°</text></svg>`;
+        case "relay":
+          return `<svg viewBox="0 0 26 24" class="w-8 h-7" shape-rendering="crispEdges"><path d="M5 12 Q13 4 21 12" fill="none" stroke="#e2e8f0" stroke-width="2.5"/><rect x="12" y="10" width="2" height="10" fill="#94a3b8"/><circle cx="13" cy="8" r="2" fill="#38e8ff"/></svg>`;
+        case "jwst":
+          return `<svg viewBox="0 0 28 28" class="w-9 h-9"><polygon points="14,3 22,8 22,16 14,21 6,16 6,8" fill="#ffd166" stroke="#b45309" stroke-width="1.5"/><circle cx="14" cy="12" r="2.2" fill="#1e293b"/><polygon points="14,22 25,25 3,25" fill="#94a3b8"/></svg>`;
+        case "solarwind":
+          return `<svg viewBox="0 0 32 18" class="w-9 h-5"><path d="M2 5 Q12 2 30 6" fill="none" stroke="#ffd166" stroke-width="1.8"/><path d="M2 10 Q14 7 30 11" fill="none" stroke="#ff9f43" stroke-width="1.8"/><path d="M2 15 Q12 12 30 16" fill="none" stroke="#fde047" stroke-width="1.5" opacity="0.7"/></svg>`;
+        case "mercury":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8.5" fill="#a8a29e"/><circle cx="9" cy="10" r="2" fill="#78716c"/><circle cx="15" cy="14" r="2.5" fill="#78716c"/><circle cx="13" cy="8" r="1.2" fill="#d6d3d1"/></svg>`;
+        case "heat":
+          return `<svg viewBox="0 0 26 22" class="w-8 h-7"><path d="M4 18 Q8 4 12 18" fill="none" stroke="#ff5c8a" stroke-width="2"/><path d="M10 18 Q14 4 18 18" fill="none" stroke="#ff9f43" stroke-width="2"/><path d="M16 18 Q20 4 24 18" fill="none" stroke="#ffd166" stroke-width="2"/></svg>`;
+        case "haze":
+          return `<svg viewBox="0 0 34 18" class="w-10 h-5"><rect x="2" y="3" width="30" height="3" fill="${accent}" opacity="0.65"/><rect x="5" y="8" width="24" height="3" fill="${accent}" opacity="0.8"/><rect x="3" y="13" width="28" height="2.5" fill="${accent}" opacity="0.5"/></svg>`;
+        case "parker":
+          return `<svg viewBox="0 0 30 22" class="w-9 h-6" shape-rendering="crispEdges"><rect x="4" y="6" width="4" height="10" fill="#1e293b" stroke="#ff9f43" stroke-width="1.5"/><rect x="8" y="9" width="12" height="4" fill="#cbd5e1"/><polygon points="20,7 28,11 20,15" fill="#38bdf8"/></svg>`;
+        case "sail":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7"><polygon points="14,2 25,12 14,22 3,12" fill="#e0f2fe" opacity="0.8" stroke="#38bdf8" stroke-width="1.5"/><line x1="14" y1="2" x2="14" y2="22" stroke="#94a3b8"/><line x1="3" y1="12" x2="25" y2="12" stroke="#94a3b8"/></svg>`;
+        case "twinmoons":
+          return `<svg viewBox="0 0 28 22" class="w-8 h-6"><circle cx="9" cy="12" r="5" fill="${accent}"/><circle cx="20" cy="9" r="3.5" fill="#cbd5e1"/><circle cx="8" cy="11" r="1.5" fill="rgba(0,0,0,0.22)"/></svg>`;
+        case "rover":
+          return `<svg viewBox="0 0 28 22" class="w-9 h-7" shape-rendering="crispEdges"><rect x="6" y="10" width="16" height="6" fill="#e2e8f0"/><rect x="18" y="4" width="3" height="6" fill="#94a3b8"/><rect x="17" y="2" width="5" height="3" fill="#ff9f43"/><circle cx="8" cy="18" r="2.5" fill="#475569"/><circle cx="14" cy="18" r="2.5" fill="#475569"/><circle cx="20" cy="18" r="2.5" fill="#475569"/></svg>`;
+        case "volcano":
+          return `<svg viewBox="0 0 30 22" class="w-9 h-6" shape-rendering="crispEdges"><polygon points="2,20 12,7 18,7 28,20" fill="#b83c2b"/><rect x="13" y="5" width="4" height="3" fill="#ff9f43"/><rect x="14" y="2" width="2" height="3" fill="#ffd166"/></svg>`;
+        case "canyon":
+          return `<svg viewBox="0 0 32 18" class="w-9 h-5"><rect x="1" y="3" width="30" height="12" fill="#b83c2b"/><path d="M3 9 L9 7 L16 11 L23 7 L29 10" fill="none" stroke="#450a0a" stroke-width="3"/></svg>`;
+        case "pebbles":
+          return `<svg viewBox="0 0 30 20" class="w-9 h-6" shape-rendering="crispEdges"><rect x="3" y="9" width="5" height="4" fill="#94a3b8"/><rect x="12" y="3" width="6" height="5" fill="#cbd5e1"/><rect x="21" y="11" width="6" height="5" fill="#64748b"/><rect x="11" y="13" width="4" height="3" fill="#a8a29e"/></svg>`;
+        case "vesta":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><ellipse cx="12" cy="12" rx="9" ry="7.5" fill="#cbd5e1"/><circle cx="9" cy="10" r="2.2" fill="#94a3b8"/><circle cx="15" cy="14" r="2.8" fill="#64748b"/></svg>`;
+        case "ceres":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8.5" fill="#94a3b8"/><circle cx="14" cy="10" r="1.8" fill="#ffffff"/><circle cx="9" cy="15" r="2" fill="#64748b"/></svg>`;
+        case "io":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8" fill="#facc15"/><circle cx="9" cy="10" r="2" fill="#b45309"/><circle cx="15" cy="14" r="1.8" fill="#ea580c"/><path d="M12 4 Q14 1 16 3" fill="none" stroke="#fef08a" stroke-width="1.5"/></svg>`;
+        case "europa":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8" fill="#e0f2fe"/><path d="M6 10 L18 14 M8 16 L16 7" stroke="#92400e" stroke-width="1.2" opacity="0.65"/></svg>`;
+        case "redspot":
+          return `<svg viewBox="0 0 32 22" class="w-9 h-6"><rect x="2" y="2" width="28" height="18" rx="3" fill="#d99f6c"/><ellipse cx="16" cy="11" rx="9" ry="5.5" fill="#d94e34"/><ellipse cx="16" cy="11" rx="5" ry="2.8" fill="#f97316"/></svg>`;
+        case "capsule":
+          return `<svg viewBox="0 0 32 22" class="w-9 h-6" shape-rendering="crispEdges"><rect x="2" y="4" width="28" height="14" rx="4" fill="#2e2208" stroke="#ffd166" stroke-width="2"/><text x="16" y="13.5" text-anchor="middle" fill="#ffd166" font-size="8" font-weight="bold" font-family="monospace">${label || "1989"}</text></svg>`;
+        case "ringgap":
+          return `<svg viewBox="0 0 34 18" class="w-10 h-5"><ellipse cx="17" cy="9" rx="14" ry="5" fill="none" stroke="${accent}" stroke-width="3"/><ellipse cx="17" cy="9" rx="10" ry="3.2" fill="none" stroke="#070b16" stroke-width="1.6"/></svg>`;
+        case "geyser":
+          return `<svg viewBox="0 0 26 26" class="w-8 h-8"><circle cx="13" cy="16" r="7" fill="#e0f2fe"/><path d="M10 10 L7 2 M13 9 L13 1 M16 10 L19 2" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+        case "titan":
+          return `<svg viewBox="0 0 26 26" class="w-8 h-8"><circle cx="13" cy="13" r="10" fill="#f59e0b" opacity="0.3"/><circle cx="13" cy="13" r="7.5" fill="#d97706"/></svg>`;
+        case "cassini":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7" shape-rendering="crispEdges"><circle cx="14" cy="9" r="4.5" fill="#f8fafc"/><rect x="13" y="13" width="2" height="8" fill="#ffd166"/><rect x="6" y="16" width="16" height="2" fill="#94a3b8"/></svg>`;
+        case "sparkle":
+          return `<svg viewBox="0 0 28 22" class="w-8 h-6" shape-rendering="crispEdges"><rect x="6" y="5" width="3" height="3" fill="${accent}"/><rect x="15" y="2" width="2" height="2" fill="#fff"/><rect x="20" y="9" width="3" height="3" fill="${accent}"/><rect x="11" y="14" width="2" height="2" fill="#fff"/><rect x="23" y="15" width="2" height="2" fill="${accent}"/></svg>`;
+        case "comet":
+          return `<svg viewBox="0 0 36 18" class="w-10 h-5"><polygon points="3,2 25,11 23,14 2,7" fill="#7dd3fc" opacity="0.65"/><circle cx="27" cy="12" r="3.5" fill="#e0f2fe"/></svg>`;
+        case "flake":
+          return `<svg viewBox="0 0 24 24" class="w-7 h-7"><path d="M12 3 V21 M3 12 H21 M6 6 L18 18 M18 6 L6 18" stroke="${accent}" stroke-width="1.8"/></svg>`;
+        case "magnet":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7"><ellipse cx="14" cy="12" rx="11" ry="6" fill="none" stroke="${accent}" stroke-width="1.5" transform="rotate(-35 14 12)"/><circle cx="14" cy="12" r="4" fill="#5eead4"/></svg>`;
+        case "miranda":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8" fill="#cbd5e1"/><path d="M7 9 L12 12 L9 17 L16 14" fill="none" stroke="#475569" stroke-width="1.8"/></svg>`;
+        case "probe":
+          return `<svg viewBox="0 0 28 22" class="w-8 h-6" shape-rendering="crispEdges"><circle cx="13" cy="9" r="4" fill="#e2e8f0"/><rect x="4" y="11" width="6" height="2" fill="#94a3b8"/><rect x="16" y="8" width="9" height="2" fill="#38e8ff"/><rect x="12" y="13" width="2" height="7" fill="#64748b"/></svg>`;
+        case "bluedot":
+          return `<svg viewBox="0 0 28 24" class="w-8 h-7"><line x1="2" y1="22" x2="26" y2="2" stroke="#ffd166" stroke-width="3" opacity="0.22"/><circle cx="14" cy="12" r="2.2" fill="#38bdf8"/><circle cx="14" cy="12" r="5" fill="none" stroke="#38bdf8" stroke-width="0.9" stroke-dasharray="2 2"/></svg>`;
+        case "dimsun":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="6" fill="#fef08a" opacity="0.28"/><circle cx="12" cy="12" r="2.6" fill="#fef9c3"/></svg>`;
+        case "clock":
+          return `<svg viewBox="0 0 24 24" class="w-7 h-7"><circle cx="12" cy="12" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><line x1="12" y1="12" x2="12" y2="7" stroke="#ffd166" stroke-width="2"/><line x1="12" y1="12" x2="16" y2="12" stroke="#38e8ff" stroke-width="1.8"/></svg>`;
+        case "wind":
+          return `<svg viewBox="0 0 32 18" class="w-9 h-5"><path d="M2 5 H22 Q26 5 26 8 Q26 10 22 10" fill="none" stroke="#93c5fd" stroke-width="2"/><path d="M5 13 H27" fill="none" stroke="#60a5fa" stroke-width="2"/></svg>`;
+        case "newhorizons":
+          return `<svg viewBox="0 0 30 22" class="w-9 h-6" shape-rendering="crispEdges"><circle cx="14" cy="9" r="4.5" fill="#f8fafc"/><polygon points="10,13 18,13 16,19 12,19" fill="#ffd166"/><rect x="18" y="8" width="10" height="1.8" fill="#94a3b8"/></svg>`;
+        case "arrokoth":
+          return `<svg viewBox="0 0 28 22" class="w-8 h-6"><circle cx="10" cy="12" r="6" fill="#b47b6c"/><circle cx="19" cy="10" r="4.5" fill="#c98e7e"/></svg>`;
+        case "bars":
+          return `<svg viewBox="0 0 24 22" class="w-8 h-7" shape-rendering="crispEdges"><rect x="3" y="15" width="3.5" height="5" fill="#34f59f"/><rect x="8.5" y="11" width="3.5" height="9" fill="#334155"/><rect x="14" y="7" width="3.5" height="13" fill="#334155"/><rect x="19.5" y="3" width="3.5" height="17" fill="#334155"/></svg>`;
+        case "haumea":
+          return `<svg viewBox="0 0 30 22" class="w-9 h-6"><ellipse cx="15" cy="11" rx="13" ry="3.5" fill="none" stroke="#cbd5e1" stroke-width="1.3"/><ellipse cx="15" cy="11" rx="7" ry="4" fill="#e2e8f0"/></svg>`;
+        case "shockwave":
+          return `<svg viewBox="0 0 34 18" class="w-10 h-5"><path d="M2 15 Q17 2 32 15" fill="none" stroke="#38e8ff" stroke-width="2.5"/><path d="M5 17 Q17 7 29 17" fill="none" stroke="#ffd166" stroke-width="1.5" opacity="0.7"/></svg>`;
+        case "plaque":
+          return `<svg viewBox="0 0 26 20" class="w-8 h-6" shape-rendering="crispEdges"><rect x="2" y="2" width="22" height="16" fill="#d4a017" stroke="#fef08a" stroke-width="1.5"/><circle cx="8" cy="10" r="2.2" fill="#422006"/><rect x="14" y="6" width="6" height="8" fill="#422006" opacity="0.7"/></svg>`;
+        case "oort":
+          return `<svg viewBox="0 0 30 22" class="w-9 h-6"><circle cx="6" cy="6" r="2" fill="#bae6fd"/><circle cx="22" cy="5" r="1.8" fill="#e0f2fe"/><circle cx="15" cy="12" r="2.5" fill="#7dd3fc"/><circle cx="8" cy="17" r="1.5" fill="#e0f2fe"/><circle cx="24" cy="16" r="2" fill="#bae6fd"/></svg>`;
+        case "compass":
+          return `<svg viewBox="0 0 24 24" class="w-8 h-8"><circle cx="12" cy="12" r="8.5" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/><polygon points="12,5 14.5,12 12,19 9.5,12" fill="#ffd166"/></svg>`;
+        case "glitch":
+          return `<svg viewBox="0 0 34 22" class="w-10 h-6" shape-rendering="crispEdges"><rect x="1" y="3" width="32" height="16" fill="#1f0a19" stroke="#ff5c8a" stroke-width="2"/><rect x="3" y="5" width="8" height="2" fill="#38e8ff" opacity="0.7"/><text x="17" y="14.5" text-anchor="middle" fill="#ff5c8a" font-size="8.5" font-weight="bold" font-family="monospace">${label || "ERR"}</text></svg>`;
+        case "buoy":
+        default:
+          return `<svg viewBox="0 0 34 22" class="w-10 h-6" shape-rendering="crispEdges"><rect x="2" y="4" width="30" height="14" rx="2" fill="#0b132b" stroke="${accent}" stroke-width="2"/><circle cx="6" cy="7" r="1.3" fill="${accent}"/><text x="17" y="14" text-anchor="middle" fill="${accent}" font-size="8" font-weight="bold" font-family="monospace">${label || "π"}</text></svg>`;
+      }
+    }
+
     function renderShip() {
       const digits = state.unlockedChunks * CHUNK_SIZE;
       const { cur, next } = getCurrentLandmark(digits);
-      // Stretched vertical voyage (3400px!) with extra breathing room through Earth's atmosphere!
-      const SCENE_H = 3400;
+      const nextStop = getNextSpaceStop(digits);
+      // Spacious 7200px vertical voyage so all 103 stops have breathing room
+      const SCENE_H = 7200;
       const posY = (d) => {
         const clamped = Math.min(2000, Math.max(0, d));
-        // Give 0..200 digits extra vertical room (~760px) so exiting Earth's atmosphere feels epic!
+        // Give 0..200 extra vertical room (~18%) for atmospheric climb
         const frac = clamped <= 200
-          ? (clamped / 200) * 0.24
-          : 0.24 + ((clamped - 200) / 1800) * 0.76;
-        return SCENE_H - 115 - frac * (SCENE_H - 215);
+          ? (clamped / 200) * 0.18
+          : 0.18 + ((clamped - 200) / 1800) * 0.82;
+        return SCENE_H - 125 - frac * (SCENE_H - 225);
       };
       const rocketTop = posY(digits) - 48;
 
-      const visualStops = [
-        { d: 2000, name: "INTERSTELLAR 2K", sub: "MISSION COMPLETE!", side: "left", art: "nebula", accent: "#ffd166" },
-        { d: 1900, name: "VOYAGER 1 ZONE", sub: "Humanity's farthest probe", side: "right", art: "voyager", accent: "#38e8ff" },
-        { d: 1825, name: "HELIOPAUSE · 2027", sub: "365×5 GOAL", side: "line", art: "", accent: "#ffd166" },
-        { d: 1700, name: "PLUTO & KUIPER", sub: "Icy edge world", side: "left", art: "pluto", accent: "#cbd5e1" },
-        { d: 1500, name: "NEPTUNE", sub: "2027 egg @ #1,513", side: "right", art: "neptune", accent: "#60a5fa" },
-        { d: 1250, name: "URANUS", sub: "404 egg @ #1,272", side: "left", art: "uranus", accent: "#5eead4" },
-        { d: 1000, name: "SATURN · HALFWAY", sub: "★ 1989 @ #997–1,000", side: "right", art: "saturn", accent: "#ffd166" },
-        { d: 850, name: "JUPITER", sub: "Gas giant + moons", side: "left", art: "jupiter", accent: "#f5b841" },
-        { d: 750, name: "ASTEROID BELT", sub: "Feynman 999999 next!", side: "right", art: "asteroids", accent: "#94a3b8" },
-        { d: 628, name: "MARS (τ×100)", sub: "Red planet flyby", side: "left", art: "mars", accent: "#ff7a63" },
-        { d: 500, name: "VENUS FLYBY", sub: "25% cleared", side: "right", art: "venus", accent: "#ffd166" },
-        { d: 314, name: "THE MOON (π)", sub: "Lunar π orbit", side: "left", art: "moon", accent: "#cbd5e1" },
-        { d: 150, name: "LOW EARTH ORBIT", sub: "ISS passing by", side: "right", art: "iss", accent: "#38bdf8" },
-        { d: 125, name: "THERMOSPHERE", sub: "Aurora Borealis band", side: "line", art: "", accent: "#34f59f" },
-        { d: 100, name: "KÁRMÁN LINE", sub: "SPACE BEGINS HERE", side: "line", art: "", accent: "#38e8ff" },
-        { d: 75, name: "MESOSPHERE", sub: "Meteor burn zone", side: "left", art: "meteor", accent: "#c084fc" },
-        { d: 50, name: "STRATOSPHERE", sub: "Weather balloon", side: "right", art: "balloon", accent: "#ffd166" },
-        { d: 20, name: "TROPOSPHERE", sub: "Cruising altitude", side: "left", art: "plane", accent: "#7dd3fc" },
-      ];
+      // Build stop positions with gentle collision relaxation per side so tight pairs never overlap
+      const stopsAsc = SPACE_STOPS.filter(s => s.d > 0).map(s => ({
+        ...s,
+        rawY: posY(s.d),
+        drawY: posY(s.d),
+      }));
+      const minGap = { left: 56, right: 56, line: 54 };
+      const lastY = { left: Infinity, right: Infinity, line: Infinity };
+      // Relax bottom-to-top (ascending digit = descending Y)
+      for (const s of stopsAsc) {
+        const gap = s.tier === "main" ? 72 : minGap[s.side];
+        if (s.side === "line") {
+          if (lastY.line - s.drawY < gap) s.drawY = lastY.line - gap;
+          lastY.line = s.drawY;
+          lastY.left = Math.min(lastY.left, s.drawY - 40);
+          lastY.right = Math.min(lastY.right, s.drawY - 40);
+        } else {
+          if (lastY[s.side] - s.drawY < gap) s.drawY = lastY[s.side] - gap;
+          lastY[s.side] = s.drawY;
+        }
+      }
 
       // Deterministic deep pixel starfield above the Karman Line
       const stars = [];
-      for (let i = 0; i < 190; i++) {
+      for (let i = 0; i < 320; i++) {
         const sx = ((i * 73 + 17) % 94) + 3;
-        const sy = ((i * 197 + 29) % (SCENE_H - 620)) + 16;
-        const sz = i % 6 === 0 ? 3 : 2;
-        const col = i % 10 === 0 ? "#ffd166" : i % 7 === 0 ? "#38e8ff" : "#eef3ff";
+        const sy = ((i * 223 + 29) % (SCENE_H - 900)) + 16;
+        const sz = i % 7 === 0 ? 3 : 2;
+        const col = i % 11 === 0 ? "#ffd166" : i % 8 === 0 ? "#38e8ff" : "#eef3ff";
         const delay = (i % 8) * 0.35;
         stars.push(`<div class="absolute star-twinkle rounded-none" style="left:${sx}%; top:${sy}px; width:${sz}px; height:${sz}px; background:${col}; animation-delay:${delay}s;"></div>`);
       }
 
-      const stopsHtml = visualStops.map(s => {
-        const y = posY(s.d);
+      const stopsHtml = stopsAsc.map(s => {
         const reached = digits >= s.d;
+        const isMain = s.tier === "main";
+        const dotColor = reached ? s.accent : "rgba(136,153,194,0.45)";
+        // Exact altitude dot on center trajectory rail
+        const railDot = `<div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none ${isMain ? "w-3.5 h-3.5 rotate-45 border-2 border-[#070b16]" : "w-2 h-2 rounded-full"}" style="top:${s.rawY}px; background:${dotColor}; ${isMain && reached ? `box-shadow:0 0 10px ${s.accent};` : ""}"></div>`;
+
         if (s.side === "line") {
-          return `
-            <div class="absolute left-0 right-0 flex items-center gap-2 px-3 z-10" style="top:${y}px; transform:translateY(-50%);">
+          return railDot + `
+            <div class="absolute left-0 right-0 flex items-center gap-2 px-3 z-10" style="top:${s.drawY}px; transform:translateY(-50%);">
               <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
-              <div class="px-2.5 py-0.5 rounded-sm text-base sm:text-lg font-bold border-2 bg-[#070b16]/90 whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
-                #${s.d} ${s.name}
+              <div class="px-2.5 py-0.5 rounded-sm ${isMain ? "text-base sm:text-lg border-2 font-black" : "text-sm border font-bold"} bg-[#070b16]/92 whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
+                ${isMain ? "★ " : ""}#${s.d} ${s.name}
               </div>
               <div class="flex-1 border-t-2 border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.45)"}"></div>
             </div>
           `;
         }
+
         const isLeft = s.side === "left";
-        return `
-          <div class="absolute ${isLeft ? "left-3 sm:left-6 flex-row" : "right-3 sm:right-6 flex-row-reverse text-right"} flex items-center gap-2.5 max-w-[44%] z-10" style="top:${y}px; transform:translateY(-50%);">
-            <div class="shrink-0 ${reached ? "opacity-100" : "opacity-55"}">${planetSvg(s.art)}</div>
-            <div class="min-w-0 leading-tight">
-              <div class="text-base sm:text-lg font-bold" style="color:${reached ? s.accent : "#a6b6de"}">#${s.d}</div>
-              <div class="text-base sm:text-lg font-bold text-[#eef3ff] truncate">${s.name}</div>
-              <div class="text-sm sm:text-base text-[#9fb0d9] truncate">${s.sub}</div>
+        const sprite = isMain ? planetSvg(s.art) : minorSpriteSvg(s.art, s.accent, s.label);
+        return railDot + `
+          <div class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[46%]" : "gap-1.5 max-w-[45%]"} z-10" style="top:${s.drawY}px; transform:translateY(-50%);">
+            <div class="shrink-0 ${reached ? "opacity-100" : isMain ? "opacity-65" : "opacity-50"}">${sprite}</div>
+            <div class="min-w-0 leading-tight ${isMain ? "bg-[#070b16]/75 border px-1.5 py-0.5 rounded-sm" : ""}" ${isMain ? `style="border-color:${reached ? s.accent : "#2a3a63"}"` : ""}>
+              <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${reached ? s.accent : "#8ea2cf"}">${isMain ? "★ " : ""}#${s.d}</div>
+              <div class="${isMain ? "text-base sm:text-lg font-bold text-[#eef3ff]" : "text-sm sm:text-base font-bold text-[#d5dff5]"} truncate">${s.name}</div>
+              <div class="${isMain ? "text-sm text-[#b2c4e8]" : "text-xs sm:text-sm text-[#7f93bf]"} truncate">${s.sub}</div>
             </div>
           </div>
         `;
@@ -1335,7 +1614,10 @@
           <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
             <div class="min-w-0">
               <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">${cur.icon} ${cur.name}</div>
-              <div class="text-base text-[#8899c2]">ALT: <span class="text-[#ffd166] font-black">${digits}</span> / 2,000 ${next ? `· NEXT #${next.d}` : "· MAX!"}</div>
+              <div class="text-sm sm:text-base text-[#8899c2] truncate">
+                ALT: <span class="text-[#ffd166] font-black">${digits}</span>/2,000
+                ${nextStop ? ` · <span style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">${nextStop.tier === "main" ? "★" : "▸"}#${nextStop.d} ${nextStop.name}</span>` : " · MAX!"}
+              </div>
             </div>
             <div class="flex gap-1.5 shrink-0">
               <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">SHIP</button>
@@ -1346,12 +1628,12 @@
 
           <!-- Stretched Full-Screen Vertical Space Flight Canvas -->
           <div id="voyageScroll" class="w-full h-full overflow-y-auto relative no-scrollbar">
-            <div class="relative w-full overflow-hidden" style="height:${SCENE_H}px; background: linear-gradient(180deg, #02040a 0%, #050817 25%, #080d22 52%, #0c1433 72%, #132152 80%, #1d3c7a 86%, #2864b0 91%, #4297dc 95%, #7ec8f7 100%);">
+            <div class="relative w-full overflow-hidden" style="height:${SCENE_H}px; background: linear-gradient(180deg, #02040a 0%, #040714 25%, #070c20 52%, #0b1330 74%, #122050 84%, #1d3c7a 89%, #2864b0 93%, #4297dc 96%, #7ec8f7 100%);">
               <!-- Twinkling Stars -->
               ${stars}
 
               <!-- Aurora Borealis Shimmer Ribbons in Thermosphere -->
-              <div class="aurora-wave absolute left-[-10%] right-[-10%] h-14 pointer-events-none" style="top:${posY(128)}px; background: linear-gradient(90deg, transparent, rgba(52,245,159,0.28), rgba(56,232,255,0.34), rgba(168,85,247,0.22), transparent); filter: blur(8px);"></div>
+              <div class="aurora-wave absolute left-[-10%] right-[-10%] h-16 pointer-events-none" style="top:${posY(128)}px; background: linear-gradient(90deg, transparent, rgba(52,245,159,0.28), rgba(56,232,255,0.34), rgba(168,85,247,0.22), transparent); filter: blur(8px);"></div>
 
               <!-- Glowing Curved Atmospheric Horizon near Kármán Line -->
               <div class="absolute left-[-20%] right-[-20%] h-24 rounded-t-[100%] pointer-events-none" style="top:${posY(92)}px; border-top: 3px solid rgba(56,232,255,0.5); box-shadow: 0 -10px 26px rgba(56,232,255,0.22);"></div>
@@ -1362,12 +1644,12 @@
 
               <!-- Rich Layered Clouds in Troposphere & Upper Atmosphere -->
               <div class="absolute left-[5%] opacity-90" style="bottom:145px;"><div class="w-24 h-6 bg-white/90 rounded-sm"></div><div class="w-14 h-5 bg-white/90 rounded-sm -mt-8 ml-5"></div></div>
-              <div class="absolute right-[8%] opacity-85" style="bottom:195px;"><div class="w-28 h-6 bg-white/85 rounded-sm"></div><div class="w-16 h-5 bg-white/85 rounded-sm -mt-8 ml-6"></div></div>
-              <div class="absolute left-[14%] opacity-70" style="bottom:275px;"><div class="w-20 h-5 bg-white/80 rounded-sm"></div><div class="w-12 h-4 bg-white/80 rounded-sm -mt-6 ml-4"></div></div>
-              <div class="absolute right-[14%] opacity-55" style="bottom:355px;"><div class="w-24 h-3.5 bg-white/70 rounded-sm"></div></div>
-              <div class="absolute left-[10%] opacity-40" style="bottom:430px;"><div class="w-20 h-3 bg-white/60 rounded-sm"></div></div>
+              <div class="absolute right-[8%] opacity-85" style="bottom:205px;"><div class="w-28 h-6 bg-white/85 rounded-sm"></div><div class="w-16 h-5 bg-white/85 rounded-sm -mt-8 ml-6"></div></div>
+              <div class="absolute left-[14%] opacity-70" style="bottom:295px;"><div class="w-20 h-5 bg-white/80 rounded-sm"></div><div class="w-12 h-4 bg-white/80 rounded-sm -mt-6 ml-4"></div></div>
+              <div class="absolute right-[14%] opacity-55" style="bottom:395px;"><div class="w-24 h-3.5 bg-white/70 rounded-sm"></div></div>
+              <div class="absolute left-[10%] opacity-40" style="bottom:485px;"><div class="w-20 h-3 bg-white/60 rounded-sm"></div></div>
 
-              <!-- Planets & Space Stops -->
+              <!-- All 103 Tiered Space Stops (15 main + 88 minor) -->
               ${stopsHtml}
 
               <!-- Earth Launchpad at Bottom -->
@@ -1375,7 +1657,7 @@
                 <div class="relative w-full h-11 bg-gradient-to-b from-[#2f9e5a] to-[#1a5c35] border-t-4 border-[#52d17f] flex items-center justify-center">
                   <div class="absolute -top-10 left-1/2 -translate-x-12 w-3 h-11 bg-[#64748b] border border-[#cbd5e1]"></div>
                   <div class="w-24 h-3.5 -mt-10 bg-[#334155] border-2 border-[#94a3b8]"></div>
-                  <span class="absolute bottom-1 text-xs font-black text-[#d7ffe5] tracking-wider">🌍 EARTH LAUNCHPAD · #0</span>
+                  <span class="absolute bottom-1 text-xs font-black text-[#d7ffe5] tracking-wider">★ EARTH LAUNCHPAD · #0</span>
                 </div>
               </div>
 
