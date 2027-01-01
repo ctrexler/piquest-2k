@@ -332,14 +332,15 @@
 
     /* Space Map fog-of-war bouncy pixel-pop reveal, stop pop-up & frozen locked states */
     @keyframes pixelPopBounce {
-      0%   { transform: scale(0) translateY(10px); opacity: 0; }
-      42%  { transform: scale(1.26) translateY(-2px); opacity: 1; }
-      68%  { transform: scale(0.96) translateY(0px); opacity: 0.96; }
-      100% { transform: scale(1) translateY(0px); opacity: 0; }
+      0%   { transform: scale(0) translateY(14px); opacity: 0; }
+      38%  { transform: scale(1.3) translateY(-3px); opacity: 1; }
+      60%  { transform: scale(0.92) translateY(0px); opacity: 1; }
+      78%  { transform: scale(1.04) translateY(0px); opacity: 0.95; }
+      100% { transform: scale(0.75) translateY(-8px); opacity: 0; }
     }
     @keyframes fogCurtainFade {
       0%   { opacity: 1; }
-      35%  { opacity: 0.85; }
+      25%  { opacity: 0.85; }
       100% { opacity: 0; }
     }
     @keyframes stopPopUnlock {
@@ -352,8 +353,14 @@
       overflow: hidden;
     }
     .fog-revealing {
-      background: rgba(6,9,18,0.55);
-      animation: fogCurtainFade 0.85s ease-out forwards;
+      background: transparent !important;
+    }
+    .fog-bg-fade {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(6,9,18,0.88) 0%, rgba(10,14,26,0.82) 100%);
+      animation: fogCurtainFade 0.65s ease-out forwards;
     }
     .zone-px-block {
       position: absolute;
@@ -361,7 +368,7 @@
       pointer-events: none;
       transform-origin: center;
       box-shadow: 0 0 8px currentColor;
-      animation: pixelPopBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation: pixelPopBounce 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       will-change: transform, opacity;
     }
     .stop-pop-unlock {
@@ -780,6 +787,32 @@
         inset 0 14px 24px rgba(0,0,0,0.62),
         inset 12px 0 20px rgba(0,0,0,0.48),
         inset -12px 0 20px rgba(0,0,0,0.48);
+    }
+
+    /* Random Traveling Perimeter Light for Solid-Bordered Boxes */
+    @keyframes borderTraceRun {
+      0%   { stroke-dashoffset: 0; opacity: 0; }
+      10%  { opacity: 1; }
+      88%  { opacity: 1; }
+      100% { stroke-dashoffset: -100; opacity: 0; }
+    }
+    .border-trace-svg {
+      position: absolute;
+      inset: -1px;
+      width: calc(100% + 2px);
+      height: calc(100% + 2px);
+      pointer-events: none;
+      z-index: 35;
+      overflow: visible;
+    }
+    .border-trace-rect {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-dasharray: 15 85;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 6px currentColor);
+      animation: borderTraceRun 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1513,21 +1546,25 @@
       const h = fogEl.offsetHeight || 220;
       const w = fogEl.offsetWidth || 360;
       const colors = ["#38e8ff", "#ffd166", "#34f59f", "#ff5c8a", "#d98cff", "#eef3ff"];
-      const cols = Math.max(7, Math.min(12, Math.floor(w / 34)));
+      const cols = Math.max(7, Math.min(12, Math.floor(w / 32)));
       const cellW = w / cols;
-      const rows = Math.max(5, Math.min(14, Math.floor(h / 32)));
+      const rows = Math.max(5, Math.min(14, Math.floor(h / 30)));
       const frag = document.createDocumentFragment();
+      // Separate fading dark backdrop so child pixels pop brightly at full opacity
+      const bgFade = document.createElement("div");
+      bgFade.className = "fog-bg-fade";
+      frag.appendChild(bgFade);
       for (let r = 0; r < rows; r++) {
         // Bottom row (r = 0) pops first; top row (r = rows - 1) finishes briskly upwards
-        const rowDelay = (r / Math.max(1, rows - 1)) * 0.42;
+        const rowDelay = (r / Math.max(1, rows - 1)) * 0.48;
         for (let c = 0; c < cols; c++) {
-          if (Math.random() < 0.22) continue; // natural organic gaps as pixels pop
+          if (Math.random() < 0.2) continue; // organic sparkle gaps
           const sq = document.createElement("span");
-          const sz = Math.round(18 + Math.random() * 18);
+          const sz = Math.round(18 + Math.random() * 20);
           const color = colors[Math.floor(Math.random() * colors.length)];
           const left = Math.round(c * cellW + (Math.random() - 0.5) * 10);
           const bottom = Math.round((r / rows) * h + (Math.random() - 0.5) * 14);
-          const delay = (rowDelay + Math.random() * 0.22).toFixed(3);
+          const delay = (rowDelay + Math.random() * 0.2).toFixed(3);
           sq.className = "zone-px-block";
           sq.style.width = sz + "px";
           sq.style.height = sz + "px";
@@ -1541,6 +1578,7 @@
       }
       fogEl.innerHTML = "";
       fogEl.appendChild(frag);
+      window.setTimeout(() => { if (fogEl && fogEl.parentNode) fogEl.remove(); }, 1400);
     }
     function startShipFlight(fromD, toD, opts = {}) {
       const isReplay = !!opts.isReplay;
@@ -1637,25 +1675,26 @@
           }
 
           // Wake ambient bands, dots, fog pixel-pops & stops only when flying upward
+          const triggerD = p >= 1 ? Math.max(curD, end) : curD + 0.05;
           let hitZone = false;
           let hitMain = false;
           let hitMinor = false;
           if (!goingDown) {
             for (const b of pendingBands) {
-              if (!b.done && b.y >= curY - 4) {
+              if (!b.done && (b.y >= curY - 4 || (p >= 1 && b.y >= endY - 4))) {
                 b.done = true;
                 b.el.classList.remove("anim-frozen", "opacity-0", "invisible");
               }
             }
             for (const rd of pendingDots) {
-              if (!rd.done && rd.d <= curD) {
+              if (!rd.done && rd.d <= triggerD) {
                 rd.done = true;
                 rd.el.style.background = rd.accent;
                 if (rd.isMain) rd.el.style.boxShadow = `0 0 10px ${rd.accent}`;
               }
             }
             for (const f of pendingFogs) {
-              if (!f.done && f.min <= curD) {
+              if (!f.done && f.min <= triggerD) {
                 f.done = true;
                 populateZonePixelReveal(f.el);
                 f.el.classList.add("fog-revealing");
@@ -1663,7 +1702,7 @@
               }
             }
             for (const zt of pendingTitles) {
-              if (!zt.done && zt.min <= curD) {
+              if (!zt.done && zt.min <= triggerD) {
                 zt.done = true;
                 zt.el.textContent = zt.label;
                 zt.el.classList.remove("text-[#c8d6f5]/80", "border-white/25", "bg-[#070b16]/45");
@@ -1672,7 +1711,7 @@
               }
             }
             for (const st of pendingStops) {
-              if (!st.done && st.d <= curD) {
+              if (!st.done && st.d <= triggerD) {
                 st.done = true;
                 st.el.classList.remove("anim-frozen", "opacity-0", "invisible", "stop-pending");
                 st.el.classList.add("stop-pop-unlock");
@@ -1707,8 +1746,19 @@
             state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
             saveState();
             if (isReplay) showToast(`★ ARRIVED AT #${end}!`, "#34f59f");
-            render();
-            requestAnimationFrame(() => scrollShipToCenter("auto"));
+            if (goingDown) {
+              render();
+            } else {
+              // Keep DOM intact so active zone pixel-pop animations finish with zero flicker!
+              if (rocket) rocket.style.top = (endY - 48) + "px";
+              if (trail) trail.style.height = Math.max(4, shipPosY(0) - endY) + "px";
+              if (badge) badge.textContent = "#" + end;
+              if (hudAlt) hudAlt.textContent = String(end);
+              if (sceneInner) sceneInner.classList.remove("launch-shake");
+              if (smokeEl) smokeEl.style.display = "none";
+              if (plumeEl) plumeEl.style.display = "none";
+              centerScrollAt(endY);
+            }
           }
         };
 
@@ -1822,7 +1872,7 @@
 
       bindViewEvents();
       if (state.tab === "ship" && !shipFlightActive) {
-        requestAnimationFrame(() => scrollShipToCenter("auto"));
+        scrollShipToCenter("auto");
       }
       if (state.tab === "quiz") {
         setTimeout(() => {
@@ -1996,13 +2046,38 @@
               const remainingGoal = Math.max(0, goal2027 - digits);
               const remaining2k = Math.max(0, 2000 - digits);
               const daysTo2k = Math.ceil(remaining2k / CHUNK_SIZE);
+              const etaDate = new Date();
+              etaDate.setDate(etaDate.getDate() + daysTo2k);
+              const etaLabel = remaining2k > 0
+                ? etaDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" })
+                : "REACHED!";
+              const eggsFound = EASTER_EGGS.filter(e => digits >= e.pos + e.code.length - 1).length;
+              const stopsHit = SPACE_STOPS.filter(s => s.d > 0 && digits >= s.d).length;
               const cleanPct = state.unlockedChunks > 0 ? Math.round((solidGold / state.unlockedChunks) * 100) : 0;
-              const totalPasses = Object.values(state.chunkStats || {}).reduce((s, x) => s + (x.passes || 0), 0);
-              const totalFails = Object.values(state.chunkStats || {}).reduce((s, x) => s + (x.fails || 0), 0);
+              const statEntries = Object.entries(state.chunkStats || {});
+              const totalPasses = statEntries.reduce((s, [, x]) => s + (x.passes || 0), 0);
+              const totalFails = statEntries.reduce((s, [, x]) => s + (x.fails || 0), 0);
               const totalAttempts = totalPasses + totalFails;
               const overallAcc = totalAttempts > 0 ? Math.round((totalPasses / totalAttempts) * 100) + "%" : "—";
-              const bestTimes = Object.values(state.chunkStats || {}).map(x => x.bestMs).filter(t => typeof t === "number");
+              const bestTimes = statEntries.map(([, x]) => x.bestMs).filter(t => typeof t === "number");
               const fastestChunk = bestTimes.length ? (Math.min(...bestTimes) / 1000).toFixed(2) + "s" : "—";
+              let weakestLabel = "NONE!";
+              let maxFails = 0;
+              for (const [k, x] of statEntries) {
+                if ((x.fails || 0) > maxFails) {
+                  maxFails = x.fails;
+                  const idx = Number(k);
+                  weakestLabel = `#${idx + 1} (${x.fails}m)`;
+                }
+              }
+              const nextZoneT = ZONE_THRESHOLDS.find(t => t > digits);
+              const nextZoneLabel = nextZoneT ? `Z${ZONE_THRESHOLDS.indexOf(nextZoneT) + 2} (+${nextZoneT - digits}d)` : "MAX ZONE!";
+              const avgPerSet = state.unlockedChunks > 0 && state.totalTyped > 0
+                ? (state.totalTyped / state.unlockedChunks).toFixed(1) + "d"
+                : "—";
+              const bestPct2k = ((state.bestRun / 2000) * 100).toFixed(1) + "%";
+              const bestPctLearned = digits > 0 ? Math.min(100, Math.round((state.bestRun / digits) * 100)) + "%" : "—";
+              const modeNice = { sudden: "SUDDEN DEATH", hearts: "3 HEARTS", drill: "DRILL" }[state.quizMode] || state.quizMode.toUpperCase();
 
               const configs = {
                 memorized: {
@@ -2014,10 +2089,10 @@
                   btnBg: "bg-[#38e8ff] text-[#051822]",
                   hero: `${digits} <span class="text-2xl text-[#9fd8ea]">/ 2,000</span>`,
                   rows: [
-                    ["SETS UNLOCKED", `${state.unlockedChunks} / 400`, "text-[#eef3ff]"],
                     ["2027 GOAL (1,825)", remainingGoal > 0 ? `${remainingGoal} left` : "COMPLETE!", "text-[#34f59f]"],
-                    ["EST. DAYS TO 2K", remaining2k > 0 ? `~${daysTo2k}d @ 5/day` : "REACHED!", "text-[#ffd166]"],
-                    ["NEXT STAGE", `#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}`, "text-[#38e8ff]"],
+                    ["EST. 2K DATE", etaLabel, "text-[#ffd166]"],
+                    ["MAP MARKS HIT", `${stopsHit} / ${SPACE_STOPS.length - 1}`, "text-[#38e8ff]"],
+                    ["EASTER EGGS", `${eggsFound} / ${EASTER_EGGS.length} found`, "text-[#d98cff]"],
                   ],
                 },
                 gold: {
@@ -2030,9 +2105,9 @@
                   hero: `${solidGold} <span class="text-2xl text-[#ffe599]">/ ${state.unlockedChunks} clean</span>`,
                   rows: [
                     ["CLEAN RATE", `${cleanPct}%`, cleanPct >= 80 ? "text-[#34f59f]" : "text-[#ffd166]"],
-                    ["NEEDS POLISH", `${needsPolish} set${needsPolish === 1 ? "" : "s"}`, needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"],
-                    ["PASSED / FAILED", `${totalPasses} / ${totalFails}`, "text-[#eef3ff]"],
                     ["OVERALL ACCURACY", overallAcc, "text-[#38e8ff]"],
+                    ["PASS / FAIL", `${totalPasses} / ${totalFails}`, "text-[#eef3ff]"],
+                    ["MOST MISSED SET", weakestLabel, maxFails > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"],
                   ],
                 },
                 streak: {
@@ -2044,10 +2119,10 @@
                   btnBg: "bg-[#34f59f] text-[#051a12]",
                   hero: `${state.streak} <span class="text-2xl text-[#8bd9ba]">day${state.streak === 1 ? "" : "s"}</span>`,
                   rows: [
-                    ["DAILY TARGET", "5 new digits", "text-[#eef3ff]"],
-                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()}`, "text-[#38e8ff]"],
-                    ["FULL ORBITS", `${state.fullOrbits || 0}`, "text-[#ffd166]"],
-                    ["2K PROGRESS", `${pct.toFixed(1)}%`, "text-[#34f59f]"],
+                    ["NEXT ZONE", nextZoneLabel, "text-[#38e8ff]"],
+                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()} digits`, "text-[#eef3ff]"],
+                    ["AVG TYPED / SET", avgPerSet, "text-[#ffd166]"],
+                    ["DAYS @ 5/DAY", `${state.unlockedChunks}d worth`, "text-[#34f59f]"],
                   ],
                 },
                 best: {
@@ -2059,10 +2134,10 @@
                   btnBg: "bg-[#d98cff] text-[#1f0833]",
                   hero: `${state.bestRun} <span class="text-2xl text-[#cfaae6]">digits</span>`,
                   rows: [
-                    ["FULL ORBITS", `${state.fullOrbits || 0}`, "text-[#ffd166]"],
-                    ["FASTEST CHUNK", fastestChunk, "text-[#34f59f]"],
-                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()}`, "text-[#eef3ff]"],
-                    ["QUIZ MODE", state.quizMode.toUpperCase(), "text-[#38e8ff]"],
+                    ["FASTEST SET", fastestChunk, "text-[#34f59f]"],
+                    ["BEST % OF 2K", bestPct2k, "text-[#ffd166]"],
+                    ["% OF LEARNED", bestPctLearned, "text-[#38e8ff]"],
+                    ["ACTIVE MODE", modeNice, "text-[#f3d9ff]"],
                   ],
                 },
               };
@@ -2738,16 +2813,26 @@
         rawY: posY(s.d),
         drawY: posY(s.d),
       }));
-      const minGap = { left: 56, right: 56, line: 54 };
+      const EDGE_PLANET_ARTS = new Set(["jupiter", "saturn", "uranus", "neptune", "venus", "mars", "mercury"]);
+      const minGap = { left: 68, right: 68, line: 70 };
       const lastY = { left: Infinity, right: Infinity, line: Infinity };
       // Relax bottom-to-top (ascending digit = descending Y)
       for (const s of stopsAsc) {
-        const gap = s.tier === "main" ? 72 : minGap[s.side];
+        const isEdgePlanet = s.tier === "main" && EDGE_PLANET_ARTS.has(s.art);
+        const gap = isEdgePlanet ? 92 : (s.tier === "main" ? 80 : minGap[s.side]);
         if (s.side === "line") {
-          if (lastY.line - s.drawY < gap) s.drawY = lastY.line - gap;
+          const blockY = Math.min(lastY.line, lastY.left, lastY.right);
+          if (blockY - s.drawY < gap) s.drawY = blockY - gap;
           lastY.line = s.drawY;
-          lastY.left = Math.min(lastY.left, s.drawY - 40);
-          lastY.right = Math.min(lastY.right, s.drawY - 40);
+          lastY.left = s.drawY - 42;
+          lastY.right = s.drawY - 42;
+        } else if (isEdgePlanet) {
+          // Reserve vertical clearance on BOTH the planet side and the opposite label box side
+          const opp = s.side === "left" ? "right" : "left";
+          const blockY = Math.min(lastY[s.side], lastY[opp]);
+          if (blockY - s.drawY < gap) s.drawY = blockY - gap;
+          lastY[s.side] = s.drawY;
+          lastY[opp] = s.drawY - 10;
         } else {
           if (lastY[s.side] - s.drawY < gap) s.drawY = lastY[s.side] - gap;
           lastY[s.side] = s.drawY;
@@ -3173,7 +3258,7 @@
           </div>
 
           <!-- Compact Floating Test Flight Controls -->
-          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
+          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/94 border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
             <span class="text-[#8899c2] font-black text-xs sm:text-sm shrink-0">TEST:</span>
             <div class="flex gap-1 flex-wrap justify-end">
               <button id="simNeg10Btn" class="px-btn bg-[#16203a] text-[#ff85a7] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">-10</button>
@@ -3959,6 +4044,63 @@
           triggerOnce(mv, "crt-glitch-flash", 220);
         }
       }, 5200, 9800);
+
+      // 7. Random traveling perimeter light around solid-bordered boxes & buttons
+      const traceColors = ["#38e8ff", "#ffd166", "#34f59f", "#ff5c8a", "#d98cff", "#eef3ff"];
+      schedule(() => {
+        const root = document.getElementById("app");
+        if (!root) return;
+        const candidates = Array.from(
+          root.querySelectorAll("section, button, .px-box, .hub-stat-btn, .trophy-btn, .mode-btn, .scope-btn, #wallInspectorWrap > div, #quizScreen")
+        ).filter(el => {
+          if (el.offsetParent === null) return false;
+          if (el.querySelector(".border-trace-svg")) return false;
+          if (el.classList.contains("arcade-round-btn") || el.classList.contains("chunk-cell")) return false;
+          const rect = el.getBoundingClientRect();
+          if (rect.width < 46 || rect.height < 24) return false;
+          if (rect.width > window.innerWidth * 0.98 && rect.height > window.innerHeight * 0.65) return false;
+          const cs = getComputedStyle(el);
+          const hasSolid = (cs.borderTopStyle === "solid" && parseFloat(cs.borderTopWidth) >= 1) ||
+                           (cs.borderLeftStyle === "solid" && parseFloat(cs.borderLeftWidth) >= 1);
+          if (!hasSolid) return false;
+          if (cs.borderTopColor === "rgba(0, 0, 0, 0)" || cs.borderTopColor === "transparent") return false;
+          return true;
+        });
+        if (!candidates.length) return;
+        const target = candidates[Math.floor(Math.random() * candidates.length)];
+        const cs = getComputedStyle(target);
+        const origPos = target.style.position;
+        if (cs.position === "static") target.style.position = "relative";
+        const w = Math.max(1, target.offsetWidth);
+        const h = Math.max(1, target.offsetHeight);
+        const strokeCol = (cs.borderTopColor && !cs.borderTopColor.includes("42, 58, 99"))
+          ? cs.borderTopColor
+          : traceColors[Math.floor(Math.random() * traceColors.length)];
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("class", "border-trace-svg");
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("aria-hidden", "true");
+        const r = document.createElementNS(svgNS, "rect");
+        r.setAttribute("class", "border-trace-rect");
+        r.setAttribute("x", "1");
+        r.setAttribute("y", "1");
+        r.setAttribute("width", String(Math.max(1, w - 2)));
+        r.setAttribute("height", String(Math.max(1, h - 2)));
+        r.setAttribute("rx", String(Math.min(8, parseFloat(cs.borderTopLeftRadius) || 2)));
+        r.setAttribute("pathLength", "100");
+        r.setAttribute("stroke", strokeCol);
+        r.style.color = strokeCol;
+        svg.appendChild(r);
+        target.appendChild(svg);
+        window.setTimeout(() => {
+          svg.remove();
+          if (cs.position === "static" && target.style.position === "relative" && !target.querySelector(".border-trace-svg")) {
+            target.style.position = origPos;
+          }
+        }, 1220);
+      }, 1400, 2900);
     }
 
     render();
