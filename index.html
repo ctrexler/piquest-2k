@@ -330,10 +330,15 @@
     .moon-orbit { animation: moonOrbitDot 7s linear infinite; transform-box: fill-box; transform-origin: center; }
     .moon-orbit-fast { animation: moonOrbitDot 4.4s linear infinite reverse; transform-box: fill-box; transform-origin: center; }
 
-    /* Space Map fog-of-war vertical reveal, stop pop-up & frozen locked states */
+    /* Space Map fog-of-war vertical pixel-mosaic reveal, stop pop-up & frozen locked states */
     @keyframes zoneRevealUp {
       0%   { clip-path: inset(0 0 0% 0); opacity: 1; }
-      100% { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+      100% { clip-path: inset(0 0 100% 0); opacity: 0; }
+    }
+    @keyframes zoneMosaicSweep {
+      0%   { transform: translateY(100%); opacity: 0.95; }
+      88%  { opacity: 0.9; }
+      100% { transform: translateY(-100%); opacity: 0; }
     }
     @keyframes stopPopUnlock {
       0%   { transform: translateY(-50%) scale(0.28); opacity: 0; }
@@ -344,9 +349,30 @@
       background: linear-gradient(180deg, rgba(6,9,18,0.84) 0%, rgba(10,14,26,0.78) 100%);
       backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
       -webkit-backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
+      overflow: hidden;
     }
     .fog-revealing {
-      animation: zoneRevealUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      background-image:
+        linear-gradient(180deg, rgba(6,9,18,0.84) 0%, rgba(10,14,26,0.78) 100%),
+        repeating-conic-gradient(rgba(56,232,255,0.22) 0% 25%, rgba(255,209,102,0.12) 0% 50%);
+      background-size: 100% 100%, 24px 24px;
+      animation: zoneRevealUp 2.2s steps(22, end) forwards;
+    }
+    .fog-revealing::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(90deg, rgba(56,232,255,0.55) 0 18px, rgba(255,209,102,0.45) 18px 36px, transparent 36px 54px),
+        repeating-conic-gradient(rgba(56,232,255,0.35) 0% 25%, rgba(7,11,22,0.65) 0% 50%);
+      background-size: 100% 24px, 24px 24px;
+      background-repeat: repeat-x, repeat;
+      background-position: bottom center, center;
+      height: 120px;
+      top: auto;
+      bottom: 0;
+      animation: zoneMosaicSweep 2.2s steps(22, end) forwards;
     }
     .stop-pop-unlock {
       animation: stopPopUnlock 0.52s cubic-bezier(0.22, 1.4, 0.36, 1) both;
@@ -551,8 +577,8 @@
     </div>
 
     <!-- Toast Banner -->
-    <div id="toast" class="fixed top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[90vw]">
-      <div id="toastInner" class="pixel-font px-5 py-2.5 rounded-sm border-[3px] border-[#ffd166] bg-[#080e1f]/95 text-[#ffd166] text-lg sm:text-2xl font-black tracking-wider shadow-[0_0_28px_rgba(0,0,0,0.88)] text-center whitespace-nowrap"></div>
+    <div id="toast" class="fixed top-[25%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 w-[86vw] max-w-md flex justify-center">
+      <div id="toastInner" class="pixel-font px-5 py-2.5 rounded-sm border-[3px] border-[#ffd166] bg-[#080e1f]/95 text-[#ffd166] text-base sm:text-xl font-black tracking-wider shadow-[0_0_28px_rgba(0,0,0,0.88)] text-center break-words whitespace-normal leading-snug max-w-full"></div>
     </div>
 
     <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
@@ -813,12 +839,19 @@
         unlockedChunks: 5, // 25 digits unlocked; active chunk is #6 (26-30)
         // true = currently cleanly memorized (Solid Gold), false = needs polish
         chunkClean: { 0: true, 1: true, 2: false, 3: true, 4: true },
+        chunkStats: {
+          0: { passes: 9, fails: 0, bestMs: 1840, dateMastered: "2027-01-01", dateDropped: null },
+          1: { passes: 7, fails: 1, bestMs: 2150, dateMastered: "2027-01-02", dateDropped: "2027-01-01" },
+          2: { passes: 4, fails: 3, bestMs: 2790, dateMastered: "2027-01-02", dateDropped: "2027-01-03" },
+          3: { passes: 5, fails: 1, bestMs: 2420, dateMastered: "2027-01-03", dateDropped: "2027-01-02" },
+          4: { passes: 3, fails: 0, bestMs: 2980, dateMastered: "2027-01-04", dateDropped: null },
+        },
         streak: 4,
         bestRun: 25,
         totalTyped: 142,
         fullOrbits: 3,
         sound: true,
-        peek: true,
+        peek: false,
         quizMode: "hearts", // sudden | hearts | drill
         quizScope: "full",  // full | recent
         selectedChunk: null,
@@ -827,6 +860,7 @@
       };
     }
 
+    let wallInfoExpanded = false; // Ephemeral expand state for the Pi Wall chunk inspector drawer
     let state = loadState();
     function loadState() {
       try {
@@ -1405,56 +1439,56 @@
       const pct = Math.min(100, (digits / 2000) * 100);
 
       return `
-        <div class="space-y-4">
+        <div class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden">
           <!-- Hero: Current 5-Digit Stage -->
-          <section class="rounded-sm p-4 border-2 border-[#38e8ff]/75 bg-gradient-to-b from-[#132245] to-[#0b1228] shadow-[0_0_24px_rgba(56,232,255,0.14),0_4px_0_#040711]">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="inline-block w-2.5 h-2.5 bg-[#38e8ff] animate-pulse shrink-0"></span>
-                <span class="pixel-title text-sm sm:text-base font-black text-[#38e8ff] truncate">STAGE ${String(activeIdx + 1).padStart(2, "0")}</span>
-                <span class="text-lg text-[#9fb0d9] shrink-0">#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
+          <section class="shrink-0 rounded-sm p-2.5 sm:p-3 border-2 border-[#38e8ff]/75 bg-gradient-to-b from-[#132245] to-[#0b1228] shadow-[0_0_20px_rgba(56,232,255,0.14),0_3px_0_#040711]">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="inline-block w-2 h-2 bg-[#38e8ff] animate-pulse shrink-0"></span>
+                <span class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">STAGE ${String(activeIdx + 1).padStart(2, "0")}</span>
+                <span class="text-base text-[#b8c7e8] shrink-0">#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
               </div>
-              <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-3 py-0.5 rounded-sm shrink-0">
+              <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm shrink-0">
                 ${state.peek ? "🙈 HIDE" : "👁 PEEK"}
               </button>
             </div>
-            <div class="grid grid-cols-5 gap-2 my-2">
+            <div class="grid grid-cols-5 gap-1.5 my-1.5">
               ${activeSeq.split("").map(d => `
-                <div class="h-16 sm:h-20 rounded-sm bg-[#060a18] border-2 border-[#38e8ff] flex items-center justify-center text-5xl sm:text-6xl font-bold text-[#eef3ff] shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
+                <div class="h-12 sm:h-14 rounded-sm bg-[#060a18] border-2 border-[#38e8ff] flex items-center justify-center text-4xl sm:text-5xl font-bold text-[#eef3ff] shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
                   ${state.peek ? d : "?"}
                 </div>
               `).join("")}
             </div>
-            <div class="flex items-center gap-2.5 mt-3.5">
-              <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-2xl py-2.5 rounded-sm tracking-wider">
+            <div class="flex items-center gap-2 mt-2">
+              <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl py-1.5 rounded-sm tracking-wider">
                 ▶ PLAY QUIZ
               </button>
-              <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-xl px-4 py-2.5 rounded-sm" title="Unlock next 5 digits">
+              <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-lg px-3.5 py-1.5 rounded-sm" title="Unlock next 5 digits">
                 +5 →
               </button>
             </div>
           </section>
 
           <!-- Flight Progress Gauge with Rocket Marker -->
-          <section class="px-box rounded-sm px-3.5 py-3 bg-[#0c1428]">
-            <div class="flex items-center justify-between text-lg sm:text-xl mb-2">
-              <span class="font-bold text-[#eef3ff]">${cur.icon} ${cur.name.toUpperCase()}</span>
-              <span class="text-[#38e8ff] font-bold">${pct.toFixed(1)}%</span>
+          <section class="shrink-0 px-box rounded-sm px-3 py-2 bg-[#0c1428]">
+            <div class="flex items-center justify-between text-base sm:text-lg mb-1">
+              <span class="font-bold text-[#eef3ff] truncate">${cur.icon} ${cur.name.toUpperCase()}</span>
+              <span class="text-[#38e8ff] font-bold shrink-0">${pct.toFixed(1)}%</span>
             </div>
-            <div class="relative h-4 bg-[#050814] border-2 border-[#2a3a63] rounded-sm">
+            <div class="relative h-3 bg-[#050814] border-2 border-[#2a3a63] rounded-sm">
               <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(2, pct)}%"></div>
-              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-lg leading-none drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" style="left:${Math.min(97, Math.max(4, pct))}%">🚀</span>
+              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-base leading-none drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" style="left:${Math.min(97, Math.max(4, pct))}%">🚀</span>
             </div>
-            <div class="flex items-center justify-between text-base text-[#8899c2] mt-1.5">
+            <div class="flex items-center justify-between text-sm sm:text-base text-[#b8c7e8] mt-1">
               <span>${digits.toLocaleString()} / 2,000 digits</span>
               <span>${next ? `Main: ${next.icon} #${next.d}` : "Interstellar!"}</span>
             </div>
-            <div class="flex items-center justify-between gap-2 text-base mt-1.5 pt-1.5 border-t border-[#2a3a63]/55">
+            <div class="flex items-center justify-between gap-2 text-sm sm:text-base mt-1 pt-1 border-t border-[#2a3a63]/55">
               ${nextStop ? `
                 <span class="truncate font-bold" style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">
                   ${nextStop.tier === "main" ? "★" : "▸"} Next: #${nextStop.d} ${nextStop.name}
                 </span>
-                <span class="shrink-0 text-[#8899c2]">+${nextStop.d - digits}d</span>
+                <span class="shrink-0 text-[#b8c7e8]">+${nextStop.d - digits}d</span>
               ` : `
                 <span class="text-[#34f59f] font-bold">★ All 103 Space Map marks reached!</span>
               `}
@@ -1462,61 +1496,61 @@
           </section>
 
           <!-- 4 Distinct Color-Coded Stat Cards with Pixel Icons -->
-          <section class="grid grid-cols-2 gap-3">
+          <section class="grid grid-cols-2 gap-2 flex-1 min-h-0">
             <!-- Cyan: Memorized -->
-            <div class="rounded-sm p-3 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+            <div class="rounded-sm p-2.5 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col justify-between">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
+                <span class="text-sm sm:text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
                 ${statIconSvg("chip")}
               </div>
-              <div class="text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
-              <div class="text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
+              <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
+              <div class="text-sm sm:text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
             </div>
 
             <!-- Gold: Solid Gold -->
-            <div class="rounded-sm p-3 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+            <div class="rounded-sm p-2.5 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col justify-between">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
+                <span class="text-sm sm:text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
                 ${statIconSvg("gem")}
               </div>
-              <div class="text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
-              <div class="text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
+              <div class="text-4xl sm:text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
+              <div class="text-sm sm:text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
                 ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
               </div>
             </div>
 
             <!-- Emerald: Streak -->
-            <div class="rounded-sm p-3 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+            <div class="rounded-sm p-2.5 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col justify-between">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
+                <span class="text-sm sm:text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
                 ${statIconSvg("flame")}
               </div>
-              <div class="text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
-              <div class="text-base text-[#8bd9ba]">Keep it lit!</div>
+              <div class="text-4xl sm:text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
+              <div class="text-sm sm:text-base text-[#8bd9ba]">Keep it lit!</div>
             </div>
 
             <!-- Violet: Best Run -->
-            <div class="rounded-sm p-3 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col gap-1.5">
+            <div class="rounded-sm p-2.5 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col justify-between">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
+                <span class="text-sm sm:text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
                 ${statIconSvg("crown")}
               </div>
-              <div class="text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
-              <div class="text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
+              <div class="text-4xl sm:text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
+              <div class="text-sm sm:text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
             </div>
           </section>
 
           <!-- Compact System & Prototype Controls -->
-          <section class="rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2.5 space-y-2">
+          <section class="shrink-0 rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2 space-y-1.5">
             <div class="grid grid-cols-2 gap-2">
-              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-lg font-bold py-1.5 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
-              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-lg font-bold py-1.5 rounded-sm" title="Export JSON save">💾 SAVE BACKUP</button>
+              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-base sm:text-lg font-bold py-1 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
+              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-1 rounded-sm" title="Export JSON save">💾 SAVE BACKUP</button>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#2a3a63]/60">
-              <span class="text-base text-[#a3b6e0] font-bold">PROTOTYPE:</span>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2a3a63]/60">
+              <span class="text-sm sm:text-base text-[#a3b6e0] font-bold">PROTOTYPE:</span>
               <div class="flex gap-1.5">
-                <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
-                <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
+                <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
+                <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
               </div>
             </div>
           </section>
@@ -1705,21 +1739,102 @@
         const startD = sel * 5 + 1;
         const endD = startD + 4;
         const unlocked = sel < state.unlockedChunks;
+        const isActive = sel === state.unlockedChunks;
         const isClean = state.chunkClean[sel] !== false;
         const egg = EASTER_EGGS.find(e => e.pos >= startD && e.pos <= endD);
+        const st = (state.chunkStats && state.chunkStats[sel]) || {};
+        const passes = st.passes || 0;
+        const fails = st.fails || 0;
+        const total = passes + fails;
+        const acc = total > 0 ? Math.round((passes / total) * 100) + "%" : "—";
+        const bestTime = typeof st.bestMs === "number" ? (st.bestMs / 1000).toFixed(2) + "s" : "—";
+        const dateMastered = st.dateMastered || "—";
+        const dateDropped = st.dateDropped || "—";
+        const statusLabel = isActive
+          ? "Active chunk"
+          : !unlocked
+            ? "Locked"
+            : isClean
+              ? "SOLID GOLD (Cleanly memorized)"
+              : "NEEDS POLISH (Missed recently)";
+        const statusColor = isActive
+          ? "text-[#38e8ff]"
+          : !unlocked
+            ? "text-[#a3b6e0]"
+            : isClean
+              ? "text-[#ffd166]"
+              : "text-[#ff5c8a]";
+
         inspector = `
-          <div class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2 text-base sm:text-lg">
-            <div class="min-w-0">
-              <div class="font-black text-[#eef3ff]">CHUNK #${sel + 1} · DIGITS ${startD}–${endD} ${egg && unlocked ? "★" : ""}</div>
-              <div class="text-base ${!unlocked ? "text-[#8899c2]" : isClean ? "text-[#ffd166]" : "text-[#ff5c8a]"}">
-                ${!unlocked ? "Locked" : isClean ? "SOLID GOLD (Cleanly memorized)" : "NEEDS POLISH (Missed recently)"}
-                ${egg && unlocked ? ` · ${egg.title}` : ""}
+          <div id="wallInspectorWrap" class="relative z-30">
+            <div class="px-box rounded-sm p-2.5 flex items-center justify-between gap-2 text-base sm:text-lg bg-[#0d1428]">
+              <div class="min-w-0">
+                <div class="font-black text-[#eef3ff]">CHUNK #${sel + 1} · DIGITS ${startD}–${endD} ${egg && unlocked ? "★" : ""}</div>
+                <div class="text-base ${statusColor} truncate">
+                  ${statusLabel}${egg && unlocked ? ` · ${egg.title}` : ""}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="wallMoreInfoBtn" class="px-btn bg-[#16203a] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-1 rounded-sm">
+                  ${wallInfoExpanded ? "LESS INFO ▴" : "MORE INFO ▾"}
+                </button>
               </div>
             </div>
-            ${unlocked ? `
-              <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-base font-bold px-2 py-1 rounded-sm shrink-0">
-                ${isClean ? "MARK MISS" : "MARK GOLD"}
-              </button>
+
+            ${wallInfoExpanded ? `
+              <!-- Expanding Info Drawer hovering over the fixed Wall -->
+              <div id="wallInfoDrawer" class="absolute left-0 right-0 top-full mt-1.5 z-40 px-box rounded-sm p-3 bg-[#091024]/98 border-2 border-[#38e8ff] shadow-[0_12px_28px_rgba(0,0,0,0.85)] space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-[#2a3a63] pb-2">
+                  <div>
+                    <div class="text-sm text-[#a3b6e0] font-bold">SEQUENCE</div>
+                    <div class="num-wall-font text-3xl sm:text-4xl font-bold tracking-[0.22em] text-[#eef3ff] leading-none mt-0.5">${chunkDigits(sel)}</div>
+                  </div>
+                  ${unlocked ? `
+                    <button id="toggleChunkCleanBtn" class="px-btn bg-[#16203a] text-[#eef3ff] text-sm sm:text-base font-bold px-3 py-1.5 rounded-sm shrink-0">
+                      ${isClean ? "MARK MISS" : "MARK GOLD"}
+                    </button>
+                  ` : `
+                    <span class="px-2 py-1 rounded-sm border text-sm font-bold ${isActive ? "border-[#38e8ff] text-[#38e8ff]" : "border-[#5c6c94] text-[#a3b6e0]"}">
+                      ${isActive ? "ACTIVE" : "LOCKED"}
+                    </span>
+                  `}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-base">
+                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
+                    <div class="text-xs text-[#a3b6e0] font-bold">PASSED / FAILED</div>
+                    <div class="text-xl font-bold leading-tight mt-0.5">
+                      <span class="text-[#34f59f]">${passes}</span>
+                      <span class="text-[#a3b6e0]"> / </span>
+                      <span class="text-[#ff5c8a]">${fails}</span>
+                    </div>
+                  </div>
+                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
+                    <div class="text-xs text-[#a3b6e0] font-bold">ACCURACY</div>
+                    <div class="text-xl font-bold text-[#38e8ff] leading-tight mt-0.5">${acc}</div>
+                  </div>
+                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
+                    <div class="text-xs text-[#a3b6e0] font-bold">FASTEST TIME</div>
+                    <div class="text-xl font-bold text-[#ffd166] leading-tight mt-0.5">${bestTime}</div>
+                  </div>
+                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
+                    <div class="text-xs text-[#a3b6e0] font-bold">DATE MASTERED</div>
+                    <div class="text-lg font-bold text-[#34f59f] leading-tight mt-0.5">${dateMastered}</div>
+                  </div>
+                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5 col-span-2 flex items-center justify-between">
+                    <span class="text-xs text-[#a3b6e0] font-bold">DATE DROPPED</span>
+                    <span class="text-lg font-bold ${st.dateDropped ? "text-[#ff5c8a]" : "text-[#a3b6e0]"}">${dateDropped}</span>
+                  </div>
+                </div>
+
+                ${egg && unlocked ? `
+                  <div class="rounded-sm bg-[#16203a] border border-[#38e8ff]/70 px-2.5 py-1.5 text-base">
+                    <span class="text-[#38e8ff] font-black">★ EASTER EGG:</span>
+                    <span class="text-[#eef3ff] font-bold"> ${egg.title}</span>
+                    <span class="text-[#ffd166] font-bold"> (${egg.code})</span>
+                  </div>
+                ` : ""}
+              </div>
             ` : ""}
           </div>
         `;
@@ -1751,9 +1866,9 @@
       }
 
       return `
-        <div class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+        <div class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
           <!-- Fixed Expanded Legend + Single Zoom Toggle -->
-          <section class="shrink-0 bg-[#080d1e] border-b-2 border-[#2a3a63] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <section class="shrink-0 bg-[#080d1e] border-b-2 border-[#2a3a63] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
             <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-base sm:text-lg font-bold leading-none">
               <span class="inline-flex items-center gap-1.5 text-[#ffd166]">
                 <span class="inline-block w-3 h-3 bg-[#ffd166] border border-[#fff2b2] shrink-0"></span>
@@ -1777,10 +1892,12 @@
             </button>
           </section>
 
-          ${inspector ? `<div class="shrink-0 px-2 pt-2">${inspector}</div>` : ""}
+          ${inspector ? `<div class="relative shrink-0 px-2 pt-2 z-30">${inspector}</div>` : ""}
+
+          ${inspector && wallInfoExpanded ? `<div id="wallInfoBackdrop" class="absolute inset-0 z-20 bg-black/30"></div>` : ""}
 
           <!-- Wall Grid Area (No scroll in zoomed-out FULL 2K mode!) -->
-          <div id="wallViewport" class="relative flex-1 min-h-0 w-full ${isFull ? "overflow-hidden p-1" : "overflow-y-auto p-2"}">
+          <div id="wallViewport" class="relative flex-1 min-h-0 w-full ${isFull ? "overflow-hidden p-1" : "overflow-y-auto p-2"} z-10">
             <section class="border-2 border-[#2a3a63] bg-[#060914] ${animClass} ${isFull ? "wall-grid-full" : "grid grid-cols-3 gap-0 w-full"}">
               ${chunksHtml.join("")}
             </section>
@@ -2447,11 +2564,13 @@
                 <div class="relative rocket-bob scale-110">
                   ${pixelRocketSvg(curBiome.f1, curBiome.f2, curBiome.glow)}
                   ${shipBlastOff ? `
-                    <svg id="blastPlumeEl" viewBox="0 0 24 30" class="blast-plume pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14" shape-rendering="crispEdges">
-                      <polygon points="4,0 20,0 16,18 12,30 8,18" fill="#ff7a00"/>
-                      <polygon points="7,0 17,0 14,15 12,24 10,15" fill="#ffd166"/>
-                      <polygon points="9,0 15,0 12,14" fill="#ffffff"/>
-                    </svg>
+                    <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14">
+                      <svg id="blastPlumeEl" viewBox="0 0 24 30" class="blast-plume w-10 h-14" shape-rendering="crispEdges">
+                        <polygon points="4,0 20,0 16,18 12,30 8,18" fill="#ff7a00"/>
+                        <polygon points="7,0 17,0 14,15 12,24 10,15" fill="#ffd166"/>
+                        <polygon points="9,0 15,0 12,14" fill="#ffffff"/>
+                      </svg>
+                    </div>
                   ` : ""}
                 </div>
               </div>
@@ -2695,8 +2814,16 @@
           // Restore any unlocked chunk that was passed cleanly in this run
           const startChunk = Math.floor(quiz.startIdx / CHUNK_SIZE);
           const endChunk = Math.min(state.unlockedChunks, Math.floor(quiz.targetEnd / CHUNK_SIZE));
+          const todayStr = new Date().toISOString().slice(0, 10);
+          if (!state.chunkStats) state.chunkStats = {};
           for (let c = startChunk; c < endChunk; c++) {
-            if (!quiz.missedChunks.has(c)) state.chunkClean[c] = true;
+            const st = state.chunkStats[c] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
+            if (!quiz.missedChunks.has(c)) {
+              state.chunkClean[c] = true;
+              st.passes = (st.passes || 0) + 1;
+              if (!st.dateMastered) st.dateMastered = todayStr;
+            }
+            state.chunkStats[c] = st;
           }
           playFanfare();
         }
@@ -2709,6 +2836,11 @@
         // Drop Solid Gold immediately if this chunk was already unlocked!
         if (cIdx < state.unlockedChunks) {
           state.chunkClean[cIdx] = false;
+          if (!state.chunkStats) state.chunkStats = {};
+          const st = state.chunkStats[cIdx] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
+          st.fails = (st.fails || 0) + 1;
+          st.dateDropped = new Date().toISOString().slice(0, 10);
+          state.chunkStats[cIdx] = st;
         }
         quiz.shake = true;
         setTimeout(() => { if (quiz) { quiz.shake = false; const s = document.getElementById("quizScreen"); if (s) s.classList.remove("do-shake"); } }, 280);
@@ -2786,13 +2918,38 @@
       };
 
       document.querySelectorAll(".chunk-cell").forEach(b => {
-        b.onclick = () => { state.selectedChunk = Number(b.dataset.chunk); render(); };
+        b.onclick = () => {
+          const nextIdx = Number(b.dataset.chunk);
+          if (state.selectedChunk !== nextIdx) wallInfoExpanded = false;
+          state.selectedChunk = nextIdx;
+          render();
+        };
       });
+
+      const moreInfoBtn = document.getElementById("wallMoreInfoBtn");
+      if (moreInfoBtn) moreInfoBtn.onclick = () => {
+        playBlip();
+        wallInfoExpanded = !wallInfoExpanded;
+        render();
+      };
+
+      const infoBackdrop = document.getElementById("wallInfoBackdrop");
+      if (infoBackdrop) infoBackdrop.onclick = () => {
+        wallInfoExpanded = false;
+        render();
+      };
 
       const toggleClean = document.getElementById("toggleChunkCleanBtn");
       if (toggleClean) toggleClean.onclick = () => {
         const i = state.selectedChunk;
-        state.chunkClean[i] = state.chunkClean[i] === false ? true : false;
+        const nextClean = state.chunkClean[i] === false ? true : false;
+        state.chunkClean[i] = nextClean;
+        if (!state.chunkStats) state.chunkStats = {};
+        const st = state.chunkStats[i] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
+        const todayStr = new Date().toISOString().slice(0, 10);
+        if (nextClean) { st.dateMastered = st.dateMastered || todayStr; st.passes = (st.passes || 0) + 1; }
+        else { st.dateDropped = todayStr; st.fails = (st.fails || 0) + 1; }
+        state.chunkStats[i] = st;
         saveState();
         render();
       };
@@ -2800,6 +2957,7 @@
       const wallZoomToggle = document.getElementById("wallZoomToggle");
       if (wallZoomToggle) wallZoomToggle.onclick = () => {
         playBlip();
+        wallInfoExpanded = false;
         const dir = state.wallMode === "big3" ? "out" : "in";
         runPixelateTransition(
           () => document.getElementById("wallViewport"),
