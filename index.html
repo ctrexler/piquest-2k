@@ -710,42 +710,88 @@
       animation: trophySparklePop 2.1s ease-in-out infinite;
     }
 
-    /* Experimental 3D Recessed Arcade CRT Tilt */
+    /* Realistic Connected Recessed Arcade CRT Bay */
     .crt-recessed-well {
-      perspective: 780px;
-      perspective-origin: 50% 72%;
-      background:
-        linear-gradient(180deg, rgba(2,4,10,0.92) 0%, rgba(10,16,34,0.35) 14%, transparent 32%),
-        radial-gradient(ellipse at 50% 100%, rgba(56,232,255,0.08) 0%, transparent 62%),
-        linear-gradient(90deg, #0b1020 0%, #050812 12%, #050812 88%, #0b1020 100%);
+      position: relative;
+      perspective: 720px;
+      perspective-origin: 50% 92%;
+      background: #060914;
       box-shadow:
-        inset 0 18px 26px rgba(0,0,0,0.88),
-        inset 16px 0 24px rgba(0,0,0,0.72),
-        inset -16px 0 24px rgba(0,0,0,0.72),
-        inset 0 -10px 18px rgba(0,0,0,0.65);
+        inset 0 2px 0 rgba(56,232,255,0.22),
+        inset 0 -2px 0 rgba(255,255,255,0.08);
+    }
+    .cab-shroud-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .cab-speaker-vents {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+    .cab-speaker-vents span {
+      width: 16px;
+      height: 3px;
+      border-radius: 9999px;
+      background: #02040a;
+      box-shadow: 0 1px 0 rgba(94,129,204,0.25);
     }
     .crt-bezel-tilt {
       position: relative;
-      transform: rotateX(7deg) scale(0.985);
-      transform-origin: 50% 96%;
+      z-index: 10;
+      transform: rotateX(7.5deg);
+      transform-origin: 50% 100%;
+      background: linear-gradient(180deg, #0d1324 0%, #141c33 55%, #0b1020 100%);
+      border: 6px solid #121a30;
+      border-top-width: 8px;
+      border-bottom-width: 6px;
+      border-radius: 10px 10px 4px 4px;
       box-shadow:
-        0 0 0 2px #3a4f82,
-        0 -8px 22px rgba(0,0,0,0.85),
-        inset 0 10px 24px rgba(0,0,0,0.85),
-        inset 0 0 34px rgba(0,0,0,0.92);
+        0 -2px 0 rgba(68,94,158,0.55),
+        0 0 0 2px #050812,
+        0 -10px 26px rgba(0,0,0,0.88),
+        inset 0 2px 0 rgba(255,255,255,0.12),
+        inset 0 -3px 8px rgba(0,0,0,0.8);
+    }
+    @media (min-width: 640px) {
+      .crt-bezel-tilt {
+        border-width: 10px;
+        border-top-width: 12px;
+        border-bottom-width: 8px;
+        border-radius: 14px 14px 6px 6px;
+      }
+    }
+    .crt-tube-frame {
+      border-radius: 8px;
+      box-shadow:
+        0 0 0 2px #03050c,
+        inset 0 0 0 2px rgba(56,232,255,0.16),
+        inset 0 12px 26px rgba(0,0,0,0.88),
+        inset 0 -8px 20px rgba(0,0,0,0.7);
     }
     .crt-glass-glare {
       position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 26;
+      border-radius: 8px;
       background:
-        linear-gradient(128deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 24%, transparent 25%),
-        linear-gradient(180deg, rgba(0,0,0,0.36) 0%, transparent 11%, transparent 90%, rgba(0,0,0,0.28) 100%);
+        linear-gradient(132deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.03) 18%, transparent 19%),
+        linear-gradient(180deg, rgba(0,0,0,0.44) 0%, transparent 12%, transparent 90%, rgba(0,0,0,0.32) 100%);
       box-shadow:
-        inset 0 10px 20px rgba(0,0,0,0.55),
-        inset 10px 0 18px rgba(0,0,0,0.4),
-        inset -10px 0 18px rgba(0,0,0,0.4);
+        inset 0 14px 24px rgba(0,0,0,0.62),
+        inset 12px 0 20px rgba(0,0,0,0.48),
+        inset -12px 0 20px rgba(0,0,0,0.48);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -845,11 +891,74 @@
       <div class="marquee-trim-flow h-1.5 w-full mt-1.5 opacity-95"></div>
     </header>
 
-    <!-- Recessed Molded CRT Bezel (Experimental 3D cabinet tilt; ONLY inner #mainView scrolls!) -->
-    <div class="crt-recessed-well flex-1 min-h-0 w-full px-3 sm:px-6 pt-3 sm:pt-4 pb-2 sm:pb-3 flex flex-col overflow-hidden">
-      <div class="crt-bezel-tilt w-full flex-1 min-h-0 flex flex-col overflow-hidden border-4 sm:border-[8px] border-[#1c2642] bg-[#040712]">
+    <!-- Recessed Molded CRT Bezel (Connected 3D Cabinet Bay; ONLY inner #mainView scrolls!) -->
+    <div class="crt-recessed-well flex-1 min-h-0 w-full px-[3.2%] sm:px-[4%] pt-[22px] sm:pt-[28px] pb-[6px] sm:pb-[8px] flex flex-col overflow-hidden">
+      <!-- Architectural Interior Cabinet Shroud (visually connects marquee, side rails, control deck & tilted CRT) -->
+      <svg class="cab-shroud-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cabTopCanopy" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1d2948"/>
+            <stop offset="55%" stop-color="#0d1428"/>
+            <stop offset="100%" stop-color="#050812"/>
+          </linearGradient>
+          <linearGradient id="cabCheekLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#223057"/>
+            <stop offset="50%" stop-color="#121a33"/>
+            <stop offset="100%" stop-color="#060a14"/>
+          </linearGradient>
+          <linearGradient id="cabCheekRight" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#223057"/>
+            <stop offset="50%" stop-color="#121a33"/>
+            <stop offset="100%" stop-color="#060a14"/>
+          </linearGradient>
+          <linearGradient id="cabApron" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#25345d"/>
+            <stop offset="55%" stop-color="#10172b"/>
+            <stop offset="100%" stop-color="#060914"/>
+          </linearGradient>
+          <linearGradient id="marqueeBounce" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#38e8ff" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="deckBounce" cx="50%" cy="100%" r="55%">
+            <stop offset="0%" stop-color="#ff5c8a" stop-opacity="0.2"/>
+            <stop offset="100%" stop-color="#ff5c8a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Top overhang canopy meeting the top edge of the tilted screen -->
+        <polygon points="0,0 1000,0 918,86 82,86" fill="url(#cabTopCanopy)"/>
+        <polygon points="0,0 1000,0 950,36 50,36" fill="url(#marqueeBounce)"/>
+        <!-- Left & Right receding cabinet side cheeks -->
+        <polygon points="0,0 82,86 38,988 0,1000" fill="url(#cabCheekLeft)"/>
+        <polygon points="1000,0 918,86 962,988 1000,1000" fill="url(#cabCheekRight)"/>
+        <!-- Bottom monitor apron shelf meeting the control deck -->
+        <polygon points="0,1000 38,988 962,988 1000,1000" fill="url(#cabApron)"/>
+        <polygon points="0,1000 1000,1000 962,960 38,960" fill="url(#deckBounce)"/>
+        <!-- Inner recessed corner mitre seams (connect outer cabinet frame to tilted CRT) -->
+        <line x1="0" y1="0" x2="82" y2="86" stroke="#3c528a" stroke-width="2" opacity="0.72"/>
+        <line x1="1000" y1="0" x2="918" y2="86" stroke="#3c528a" stroke-width="2" opacity="0.72"/>
+        <line x1="0" y1="1000" x2="38" y2="988" stroke="#3c528a" stroke-width="2" opacity="0.6"/>
+        <line x1="1000" y1="1000" x2="962" y2="988" stroke="#3c528a" stroke-width="2" opacity="0.6"/>
+        <!-- Inner edge highlight where bezel meets walls -->
+        <polyline points="38,988 82,86 918,86 962,988" fill="none" stroke="#03050c" stroke-width="5"/>
+        <line x1="82" y1="86" x2="918" y2="86" stroke="#4560a3" stroke-width="1.5" opacity="0.45"/>
+        <!-- Subtle side-panel molding grooves -->
+        <line x1="12" y1="12" x2="12" y2="996" stroke="#3a4f82" stroke-width="1.5" opacity="0.32"/>
+        <line x1="988" y1="12" x2="988" y2="996" stroke="#3a4f82" stroke-width="1.5" opacity="0.32"/>
+        <!-- Corner mounting screws on cheeks -->
+        <circle cx="24" cy="48" r="3" fill="#4f67a3" stroke="#090d1a" stroke-width="1"/>
+        <circle cx="976" cy="48" r="3" fill="#4f67a3" stroke="#090d1a" stroke-width="1"/>
+      </svg>
+
+      <!-- Speaker grille vents tucked under the marquee overhang -->
+      <div class="cab-speaker-vents" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- Molded Angled CRT Bezel Housing -->
+      <div class="crt-bezel-tilt w-full flex-1 min-h-0 flex flex-col overflow-hidden p-1 sm:p-1.5">
         <!-- Virtual Arcade Screen Content (relative wrapper holds tab-switch mosaic canvas + living CRT FX!) -->
-        <div id="crtScreenWrap" class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+        <div id="crtScreenWrap" class="crt-tube-frame relative flex-1 min-h-0 w-full flex flex-col overflow-hidden bg-[#040712]">
           <main id="mainView" class="crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3"></main>
           <div class="crt-glass-glare" aria-hidden="true"></div>
           <div class="crt-beam" aria-hidden="true"></div>
