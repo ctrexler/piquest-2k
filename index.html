@@ -551,8 +551,8 @@
     </div>
 
     <!-- Toast Banner -->
-    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
-      <div id="toastInner" class="pixel-font px-4 py-2 border-2 border-[#ffd166] bg-[#10172b] text-[#ffd166] text-xs sm:text-sm font-black tracking-wider shadow-lg text-center"></div>
+    <div id="toast" class="fixed top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[90vw]">
+      <div id="toastInner" class="pixel-font px-5 py-2.5 rounded-sm border-[3px] border-[#ffd166] bg-[#080e1f]/95 text-[#ffd166] text-lg sm:text-2xl font-black tracking-wider shadow-[0_0_28px_rgba(0,0,0,0.88)] text-center whitespace-nowrap"></div>
     </div>
 
     <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
@@ -1176,8 +1176,8 @@
             if (!zt.done && zt.min <= curD) {
               zt.done = true;
               zt.el.textContent = zt.label;
-              zt.el.classList.remove("text-[#9fb0d9]/45", "border-white/15");
-              zt.el.classList.add("text-[#eef3ff]/85", "border-t-2", "border-white/40", "bg-[#070b16]/50", "stop-pop-unlock");
+              zt.el.classList.remove("text-[#c8d6f5]/80", "border-white/25", "bg-[#070b16]/45");
+              zt.el.classList.add("text-[#f4f8ff]/95", "border-t-2", "border-white/50", "bg-[#070b16]/65", "stop-pop-unlock");
               if (zt.glow) zt.el.style.textShadow = `0 0 12px ${zt.glow}`;
             }
           }
@@ -1513,7 +1513,7 @@
               <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-lg font-bold py-1.5 rounded-sm" title="Export JSON save">💾 SAVE BACKUP</button>
             </div>
             <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#2a3a63]/60">
-              <span class="text-base text-[#6c7ca3] font-bold">PROTOTYPE:</span>
+              <span class="text-base text-[#a3b6e0] font-bold">PROTOTYPE:</span>
               <div class="flex gap-1.5">
                 <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
                 <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
@@ -2218,9 +2218,9 @@
           return railDot + `
             <div ${stopAttr} class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""} ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
               <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
-              <div class="px-2.5 py-1 rounded-sm ${isMain ? "border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "border"} bg-[#070b16]/94 text-center whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
+              <div class="px-2.5 py-1 rounded-sm ${isMain ? "border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "border"} bg-[#070b16]/95 text-center whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
                 <div class="${isMain ? "text-base sm:text-lg font-black leading-tight" : "text-sm font-bold leading-tight"}">${isMain ? "★ " : ""}#${s.d} ${s.name}</div>
-                ${isMain ? `<div class="text-xs text-[#b8c7e8] leading-tight">${s.sub}</div>` : ""}
+                ${isMain ? `<div class="text-xs sm:text-sm text-[#e2ebff] leading-tight">${s.sub}</div>` : ""}
               </div>
               <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
             </div>
@@ -2245,21 +2245,21 @@
           return railDot + `
             <div ${stopAttr} class="absolute pointer-events-none z-[2] ${pendingFlight ? "stop-pending anim-frozen opacity-0 invisible" : "opacity-95"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
             <div ${stopAttr} class="absolute ${boxSide} z-10 max-w-[46%] ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
-              <div class="inline-block bg-[#070b16]/90 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.75)] leading-tight" style="border-color:${s.accent}">
+              <div class="inline-block bg-[#070b16]/94 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.82)] leading-tight" style="border-color:${s.accent}">
                 <div class="text-base sm:text-lg font-black" style="color:${s.accent}">★ #${s.d}</div>
-                <div class="text-base sm:text-lg font-bold text-[#eef3ff] whitespace-nowrap">${s.name}</div>
-                <div class="text-sm text-[#b2c4e8] whitespace-nowrap">${s.sub}</div>
+                <div class="text-base sm:text-lg font-bold text-[#f4f8ff] whitespace-nowrap">${s.name}</div>
+                <div class="text-sm text-[#dce8ff] whitespace-nowrap">${s.sub}</div>
               </div>
             </div>
           `;
         }
         return railDot + `
-          <div ${stopAttr} class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[45%]"} z-10 ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+          <div ${stopAttr} class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[46%]"} z-10 ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
             <div class="shrink-0 ${motionClass} opacity-100">${sprite}</div>
-            <div class="min-w-0 leading-tight ${isMain ? "bg-[#070b16]/88 border-2 px-2 py-0.5 rounded-sm shadow-[0_0_12px_rgba(0,0,0,0.55)]" : ""}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
+            <div class="min-w-0 leading-tight rounded-sm ${isMain ? "bg-[#070b16]/92 border-2 px-2 py-0.5 shadow-[0_0_12px_rgba(0,0,0,0.65)]" : "bg-[#070b16]/76 px-1.5 py-0.5 border border-white/10"}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
               <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${s.accent}">${isMain ? "★ " : ""}#${s.d}</div>
-              <div class="${isMain ? "text-base sm:text-lg font-bold text-[#eef3ff]" : "text-sm sm:text-base font-bold text-[#d5dff5]"} truncate">${s.name}</div>
-              <div class="${isMain ? "text-sm text-[#b2c4e8]" : "text-xs sm:text-sm text-[#7f93bf]"} truncate">${s.sub}</div>
+              <div class="${isMain ? "text-base sm:text-lg font-bold text-[#f4f8ff]" : "text-sm sm:text-base font-bold text-[#f4f8ff]"} truncate" style="text-shadow:0 1px 3px rgba(0,0,0,0.9);">${s.name}</div>
+              <div class="${isMain ? "text-sm text-[#dce8ff]" : "text-xs sm:text-sm text-[#d2e0fc]"} truncate" style="text-shadow:0 1px 3px rgba(0,0,0,0.95);">${s.sub}</div>
             </div>
           </div>
         `;
@@ -2362,7 +2362,7 @@
         const justUnlocked = prevDigits !== null && prevDigits < b.min && unlocked;
         const titleAttr = !unlocked && shipFlightActive && b.min <= shipFlightTarget ? `data-title-min="${b.min}" data-zone-label="${b.label}" data-zone-glow="${b.glow}"` : "";
         return `
-          <div ${titleAttr} class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[6] whitespace-nowrap pixel-title text-sm sm:text-lg font-black tracking-[0.14em] px-3 py-1 rounded-sm ${unlocked ? "text-[#eef3ff]/85 border-t-2 border-white/40 bg-[#070b16]/50" : "text-[#9fb0d9]/45 border-t border-white/15"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="top:${posY(b.min + 14)}px; ${unlocked ? `text-shadow:0 0 12px ${b.glow};` : ""}">
+          <div ${titleAttr} class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[6] whitespace-nowrap pixel-title text-sm sm:text-lg font-black tracking-[0.14em] px-3 py-1 rounded-sm ${unlocked ? "text-[#f4f8ff]/95 border-t-2 border-white/50 bg-[#070b16]/65" : "text-[#c8d6f5]/80 border-t border-white/25 bg-[#070b16]/45"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="top:${posY(b.min + 14)}px; ${unlocked ? `text-shadow:0 0 12px ${b.glow};` : ""}">
             ${unlocked ? "" : "🔒 "}${b.label}
           </div>
         `;
@@ -2600,7 +2600,7 @@
                   <div class="h-16 flex items-center justify-center shrink-0">
                     ${pixelTrophySvg(tier.color, locked)}
                   </div>
-                  <div class="text-base font-bold leading-none mt-1 shrink-0" style="color:${locked ? "#6c7ca3" : tier.color}">${tier.name}</div>
+                  <div class="text-base font-bold leading-none mt-1 shrink-0" style="color:${locked ? "#a3b6e0" : tier.color}">${tier.name}</div>
                   <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${t.name}</div>
                 </button>
               `;
@@ -2633,7 +2633,7 @@
                   <div class="h-16 flex items-center justify-center shrink-0">
                     ${pixelTrophySvg(found ? "#ffd166" : "#38e8ff", !found)}
                   </div>
-                  <div class="text-base font-bold leading-none mt-1 shrink-0 ${found ? "text-[#ffd166]" : "text-[#6c7ca3]"}">${found ? e.code : "???"}</div>
+                  <div class="text-base font-bold leading-none mt-1 shrink-0 ${found ? "text-[#ffd166]" : "text-[#a3b6e0]"}">${found ? e.code : "???"}</div>
                   <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${found ? e.title : `#${e.pos}`}</div>
                 </button>
               `;
