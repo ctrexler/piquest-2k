@@ -839,13 +839,7 @@
         unlockedChunks: 5, // 25 digits unlocked; active chunk is #6 (26-30)
         // true = currently cleanly memorized (Solid Gold), false = needs polish
         chunkClean: { 0: true, 1: true, 2: false, 3: true, 4: true },
-        chunkStats: {
-          0: { passes: 9, fails: 0, bestMs: 1840, dateMastered: "2027-01-01", dateDropped: null },
-          1: { passes: 7, fails: 1, bestMs: 2150, dateMastered: "2027-01-02", dateDropped: "2027-01-01" },
-          2: { passes: 4, fails: 3, bestMs: 2790, dateMastered: "2027-01-02", dateDropped: "2027-01-03" },
-          3: { passes: 5, fails: 1, bestMs: 2420, dateMastered: "2027-01-03", dateDropped: "2027-01-02" },
-          4: { passes: 3, fails: 0, bestMs: 2980, dateMastered: "2027-01-04", dateDropped: null },
-        },
+        chunkStats: {},
         streak: 4,
         bestRun: 25,
         totalTyped: 142,
@@ -861,6 +855,8 @@
     }
 
     let wallInfoExpanded = false; // Ephemeral expand state for the Pi Wall chunk inspector drawer
+    let quizStarted = false;      // Ephemeral flag to show Quiz setup screen before numpad & pi box
+    let expandedHubStat = null;   // Ephemeral expanded stat card on Home Base
     let state = loadState();
     function loadState() {
       try {
@@ -871,6 +867,8 @@
           return d;
         }
         const merged = { ...makeDefaultState(), ...JSON.parse(raw) };
+        // Always start with the active chunk hidden on app load for mental recall
+        merged.peek = false;
         if (typeof merged.mapSeenDigits !== "number") {
           merged.mapSeenDigits = merged.unlockedChunks * CHUNK_SIZE;
         }
@@ -1495,50 +1493,153 @@
             </div>
           </section>
 
-          <!-- 4 Distinct Color-Coded Stat Cards with Pixel Icons -->
-          <section class="grid grid-cols-2 gap-2 flex-1 min-h-0">
-            <!-- Cyan: Memorized -->
-            <div class="rounded-sm p-2.5 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col justify-between">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-sm sm:text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
-                ${statIconSvg("chip")}
-              </div>
-              <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
-              <div class="text-sm sm:text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
-            </div>
+          <!-- 4 Distinct Color-Coded Stat Cards with Pixel Icons (Experimental Expandable) -->
+          <div class="relative flex-1 min-h-0 flex flex-col">
+            <section class="grid grid-cols-2 gap-2 flex-1 min-h-0">
+              <!-- Cyan: Memorized -->
+              <button type="button" data-hub-stat="memorized" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span class="text-sm sm:text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
+                  ${statIconSvg("chip")}
+                </div>
+                <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
+                <div class="text-sm sm:text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
+              </button>
 
-            <!-- Gold: Solid Gold -->
-            <div class="rounded-sm p-2.5 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col justify-between">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-sm sm:text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
-                ${statIconSvg("gem")}
-              </div>
-              <div class="text-4xl sm:text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
-              <div class="text-sm sm:text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
-                ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
-              </div>
-            </div>
+              <!-- Gold: Solid Gold -->
+              <button type="button" data-hub-stat="gold" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span class="text-sm sm:text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
+                  ${statIconSvg("gem")}
+                </div>
+                <div class="text-4xl sm:text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
+                <div class="text-sm sm:text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
+                  ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
+                </div>
+              </button>
 
-            <!-- Emerald: Streak -->
-            <div class="rounded-sm p-2.5 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col justify-between">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-sm sm:text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
-                ${statIconSvg("flame")}
-              </div>
-              <div class="text-4xl sm:text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
-              <div class="text-sm sm:text-base text-[#8bd9ba]">Keep it lit!</div>
-            </div>
+              <!-- Emerald: Streak -->
+              <button type="button" data-hub-stat="streak" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span class="text-sm sm:text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
+                  ${statIconSvg("flame")}
+                </div>
+                <div class="text-4xl sm:text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
+                <div class="text-sm sm:text-base text-[#8bd9ba]">Keep it lit!</div>
+              </button>
 
-            <!-- Violet: Best Run -->
-            <div class="rounded-sm p-2.5 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col justify-between">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-sm sm:text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
-                ${statIconSvg("crown")}
-              </div>
-              <div class="text-4xl sm:text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
-              <div class="text-sm sm:text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
-            </div>
-          </section>
+              <!-- Violet: Best Run -->
+              <button type="button" data-hub-stat="best" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span class="text-sm sm:text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
+                  ${statIconSvg("crown")}
+                </div>
+                <div class="text-4xl sm:text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
+                <div class="text-sm sm:text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
+              </button>
+            </section>
+
+            ${(() => {
+              if (!expandedHubStat) return "";
+              const goal2027 = 1825;
+              const remainingGoal = Math.max(0, goal2027 - digits);
+              const remaining2k = Math.max(0, 2000 - digits);
+              const daysTo2k = Math.ceil(remaining2k / CHUNK_SIZE);
+              const cleanPct = state.unlockedChunks > 0 ? Math.round((solidGold / state.unlockedChunks) * 100) : 0;
+              const totalPasses = Object.values(state.chunkStats || {}).reduce((s, x) => s + (x.passes || 0), 0);
+              const totalFails = Object.values(state.chunkStats || {}).reduce((s, x) => s + (x.fails || 0), 0);
+              const totalAttempts = totalPasses + totalFails;
+              const overallAcc = totalAttempts > 0 ? Math.round((totalPasses / totalAttempts) * 100) + "%" : "—";
+              const bestTimes = Object.values(state.chunkStats || {}).map(x => x.bestMs).filter(t => typeof t === "number");
+              const fastestChunk = bestTimes.length ? (Math.min(...bestTimes) / 1000).toFixed(2) + "s" : "—";
+
+              const configs = {
+                memorized: {
+                  title: "MEMORIZED",
+                  icon: "chip",
+                  border: "border-[#38e8ff]",
+                  bg: "from-[#0e263d] to-[#081020]",
+                  titleColor: "text-[#38e8ff]",
+                  btnBg: "bg-[#38e8ff] text-[#051822]",
+                  hero: `${digits} <span class="text-2xl text-[#9fd8ea]">/ 2,000</span>`,
+                  rows: [
+                    ["SETS UNLOCKED", `${state.unlockedChunks} / 400`, "text-[#eef3ff]"],
+                    ["2027 GOAL (1,825)", remainingGoal > 0 ? `${remainingGoal} left` : "COMPLETE!", "text-[#34f59f]"],
+                    ["EST. DAYS TO 2K", remaining2k > 0 ? `~${daysTo2k}d @ 5/day` : "REACHED!", "text-[#ffd166]"],
+                    ["NEXT STAGE", `#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}`, "text-[#38e8ff]"],
+                  ],
+                },
+                gold: {
+                  title: "SOLID GOLD",
+                  icon: "gem",
+                  border: "border-[#ffd166]",
+                  bg: "from-[#2f230a] to-[#120e14]",
+                  titleColor: "text-[#ffd166]",
+                  btnBg: "bg-[#ffd166] text-[#221700]",
+                  hero: `${solidGold} <span class="text-2xl text-[#ffe599]">/ ${state.unlockedChunks} clean</span>`,
+                  rows: [
+                    ["CLEAN RATE", `${cleanPct}%`, cleanPct >= 80 ? "text-[#34f59f]" : "text-[#ffd166]"],
+                    ["NEEDS POLISH", `${needsPolish} set${needsPolish === 1 ? "" : "s"}`, needsPolish > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"],
+                    ["PASSED / FAILED", `${totalPasses} / ${totalFails}`, "text-[#eef3ff]"],
+                    ["OVERALL ACCURACY", overallAcc, "text-[#38e8ff]"],
+                  ],
+                },
+                streak: {
+                  title: "STREAK",
+                  icon: "flame",
+                  border: "border-[#34f59f]",
+                  bg: "from-[#0b2b22] to-[#07131a]",
+                  titleColor: "text-[#34f59f]",
+                  btnBg: "bg-[#34f59f] text-[#051a12]",
+                  hero: `${state.streak} <span class="text-2xl text-[#8bd9ba]">day${state.streak === 1 ? "" : "s"}</span>`,
+                  rows: [
+                    ["DAILY TARGET", "5 new digits", "text-[#eef3ff]"],
+                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()}`, "text-[#38e8ff]"],
+                    ["FULL ORBITS", `${state.fullOrbits || 0}`, "text-[#ffd166]"],
+                    ["2K PROGRESS", `${pct.toFixed(1)}%`, "text-[#34f59f]"],
+                  ],
+                },
+                best: {
+                  title: "BEST RUN",
+                  icon: "crown",
+                  border: "border-[#d98cff]",
+                  bg: "from-[#26143b] to-[#0b0e1f]",
+                  titleColor: "text-[#d98cff]",
+                  btnBg: "bg-[#d98cff] text-[#1f0833]",
+                  hero: `${state.bestRun} <span class="text-2xl text-[#cfaae6]">digits</span>`,
+                  rows: [
+                    ["FULL ORBITS", `${state.fullOrbits || 0}`, "text-[#ffd166]"],
+                    ["FASTEST CHUNK", fastestChunk, "text-[#34f59f]"],
+                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()}`, "text-[#eef3ff]"],
+                    ["QUIZ MODE", state.quizMode.toUpperCase(), "text-[#38e8ff]"],
+                  ],
+                },
+              };
+              const cfg = configs[expandedHubStat];
+              if (!cfg) return "";
+              return `
+                <div id="hubStatBackdrop" class="fixed inset-0 z-20 bg-black/25"></div>
+                <div id="hubStatExpanded" class="absolute inset-0 z-30 rounded-sm p-3 border-2 ${cfg.border} bg-gradient-to-br ${cfg.bg} shadow-[0_12px_30px_rgba(0,0,0,0.85)] flex flex-col justify-between">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      ${statIconSvg(cfg.icon)}
+                      <span class="pixel-title text-sm sm:text-base font-black ${cfg.titleColor}">${cfg.title}</span>
+                    </div>
+                    <button id="hubStatDoneBtn" class="px-btn ${cfg.btnBg} text-sm sm:text-base font-black px-3 py-1 rounded-sm">DONE</button>
+                  </div>
+                  <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none my-1">${cfg.hero}</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    ${cfg.rows.map(([label, val, col]) => `
+                      <div class="rounded-sm bg-[#060a18]/80 border border-[#2a3a63] px-2.5 py-1.5">
+                        <div class="text-[11px] sm:text-xs text-[#a3b6e0] font-bold leading-tight">${label}</div>
+                        <div class="text-base sm:text-lg font-bold ${col} leading-tight mt-0.5 truncate">${val}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            })()}
+          </div>
 
           <!-- Compact System & Prototype Controls -->
           <section class="shrink-0 rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2 space-y-1.5">
@@ -1570,6 +1671,75 @@
         hearts: "3 mistakes allowed per run. Great while learning new digits.",
         drill: "Unlimited tries. Shows the right digit on a miss so it sticks.",
       };
+
+      if (!quizStarted) {
+        const scopeLabel = state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN";
+        const startPos = state.quizScope === "recent" ? Math.max(1, quiz.targetEnd - 29) : 1;
+        return `
+          <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-4 px-2 py-3">
+            <div class="text-center space-y-1">
+              <div class="pixel-title text-lg sm:text-xl font-black text-[#38e8ff] tracking-wider">QUIZ SETUP</div>
+              <div class="text-base text-[#a3b6e0]">Digits #${startPos}–#${quiz.targetEnd} (${totalInRun} digits)</div>
+            </div>
+
+            <!-- Quiz Mode Selection -->
+            <section class="w-full max-w-sm space-y-2">
+              <div class="text-xs sm:text-sm font-black text-[#a3b6e0] text-center tracking-widest">SELECT MODE</div>
+              <div class="space-y-1.5">
+                ${[
+                  ["sudden", "SUDDEN DEATH", "text-[#ff5c8a]"],
+                  ["hearts", "3 HEARTS", "text-[#ffd166]"],
+                  ["drill", "DRILL", "text-[#34f59f]"],
+                ].map(([id, label, accent]) => {
+                  const active = state.quizMode === id;
+                  return `
+                    <button data-mode="${id}" class="mode-btn w-full text-left px-3 py-2 rounded-sm border-2 transition-all ${
+                      active
+                        ? "border-[#ffd166] bg-[#1b294d] shadow-[0_0_12px_rgba(255,209,102,0.22)]"
+                        : "border-[#2a3a63] bg-[#0d1428] opacity-85 hover:opacity-100"
+                    }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-base sm:text-lg font-black ${active ? "text-[#ffd166]" : accent}">${label}</span>
+                        ${active ? `<span class="text-xs font-black px-1.5 py-0.5 rounded-sm bg-[#ffd166] text-[#1d1400]">SELECTED</span>` : ""}
+                      </div>
+                      <div class="text-sm text-[#dce8ff] leading-snug mt-0.5">${modeDescs[id]}</div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+
+            <!-- Quiz Scope Selection -->
+            <section class="w-full max-w-sm space-y-1.5">
+              <div class="text-xs sm:text-sm font-black text-[#a3b6e0] text-center tracking-widest">SELECT RANGE</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-scope="full" class="scope-btn px-btn py-2 rounded-sm border-2 text-base sm:text-lg font-black ${
+                  state.quizScope === "full"
+                    ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
+                    : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
+                }">
+                  <div>FULL RUN</div>
+                  <div class="text-xs font-bold opacity-85 mt-0.5">#1–#${quiz.targetEnd}</div>
+                </button>
+                <button data-scope="recent" class="scope-btn px-btn py-2 rounded-sm border-2 text-base sm:text-lg font-black ${
+                  state.quizScope === "recent"
+                    ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
+                    : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
+                }">
+                  <div>LAST 25+5</div>
+                  <div class="text-xs font-bold opacity-85 mt-0.5">#${Math.max(1, quiz.targetEnd - 29)}–#${quiz.targetEnd}</div>
+                </button>
+              </div>
+            </section>
+
+            <!-- Start Button -->
+            <button id="startQuizBtn" class="px-btn w-full max-w-sm bg-[#34f59f] text-[#051a12] font-black text-2xl py-3 rounded-sm tracking-wider shadow-[0_0_20px_rgba(52,245,159,0.28)]">
+              ▶ START QUIZ
+            </button>
+            <div class="text-xs text-[#a3b6e0] font-bold">${scopeLabel} · ${state.quizMode.toUpperCase()}</div>
+          </div>
+        `;
+      }
 
       const heartsHtml = state.quizMode === "hearts"
         ? [0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
@@ -1659,35 +1829,13 @@
       }
 
       return `
-        <!-- Mode Picker -->
-        <section class="shrink-0 space-y-1">
-          <div class="flex gap-1.5">
-            ${[
-              ["sudden", "SUDDEN DEATH"],
-              ["hearts", "3 HEARTS"],
-              ["drill", "DRILL"],
-            ].map(([id, label]) => `
-              <button data-mode="${id}" class="mode-btn px-btn flex-1 py-1.5 rounded-sm text-base sm:text-lg font-bold ${
-                state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
-              }">${label}</button>
-            `).join("")}
-          </div>
-          <div class="px-box rounded-sm px-3 py-1 text-base text-[#9fb0d9] text-center border-[#2a3a63]/80">
-            ${modeDescs[state.quizMode]}
-          </div>
-        </section>
-
-        <!-- Scope + Hearts -->
+        <!-- Active Quiz Header -->
         <section class="shrink-0 flex items-center justify-between gap-2 text-base sm:text-lg">
-          <div class="flex gap-1.5">
-            <button data-scope="full" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
-              state.quizScope === "full" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
-            }">FULL RUN</button>
-            <button data-scope="recent" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
-              state.quizScope === "recent" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
-            }">LAST 25+5</button>
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="backQuizSetupBtn" class="px-btn bg-[#16203a] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-1 rounded-sm shrink-0">‹ SETUP</button>
+            <span class="text-sm sm:text-base font-bold text-[#ffd166] truncate">${state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN"}</span>
           </div>
-          <div class="flex items-center gap-1">${heartsHtml}</div>
+          <div class="flex items-center gap-1 shrink-0">${heartsHtml}</div>
         </section>
 
         <!-- Scrollable Multi-Row Live Digit Entry Screen -->
@@ -1818,12 +1966,8 @@
                     <div class="text-xl font-bold text-[#ffd166] leading-tight mt-0.5">${bestTime}</div>
                   </div>
                   <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
-                    <div class="text-xs text-[#a3b6e0] font-bold">DATE MASTERED</div>
-                    <div class="text-lg font-bold text-[#34f59f] leading-tight mt-0.5">${dateMastered}</div>
-                  </div>
-                  <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5 col-span-2 flex items-center justify-between">
-                    <span class="text-xs text-[#a3b6e0] font-bold">DATE DROPPED</span>
-                    <span class="text-lg font-bold ${st.dateDropped ? "text-[#ff5c8a]" : "text-[#a3b6e0]"}">${dateDropped}</span>
+                    <div class="text-xs text-[#a3b6e0] font-bold">${unlocked && !isClean ? "DATE DROPPED" : "DATE MASTERED"}</div>
+                    <div class="text-lg font-bold ${unlocked && !isClean ? "text-[#ff5c8a]" : "text-[#34f59f]"} leading-tight mt-0.5">${unlocked && !isClean ? dateDropped : dateMastered}</div>
                   </div>
                 </div>
 
@@ -2564,7 +2708,7 @@
                 <div class="relative rocket-bob scale-110">
                   ${pixelRocketSvg(curBiome.f1, curBiome.f2, curBiome.glow)}
                   ${shipBlastOff ? `
-                    <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14">
+                    <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[62px] w-10 h-14">
                       <svg id="blastPlumeEl" viewBox="0 0 24 30" class="blast-plume w-10 h-14" shape-rendering="crispEdges">
                         <polygon points="4,0 20,0 16,18 12,30 8,18" fill="#ff7a00"/>
                         <polygon points="7,0 17,0 14,15 12,24 10,15" fill="#ffd166"/>
@@ -2872,7 +3016,34 @@
       if (peekBtn) peekBtn.onclick = () => { state.peek = !state.peek; saveState(); render(); };
 
       const goQuiz = document.getElementById("goQuizBtn");
-      if (goQuiz) goQuiz.onclick = () => { state.tab = "quiz"; resetQuizSession(); saveState(); render(); };
+      if (goQuiz) goQuiz.onclick = () => {
+        playBlip();
+        expandedHubStat = null;
+        quizStarted = false;
+        runPixelateTransition(
+          () => document.getElementById("mainView"),
+          () => { state.tab = "quiz"; resetQuizSession(); saveState(); render(); }
+        );
+      };
+
+      document.querySelectorAll(".hub-stat-btn").forEach(b => {
+        b.onclick = () => {
+          playBlip();
+          expandedHubStat = b.dataset.hubStat;
+          render();
+        };
+      });
+      const hubStatDone = document.getElementById("hubStatDoneBtn");
+      if (hubStatDone) hubStatDone.onclick = () => {
+        playBlip();
+        expandedHubStat = null;
+        render();
+      };
+      const hubStatBackdrop = document.getElementById("hubStatBackdrop");
+      if (hubStatBackdrop) hubStatBackdrop.onclick = () => {
+        expandedHubStat = null;
+        render();
+      };
 
       const advBtn = document.getElementById("manualAdvanceBtn");
       if (advBtn) advBtn.onclick = () => { advanceChunk(); resetQuizSession(); render(); };
@@ -2890,7 +3061,9 @@
 
       const simReset = document.getElementById("simResetBtn");
       if (simReset) simReset.onclick = () => {
-        state = { ...makeDefaultState(), unlockedChunks: 0, chunkClean: {}, bestRun: 0, streak: 0, totalTyped: 0, fullOrbits: 0 };
+        state = { ...makeDefaultState(), unlockedChunks: 0, chunkClean: {}, chunkStats: {}, bestRun: 0, streak: 0, totalTyped: 0, fullOrbits: 0 };
+        expandedHubStat = null;
+        quizStarted = false;
         saveState();
         resetQuizSession();
         showToast("RESET TO LAUNCHPAD", "#ff5c8a");
@@ -2898,11 +3071,34 @@
       };
 
       document.querySelectorAll(".mode-btn").forEach(b => {
-        b.onclick = () => { state.quizMode = b.dataset.mode; saveState(); resetQuizSession(); render(); };
+        b.onclick = () => { playBlip(); state.quizMode = b.dataset.mode; saveState(); resetQuizSession(); render(); };
       });
       document.querySelectorAll(".scope-btn").forEach(b => {
-        b.onclick = () => { state.quizScope = b.dataset.scope; saveState(); resetQuizSession(); render(); };
+        b.onclick = () => { playBlip(); state.quizScope = b.dataset.scope; saveState(); resetQuizSession(); render(); };
       });
+      const startQuizBtn = document.getElementById("startQuizBtn");
+      if (startQuizBtn) startQuizBtn.onclick = () => {
+        playBlip();
+        runPixelateTransition(
+          () => document.getElementById("mainView"),
+          () => {
+            quizStarted = true;
+            resetQuizSession();
+            render();
+          }
+        );
+      };
+      const backQuizSetupBtn = document.getElementById("backQuizSetupBtn");
+      if (backQuizSetupBtn) backQuizSetupBtn.onclick = () => {
+        playBlip();
+        runPixelateTransition(
+          () => document.getElementById("mainView"),
+          () => {
+            quizStarted = false;
+            render();
+          }
+        );
+      };
       document.querySelectorAll(".pad-btn").forEach(b => {
         b.onclick = () => handleDigitPress(Number(b.dataset.digit));
       });
@@ -3174,7 +3370,11 @@
           () => document.getElementById("mainView"),
           () => {
             state.tab = nextTab;
-            if (state.tab === "quiz" && !quiz) resetQuizSession();
+            expandedHubStat = null;
+            if (state.tab === "quiz") {
+              quizStarted = false;
+              resetQuizSession();
+            }
             saveState();
             if (state.tab === "ship") {
               const seen = state.mapSeenDigits ?? getActualMapDigits();
