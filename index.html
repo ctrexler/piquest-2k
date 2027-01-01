@@ -355,6 +355,33 @@
       animation-play-state: paused !important;
     }
 
+    /* Rocket launch blast-off fire, smoke & ignition shake */
+    @keyframes smokeBillowL {
+      0%   { transform: translate(0, 0) scale(0.5); opacity: 0.95; }
+      60%  { transform: translate(-54px, -18px) scale(1.6); opacity: 0.72; }
+      100% { transform: translate(-96px, -38px) scale(2.2); opacity: 0; }
+    }
+    @keyframes smokeBillowR {
+      0%   { transform: translate(0, 0) scale(0.5); opacity: 0.95; }
+      60%  { transform: translate(54px, -18px) scale(1.6); opacity: 0.72; }
+      100% { transform: translate(96px, -38px) scale(2.2); opacity: 0; }
+    }
+    @keyframes blastPlume {
+      0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.95; }
+      50%      { transform: scaleY(1.38) scaleX(1.18); opacity: 1; }
+    }
+    @keyframes launchShake {
+      0%, 100% { transform: translate(0, 0); }
+      20%      { transform: translate(-2px, 1px); }
+      40%      { transform: translate(2px, -1px); }
+      60%      { transform: translate(-1px, 2px); }
+      80%      { transform: translate(2px, 1px); }
+    }
+    .smoke-puff-l { animation: smokeBillowL 1.15s ease-out infinite; will-change: transform, opacity; }
+    .smoke-puff-r { animation: smokeBillowR 1.15s ease-out infinite; will-change: transform, opacity; }
+    .blast-plume  { transform-origin: top center; animation: blastPlume 0.14s ease-in-out infinite; }
+    .launch-shake { animation: launchShake 0.2s linear infinite; }
+
     .trophy-shelf {
       background: linear-gradient(180deg, #3c2a1e 0%, #261911 55%, #160e08 100%);
       border-top: 3px solid #7d593e;
@@ -795,6 +822,7 @@
         quizMode: "hearts", // sudden | hearts | drill
         quizScope: "full",  // full | recent
         selectedChunk: null,
+        mapSeenDigits: null,
         tab: "hub",
       };
     }
@@ -803,10 +831,20 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return makeDefaultState();
-        return { ...makeDefaultState(), ...JSON.parse(raw) };
+        if (!raw) {
+          const d = makeDefaultState();
+          d.mapSeenDigits = d.unlockedChunks * CHUNK_SIZE;
+          return d;
+        }
+        const merged = { ...makeDefaultState(), ...JSON.parse(raw) };
+        if (typeof merged.mapSeenDigits !== "number") {
+          merged.mapSeenDigits = merged.unlockedChunks * CHUNK_SIZE;
+        }
+        return merged;
       } catch {
-        return makeDefaultState();
+        const d = makeDefaultState();
+        d.mapSeenDigits = d.unlockedChunks * CHUNK_SIZE;
+        return d;
       }
     }
     function saveState() {
@@ -921,11 +959,62 @@
       setTimeout(() => playTone(1174.66, 0.24, "square", 0.09), 260);
     }
 
-    let shipTestExtraDigits = 0; // In-memory prototype offset so +1 / +10 can hit exact digits on the Space Map
-    let shipRevealFrom = null;   // Tracks previous altitude to trigger vertical zone reveal + stop pop-ups once
+    function playBlastOffSfx() {
+      // 3-2-1 countdown beeps -> roaring filtered-noise rocket ignition + rising thrust sweep
+      [0, 220, 440].forEach((t) => setTimeout(() => playTone(520, 0.08, "square", 0.08), t));
+      setTimeout(() => {
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const dur = 1.65;
+          const bufSize = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+          const noise = ctx.createBufferSource();
+          noise.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(220, ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(1150, ctx.currentTime + 0.35);
+          filter.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + dur);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.02, ctx.currentTime);
+          ng.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.14);
+          ng.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          noise.connect(filter); filter.connect(ng); ng.connect(ctx.destination);
+          noise.start(); noise.stop(ctx.currentTime + dur);
+
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(68, ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + 0.95);
+          g.gain.setValueAtTime(0.06, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.15);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); o.stop(ctx.currentTime + 1.18);
+        } catch {}
+      }, 640);
+    }
+
+    let shipTestExtraDigits = 0;  // In-memory prototype offset so +1 / +10 can hit exact digits on the Space Map
+    let shipRevealFrom = null;    // Tracks previous altitude to trigger vertical zone reveal + stop pop-ups once
+    let shipVisualOverride = null;// Temporary displayed altitude during launch replay or deferred reveal climb
+    let shipBlastOff = false;     // Shows roaring blast-off fire + billowing smoke puffs at launchpad
+    let shipReplayTimers = [];
     const ZONE_THRESHOLDS = [100, 314, 550, 730, 850, 1250, 1585, 1825];
-    function getMapDigits() {
+    function getActualMapDigits() {
       return Math.min(2000, Math.max(0, state.unlockedChunks * CHUNK_SIZE + shipTestExtraDigits));
+    }
+    function getMapDigits() {
+      return shipVisualOverride !== null ? shipVisualOverride : getActualMapDigits();
+    }
+    function cancelShipReplay() {
+      shipReplayTimers.forEach(id => clearTimeout(id));
+      shipReplayTimers = [];
+      shipVisualOverride = null;
+      shipBlastOff = false;
     }
     function triggerMapUnlockSfx(prevD, nextD) {
       if (nextD <= prevD) return;
@@ -940,6 +1029,70 @@
       } else if (hitMinor) {
         playStopUnlockSfx();
       }
+    }
+    function startShipFlight(fromD, toD, opts = {}) {
+      const isReplay = !!opts.isReplay;
+      cancelShipReplay();
+      const start = Math.max(0, Math.min(2000, fromD));
+      const end = Math.max(start, Math.min(2000, toD));
+      if (end <= start && !isReplay) {
+        state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
+        saveState();
+        return;
+      }
+
+      // Build clean stepped keyframes (all crossed stops + zones, capped nicely for long flights)
+      const milestones = SPACE_STOPS.map(s => s.d).filter(d => d > start && d <= end);
+      let steps = [];
+      if (milestones.length <= 16) {
+        steps = milestones;
+      } else {
+        // Keep all main stops + every Nth minor stop so long replays feel epic & brisk
+        const mains = SPACE_STOPS.filter(s => s.tier === "main" && s.d > start && s.d <= end).map(s => s.d);
+        steps = [...new Set([...mains, end])].sort((a, b) => a - b);
+      }
+      if (!steps.length || steps[steps.length - 1] !== end) steps.push(end);
+
+      shipVisualOverride = start;
+      shipBlastOff = isReplay && start === 0;
+      shipRevealFrom = null;
+      render();
+      const scrollRocket = (behavior = "auto") => {
+        const r = document.getElementById("rocketAnchor");
+        if (r && r.scrollIntoView) r.scrollIntoView({ behavior, block: "center" });
+      };
+      scrollRocket("auto");
+
+      if (isReplay) {
+        showToast("T-3… 2… 1… IGNITION!", "#ffd166");
+        playBlastOffSfx();
+      }
+
+      const initialDelay = isReplay ? 820 : 280;
+      const stepMs = steps.length > 10 ? 280 : steps.length > 5 ? 360 : 480;
+      let prev = start;
+
+      steps.forEach((d, idx) => {
+        const t = setTimeout(() => {
+          if (state.tab !== "ship") { cancelShipReplay(); return; }
+          shipBlastOff = isReplay && idx === 0 && d < 60;
+          shipRevealFrom = prev;
+          shipVisualOverride = d;
+          triggerMapUnlockSfx(prev, d);
+          prev = d;
+          const isFinal = idx === steps.length - 1;
+          if (isFinal) {
+            shipVisualOverride = null;
+            shipBlastOff = false;
+            state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
+            saveState();
+            if (isReplay) showToast(`★ ARRIVED AT #${end}!`, "#34f59f");
+          }
+          render();
+          scrollRocket("smooth");
+        }, initialDelay + idx * stepMs);
+        shipReplayTimers.push(t);
+      });
     }
 
     let toastTimer = null;
@@ -1013,12 +1166,20 @@
       // Update header & nav state
       const sBtn = document.getElementById("soundToggle");
       if (sBtn) sBtn.textContent = state.sound ? "SFX: ON" : "SFX: OFF";
+      const hasNewMap = state.unlockedChunks * CHUNK_SIZE > (state.mapSeenDigits ?? state.unlockedChunks * CHUNK_SIZE);
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === state.tab;
-        btn.className = "nav-btn py-1.5 px-0.5 rounded-sm text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight border-2 transition-all " +
+        btn.className = "nav-btn relative py-1.5 px-0.5 rounded-sm text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight border-2 transition-all " +
           (active
             ? "bg-[#12263f] border-[#38e8ff] text-[#38e8ff] shadow-[0_0_12px_rgba(56,232,255,0.38),0_3px_0_#081829]"
             : "bg-[#151e36] border-[#2a3a63] text-[#8899c2] shadow-[0_3px_0_#090d1a] hover:text-[#eef3ff]");
+        const oldDot = btn.querySelector(".map-new-dot");
+        if (oldDot) oldDot.remove();
+        if (btn.dataset.tab === "ship" && hasNewMap && !active) {
+          const dot = document.createElement("span");
+          dot.className = "map-new-dot absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#ffd166] border border-[#070b16] animate-pulse";
+          btn.appendChild(dot);
+        }
       });
 
       const root = document.getElementById("mainView");
@@ -2077,16 +2238,17 @@
                 ${nextStop ? ` · <span style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">${nextStop.tier === "main" ? "★" : "▸"}#${nextStop.d} ${nextStop.name}</span>` : " · MAX!"}
               </div>
             </div>
-            <div class="flex gap-1.5 shrink-0">
-              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">SHIP</button>
-              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">2K</button>
-              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">0</button>
+            <div class="flex gap-1 shrink-0">
+              <button id="replayLaunchBtn" class="px-btn bg-[#ffd166] text-[#1f1500] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm" title="Replay launch from #0">🚀 LAUNCH</button>
+              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">SHIP</button>
+              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">2K</button>
+              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">0</button>
             </div>
           </section>
 
           <!-- Stretched Full-Screen Vertical Space Flight Canvas -->
           <div id="voyageScroll" class="w-full h-full overflow-y-auto relative no-scrollbar">
-            <div class="relative w-full overflow-hidden" style="height:${SCENE_H}px; background: ${biomeGradient};">
+            <div class="relative w-full overflow-hidden ${shipBlastOff ? "launch-shake" : ""}" style="height:${SCENE_H}px; background: ${biomeGradient};">
               <!-- Giant Edge-of-Screen Biome Scenery, Sun Arc, Earth Limb, Constellations & Altimeter Ticks -->
               ${biomeScenery}
 
@@ -2124,12 +2286,33 @@
                 </div>
               </div>
 
+              ${shipBlastOff ? `
+                <!-- Blast-Off Smoke Puffs on Launchpad -->
+                <div class="pointer-events-none absolute left-1/2 bottom-12 z-[19]">
+                  <div class="smoke-puff-l absolute -left-4 w-7 h-5 bg-[#eef3ff]/90 rounded-sm"></div>
+                  <div class="smoke-puff-l absolute -left-2 w-6 h-4 bg-[#cbd5e1]/85 rounded-sm" style="animation-delay:-0.35s;"></div>
+                  <div class="smoke-puff-l absolute -left-6 w-5 h-4 bg-[#94a3b8]/75 rounded-sm" style="animation-delay:-0.7s;"></div>
+                  <div class="smoke-puff-r absolute left-0 w-7 h-5 bg-[#eef3ff]/90 rounded-sm" style="animation-delay:-0.1s;"></div>
+                  <div class="smoke-puff-r absolute left-2 w-6 h-4 bg-[#cbd5e1]/85 rounded-sm" style="animation-delay:-0.45s;"></div>
+                  <div class="smoke-puff-r absolute left-4 w-5 h-4 bg-[#94a3b8]/75 rounded-sm" style="animation-delay:-0.8s;"></div>
+                </div>
+              ` : ""}
+
               <!-- Player Rocket Positioned at Exact Digit Altitude -->
               <div id="rocketAnchor" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center z-20" style="top:${rocketTop}px;">
                 <div class="px-2 py-0.5 mb-0.5 rounded-sm bg-[#070b16]/90 border-2 text-xs font-black whitespace-nowrap" style="border-color:${curBiome.rail}; color:${curBiome.rail}; box-shadow:0 0 10px ${curBiome.glow};">
                   #${digits}
                 </div>
-                <div class="rocket-bob scale-110">${pixelRocketSvg(curBiome.f1, curBiome.f2, curBiome.glow)}</div>
+                <div class="relative rocket-bob scale-110">
+                  ${pixelRocketSvg(curBiome.f1, curBiome.f2, curBiome.glow)}
+                  ${shipBlastOff ? `
+                    <svg viewBox="0 0 24 30" class="blast-plume pointer-events-none absolute left-1/2 -translate-x-1/2 top-[54px] w-10 h-14" shape-rendering="crispEdges">
+                      <polygon points="4,0 20,0 16,18 12,30 8,18" fill="#ff7a00"/>
+                      <polygon points="7,0 17,0 14,15 12,24 10,15" fill="#ffd166"/>
+                      <polygon points="9,0 15,0 12,14" fill="#ffffff"/>
+                    </svg>
+                  ` : ""}
+                </div>
               </div>
             </div>
           </div>
@@ -2488,9 +2671,16 @@
         );
       };
 
-      // Voyage scene jump & test controls
+      // Voyage scene jump, replay & test controls
+      const replayLaunch = document.getElementById("replayLaunchBtn");
+      if (replayLaunch) replayLaunch.onclick = () => {
+        const targetD = getActualMapDigits();
+        startShipFlight(0, targetD, { isReplay: true });
+      };
       const jumpShip = document.getElementById("jumpShipBtn");
       if (jumpShip) jumpShip.onclick = () => {
+        cancelShipReplay();
+        render();
         const r = document.getElementById("rocketAnchor");
         if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "center" });
       };
@@ -2505,8 +2695,11 @@
         if (v) v.scrollTo({ top: v.scrollHeight, behavior: "smooth" });
       };
       const applyTestFlight = (prevD, color) => {
-        const nextD = getMapDigits();
+        cancelShipReplay();
+        const nextD = getActualMapDigits();
         shipRevealFrom = prevD;
+        state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
+        saveState();
         triggerMapUnlockSfx(prevD, nextD);
         showToast(`ALTITUDE: ${nextD} DIGITS`, color);
         render();
@@ -2515,21 +2708,21 @@
       };
       const sim1 = document.getElementById("sim1Btn");
       if (sim1) sim1.onclick = () => {
-        const prevD = getMapDigits();
+        const prevD = getActualMapDigits();
         if (prevD >= 2000) return;
         shipTestExtraDigits = Math.min(2000 - state.unlockedChunks * CHUNK_SIZE, shipTestExtraDigits + 1);
         applyTestFlight(prevD, "#34f59f");
       };
       const sim10 = document.getElementById("sim10Btn");
       if (sim10) sim10.onclick = () => {
-        const prevD = getMapDigits();
+        const prevD = getActualMapDigits();
         if (prevD >= 2000) return;
         shipTestExtraDigits = Math.min(2000 - state.unlockedChunks * CHUNK_SIZE, shipTestExtraDigits + 10);
         applyTestFlight(prevD, "#a5f3fc");
       };
       const sim100 = document.getElementById("sim100Btn");
       if (sim100) sim100.onclick = () => {
-        const prevD = getMapDigits();
+        const prevD = getActualMapDigits();
         const before = state.unlockedChunks;
         state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 20);
         for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 9 !== 4;
@@ -2539,7 +2732,7 @@
       };
       const sim500 = document.getElementById("sim500Btn");
       if (sim500) sim500.onclick = () => {
-        const prevD = getMapDigits();
+        const prevD = getActualMapDigits();
         const before = state.unlockedChunks;
         state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 100);
         for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 11 !== 3;
@@ -2549,8 +2742,10 @@
       };
       const simResetShip = document.getElementById("simResetShipBtn");
       if (simResetShip) simResetShip.onclick = () => {
+        cancelShipReplay();
         state.unlockedChunks = 0;
         state.chunkClean = {};
+        state.mapSeenDigits = 0;
         shipTestExtraDigits = 0;
         shipRevealFrom = null;
         saveState();
@@ -2675,13 +2870,26 @@
         const nextTab = btn.dataset.tab;
         if (nextTab === state.tab) return;
         playBlip();
+        cancelShipReplay();
         runPixelateTransition(
           () => document.getElementById("mainView"),
           () => {
             state.tab = nextTab;
             if (state.tab === "quiz" && !quiz) resetQuizSession();
             saveState();
-            render();
+            if (state.tab === "ship") {
+              const seen = state.mapSeenDigits ?? getActualMapDigits();
+              const target = getActualMapDigits();
+              if (target > seen) {
+                startShipFlight(seen, target, { isReplay: false });
+              } else {
+                render();
+                const r = document.getElementById("rocketAnchor");
+                if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "auto", block: "center" });
+              }
+            } else {
+              render();
+            }
           }
         );
       };
