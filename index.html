@@ -1806,77 +1806,95 @@
       };
     }
 
-    // Full virtual-screen pixelated mosaic wipe on tab switches
-    function runScreenPixelTransition() {
+    // Clean two-phase mosaic blur out (old tab) -> swap -> mosaic blur in (new tab)
+    let tabTransitionTimer = null;
+    function switchTabWithMosaicBlur(nextTab) {
       const wrap = document.getElementById("crtScreenWrap");
-      if (!wrap || !wrap.getBoundingClientRect) return;
-      const old = document.getElementById("crtMosaicCanvas");
-      if (old) old.remove();
+      const main = document.getElementById("mainView");
+      if (!wrap || !main) {
+        state.tab = nextTab;
+        if (state.tab === "quiz" && !quiz) resetQuizSession();
+        saveState();
+        render();
+        return;
+      }
 
-      const rect = wrap.getBoundingClientRect();
-      const w = Math.max(120, Math.floor(rect.width));
-      const h = Math.max(120, Math.floor(rect.height));
+      if (tabTransitionTimer) {
+        clearTimeout(tabTransitionTimer);
+        tabTransitionTimer = null;
+      }
 
-      const cv = document.createElement("canvas");
-      cv.id = "crtMosaicCanvas";
-      cv.width = w;
-      cv.height = h;
-      cv.style.position = "absolute";
-      cv.style.inset = "0";
-      cv.style.width = "100%";
-      cv.style.height = "100%";
-      cv.style.pointerEvents = "none";
-      cv.style.zIndex = "45";
-      cv.style.imageRendering = "pixelated";
-      wrap.appendChild(cv);
+      let mesh = document.getElementById("crtMosaicMesh");
+      if (!mesh) {
+        mesh = document.createElement("div");
+        mesh.id = "crtMosaicMesh";
+        mesh.style.position = "absolute";
+        mesh.style.inset = "0";
+        mesh.style.pointerEvents = "none";
+        mesh.style.zIndex = "45";
+        wrap.appendChild(mesh);
+      }
 
-      const ctx = cv.getContext("2d");
-      if (!ctx) { cv.remove(); return; }
-
-      const palette = ["#070b16", "#10172b", "#16203a", "#1e3a5f", "#38e8ff", "#ffd166", "#34f59f"];
-      const steps = [48, 36, 26, 18, 12, 6];
-      const opacities = [0.96, 0.9, 0.78, 0.56, 0.34, 0.14];
-
-      let frame = 0;
-      const draw = () => {
-        if (frame >= steps.length) { cv.remove(); return; }
-        const block = steps[frame];
-        const cols = Math.ceil(w / block);
-        const rows = Math.ceil(h / block);
-        ctx.clearRect(0, 0, w, h);
-        ctx.globalAlpha = opacities[frame];
-        ctx.imageSmoothingEnabled = false;
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const hash = (r * 31 + c * 17 + frame * 13) % 19;
-            let color = palette[0];
-            if (hash === 0) color = palette[4]; // cyan pixel glint
-            else if (hash === 1) color = palette[5]; // gold glint
-            else if (hash === 2) color = palette[6]; // emerald glint
-            else if (hash < 7) color = palette[3];
-            else if (hash < 13) color = palette[2];
-            else color = palette[1];
-            ctx.fillStyle = color;
-            ctx.fillRect(c * block, r * block, block - 1, block - 1);
-          }
+      const applyMesh = (cellSize, lineAlpha, shadeAlpha) => {
+        if (cellSize <= 0) {
+          mesh.style.backgroundImage = "none";
+          mesh.style.backgroundColor = "transparent";
+          return;
         }
-        frame++;
-        setTimeout(draw, 44);
+        mesh.style.backgroundImage =
+          `linear-gradient(to right, rgba(5, 8, 20, ${lineAlpha}) 2px, transparent 2px),` +
+          `linear-gradient(to bottom, rgba(5, 8, 20, ${lineAlpha}) 2px, transparent 2px)`;
+        mesh.style.backgroundSize = `${cellSize}px ${cellSize}px`;
+        mesh.style.backgroundColor = `rgba(5, 8, 20, ${shadeAlpha})`;
       };
-      draw();
+
+      const frames = [
+        // Phase 1: mosaic blur OUT over old tab content
+        { blur: 2,  op: 0.94, cell: 8,  line: 0.25, shade: 0.08, ms: 42 },
+        { blur: 6,  op: 0.78, cell: 14, line: 0.48, shade: 0.22, ms: 45 },
+        { blur: 12, op: 0.52, cell: 24, line: 0.70, shade: 0.48, ms: 48 },
+        { blur: 18, op: 0.22, cell: 34, line: 0.88, shade: 0.76, ms: 50, swap: true },
+        // Phase 2: mosaic blur IN over new tab content
+        { blur: 12, op: 0.52, cell: 24, line: 0.70, shade: 0.48, ms: 48 },
+        { blur: 6,  op: 0.78, cell: 14, line: 0.48, shade: 0.22, ms: 45 },
+        { blur: 2,  op: 0.94, cell: 8,  line: 0.25, shade: 0.08, ms: 42 },
+        { blur: 0,  op: 1.0,  cell: 0,  line: 0,    shade: 0,    ms: 0, done: true },
+      ];
+
+      let i = 0;
+      const step = () => {
+        const f = frames[i];
+        if (!f) return;
+
+        if (f.swap) {
+          state.tab = nextTab;
+          if (state.tab === "quiz" && !quiz) resetQuizSession();
+          saveState();
+          render();
+        }
+
+        main.style.filter = f.blur > 0 ? `blur(${f.blur}px)` : "";
+        main.style.opacity = f.op < 1 ? String(f.op) : "";
+        applyMesh(f.cell, f.line, f.shade);
+
+        if (f.done) {
+          mesh.remove();
+          tabTransitionTimer = null;
+          return;
+        }
+        i++;
+        tabTransitionTimer = setTimeout(step, f.ms);
+      };
+      step();
     }
 
     // Global controls
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.onclick = () => {
         const nextTab = btn.dataset.tab;
-        const changed = nextTab !== state.tab;
+        if (nextTab === state.tab) return;
         playBlip();
-        state.tab = nextTab;
-        if (state.tab === "quiz" && !quiz) resetQuizSession();
-        saveState();
-        render();
-        if (changed) runScreenPixelTransition();
+        switchTabWithMosaicBlur(nextTab);
       };
     });
 
