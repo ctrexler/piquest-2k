@@ -1828,8 +1828,7 @@
       bindViewEvents();
       if (state.tab === "ship") {
         setTimeout(() => {
-          const r = document.getElementById("rocketAnchor");
-          if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "auto", block: "center" });
+        requestAnimationFrame(() => scrollShipToCenter("auto"));
         }, 0);
       }
       if (state.tab === "quiz") {
