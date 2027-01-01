@@ -2472,7 +2472,7 @@
               <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
               <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
             </div>
-            <button id="quizExportBtn" class="px-btn w-full bg-[#12263f] text-[#38e8ff] font-bold text-base sm:text-lg py-2 rounded-sm">💾 SAVE BACKUP (.JSON)</button>
+            <div class="text-xs text-[#a3b6e0] font-bold">NEXT 5 saves progress &amp; exports .JSON backup</div>
           </div>
         `;
       } else if (quiz.status === "lost") {
@@ -4003,9 +4003,6 @@
 
       const eBtn = document.getElementById("exportBtn");
       if (eBtn) eBtn.onclick = exportSaveBackup;
-
-      const qeBtn = document.getElementById("quizExportBtn");
-      if (qeBtn) qeBtn.onclick = exportSaveBackup;
 
       const demoToggle = document.getElementById("demoModeToggle");
       if (demoToggle) demoToggle.onclick = () => {
