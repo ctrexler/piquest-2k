@@ -330,6 +330,31 @@
     .moon-orbit { animation: moonOrbitDot 7s linear infinite; transform-box: fill-box; transform-origin: center; }
     .moon-orbit-fast { animation: moonOrbitDot 4.4s linear infinite reverse; transform-box: fill-box; transform-origin: center; }
 
+    /* Space Map fog-of-war vertical reveal, stop pop-up & frozen locked states */
+    @keyframes zoneRevealUp {
+      0%   { clip-path: inset(0 0 0% 0); opacity: 1; }
+      100% { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+    }
+    @keyframes stopPopUnlock {
+      0%   { transform: translateY(-50%) scale(0.28); opacity: 0; }
+      62%  { transform: translateY(-50%) scale(1.12); opacity: 1; }
+      100% { transform: translateY(-50%) scale(1); opacity: 1; }
+    }
+    .fog-zone {
+      background: linear-gradient(180deg, rgba(6,9,18,0.84) 0%, rgba(10,14,26,0.78) 100%);
+      backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
+      -webkit-backdrop-filter: grayscale(0.95) saturate(0.12) brightness(0.5);
+    }
+    .fog-revealing {
+      animation: zoneRevealUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .stop-pop-unlock {
+      animation: stopPopUnlock 0.52s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+    }
+    .anim-frozen, .anim-frozen * {
+      animation-play-state: paused !important;
+    }
+
     .trophy-shelf {
       background: linear-gradient(180deg, #3c2a1e 0%, #261911 55%, #160e08 100%);
       border-top: 3px solid #7d593e;
@@ -867,6 +892,54 @@
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         setTimeout(() => playTone(freq, 0.16, "square", 0.09), i * 75);
       });
+    }
+    // Distinct Space Map unlock sound effects
+    function playStopUnlockSfx() {
+      playTone(659.25, 0.07, "triangle", 0.1);
+      setTimeout(() => playTone(987.77, 0.11, "square", 0.08), 55);
+    }
+    function playMainUnlockSfx() {
+      [392.0, 523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        setTimeout(() => playTone(freq, 0.15, i === 4 ? "triangle" : "square", 0.09), i * 65);
+      });
+    }
+    function playZoneUnlockSfx() {
+      try {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(140, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(740, ctx.currentTime + 0.34);
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.44);
+      } catch {}
+      setTimeout(() => playTone(880, 0.18, "triangle", 0.1), 160);
+      setTimeout(() => playTone(1174.66, 0.24, "square", 0.09), 260);
+    }
+
+    let shipTestExtraDigits = 0; // In-memory prototype offset so +1 / +10 can hit exact digits on the Space Map
+    let shipRevealFrom = null;   // Tracks previous altitude to trigger vertical zone reveal + stop pop-ups once
+    const ZONE_THRESHOLDS = [100, 314, 550, 730, 850, 1250, 1585, 1825];
+    function getMapDigits() {
+      return Math.min(2000, Math.max(0, state.unlockedChunks * CHUNK_SIZE + shipTestExtraDigits));
+    }
+    function triggerMapUnlockSfx(prevD, nextD) {
+      if (nextD <= prevD) return;
+      const hitZone = ZONE_THRESHOLDS.some(t => prevD < t && nextD >= t);
+      const hitMain = SPACE_STOPS.some(s => s.tier === "main" && s.d > 0 && prevD < s.d && nextD >= s.d);
+      const hitMinor = SPACE_STOPS.some(s => s.tier === "minor" && prevD < s.d && nextD >= s.d);
+      if (hitZone) {
+        playZoneUnlockSfx();
+        if (hitMain) setTimeout(playMainUnlockSfx, 290);
+      } else if (hitMain) {
+        playMainUnlockSfx();
+      } else if (hitMinor) {
+        playStopUnlockSfx();
+      }
     }
 
     let toastTimer = null;
@@ -1632,7 +1705,9 @@
     }
 
     function renderShip() {
-      const digits = state.unlockedChunks * CHUNK_SIZE;
+      const digits = getMapDigits();
+      const prevDigits = shipRevealFrom;
+      shipRevealFrom = null;
       const { cur, next } = getCurrentLandmark(digits);
       const nextStop = getNextSpaceStop(digits);
       // Spacious 7200px vertical voyage so all 103 stops have breathing room
@@ -1817,24 +1892,37 @@
         `<div class="cloud-drift-l absolute pointer-events-none z-[2]" style="top:${posY(1946)}px; animation-duration:38s; animation-delay:-14s;">${pixelCloud(152, 22, "#e0f2fe", 0.22)}</div>`,
         `<div class="cloud-drift-r absolute pointer-events-none z-[2]" style="top:${posY(1960)}px; animation-duration:34s; animation-delay:-21s;">${pixelCloud(112, 16, "#7dd3fc", 0.24)}</div>`,
         `<div class="cloud-drift-l absolute pointer-events-none z-[2]" style="top:${posY(1968)}px; animation-duration:42s; animation-delay:-7s;">${pixelCloud(124, 14, "#cbd5e1", 0.18)}</div>`,
-      ].join("");
+      ].map(h => {
+        const m = h.match(/top:([\d.-]+)px/);
+        const y = m ? parseFloat(m[1]) : 0;
+        const ok = y >= posY(digits) - 4;
+        return ok ? h : h.replace('class="', 'class="anim-frozen opacity-0 invisible ');
+      }).join("");
 
       const stopsHtml = stopsAsc.map(s => {
         const reached = digits >= s.d;
+        const justUnlocked = prevDigits !== null && prevDigits < s.d && reached;
         const isMain = s.tier === "main";
-        const dotColor = reached ? s.accent : "rgba(136,153,194,0.45)";
+        const dotColor = reached ? s.accent : "rgba(136,153,194,0.22)";
         // Exact altitude dot on center trajectory rail
         const railDot = `<div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none ${isMain ? "w-3.5 h-3.5 rotate-45 border-2 border-[#070b16]" : "w-2 h-2 rounded-full"}" style="top:${s.rawY}px; background:${dotColor}; ${isMain && reached ? `box-shadow:0 0 10px ${s.accent};` : ""}"></div>`;
 
+        if (!reached) {
+          // Keep unreached pit stops hidden and their animations frozen until reached
+          return railDot;
+        }
+
+        const popCls = justUnlocked ? "stop-pop-unlock" : "";
+
         if (s.side === "line") {
           return railDot + `
-            <div class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""}" style="top:${s.drawY}px; transform:translateY(-50%);">
-              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.5)"}"></div>
+            <div class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""} ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
               <div class="px-2.5 py-1 rounded-sm ${isMain ? "border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "border"} bg-[#070b16]/94 text-center whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
                 <div class="${isMain ? "text-base sm:text-lg font-black leading-tight" : "text-sm font-bold leading-tight"}">${isMain ? "★ " : ""}#${s.d} ${s.name}</div>
                 ${isMain ? `<div class="text-xs text-[#b8c7e8] leading-tight">${s.sub}</div>` : ""}
               </div>
-              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${reached ? s.accent : "rgba(136,153,194,0.5)"}"></div>
+              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
             </div>
           `;
         }
@@ -1852,11 +1940,13 @@
           mercury: "right:-22px;",
         };
         if (isMain && edgeOffsets[s.art]) {
+          // Place planet label box on the OPPOSITE side of the rail so it NEVER overlaps the planet
+          const boxSide = isLeft ? "right-2 sm:right-4 text-right" : "left-2 sm:left-4 text-left";
           return railDot + `
-            <div class="absolute pointer-events-none z-[2] ${reached ? "opacity-95" : "opacity-65"}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
-            <div class="absolute ${isLeft ? "left-2 sm:left-4 text-left" : "right-2 sm:right-4 text-right"} z-10 max-w-[46%]" style="top:${s.drawY}px; transform:translateY(-50%);">
-              <div class="inline-block bg-[#070b16]/88 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.75)] leading-tight" style="border-color:${reached ? s.accent : "#2a3a63"}">
-                <div class="text-base sm:text-lg font-black" style="color:${reached ? s.accent : "#8ea2cf"}">★ #${s.d}</div>
+            <div class="absolute pointer-events-none z-[2] opacity-95 ${popCls}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
+            <div class="absolute ${boxSide} z-10 max-w-[46%] ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+              <div class="inline-block bg-[#070b16]/90 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.75)] leading-tight" style="border-color:${s.accent}">
+                <div class="text-base sm:text-lg font-black" style="color:${s.accent}">★ #${s.d}</div>
                 <div class="text-base sm:text-lg font-bold text-[#eef3ff] whitespace-nowrap">${s.name}</div>
                 <div class="text-sm text-[#b2c4e8] whitespace-nowrap">${s.sub}</div>
               </div>
@@ -1864,10 +1954,10 @@
           `;
         }
         return railDot + `
-          <div class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[45%]"} z-10" style="top:${s.drawY}px; transform:translateY(-50%);">
-            <div class="shrink-0 ${motionClass} ${reached ? "opacity-100" : isMain ? "opacity-70" : "opacity-55"}">${sprite}</div>
-            <div class="min-w-0 leading-tight ${isMain ? "bg-[#070b16]/85 border-2 px-2 py-0.5 rounded-sm shadow-[0_0_12px_rgba(0,0,0,0.55)]" : ""}" ${isMain ? `style="border-color:${reached ? s.accent : "#2a3a63"}"` : ""}>
-              <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${reached ? s.accent : "#8ea2cf"}">${isMain ? "★ " : ""}#${s.d}</div>
+          <div class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[45%]"} z-10 ${popCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+            <div class="shrink-0 ${motionClass} opacity-100">${sprite}</div>
+            <div class="min-w-0 leading-tight ${isMain ? "bg-[#070b16]/88 border-2 px-2 py-0.5 rounded-sm shadow-[0_0_12px_rgba(0,0,0,0.55)]" : ""}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
+              <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${s.accent}">${isMain ? "★ " : ""}#${s.d}</div>
               <div class="${isMain ? "text-base sm:text-lg font-bold text-[#eef3ff]" : "text-sm sm:text-base font-bold text-[#d5dff5]"} truncate">${s.name}</div>
               <div class="${isMain ? "text-sm text-[#b2c4e8]" : "text-xs sm:text-sm text-[#7f93bf]"} truncate">${s.sub}</div>
             </div>
@@ -1931,14 +2021,8 @@
         </svg>
       `;
 
-      // Giant edge-of-screen biome scenery + subtle zone watermarks
+      // Giant edge-of-screen biome scenery
       const biomeScenery = [
-        // Subtle embossed zone watermark banners behind each biome entrance
-        ...BIOMES.slice(1).map(b => `
-          <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[1] whitespace-nowrap pixel-title text-[10px] sm:text-xs tracking-[0.22em] text-white/16 border-t border-white/10 pt-1 px-4" style="top:${posY(b.min + 12)}px;">
-            ${b.label}
-          </div>
-        `),
         // Giant retreating curved Earth limb right past Kármán Line (#100–#185)
         `<div class="absolute left-[-28%] right-[-28%] rounded-t-[100%] pointer-events-none z-0" style="top:${posY(112)}px; height:220px; background:radial-gradient(ellipse at 50% 0%, rgba(56,189,248,0.42) 0%, rgba(34,197,94,0.18) 30%, rgba(15,23,42,0) 70%); border-top:3px solid rgba(125,211,252,0.55); box-shadow:0 -14px 40px rgba(56,189,248,0.28);"></div>`,
         // Faint cyan orbital grid wash in Zone 2 (#150–#300)
@@ -1959,6 +2043,28 @@
         constellationSvg(1890, "22,92 84,38 144,68 198,24 244,58", "rgba(240,171,252,0.26)"),
         ...rulerTicks,
       ].join("");
+
+      // Per-zone desaturated fog-of-war curtains (reveal vertically upward when reached!)
+      const fogOverlays = BIOMES.slice(1).map(b => {
+        const unlocked = digits >= b.min;
+        const justUnlocked = prevDigits !== null && prevDigits < b.min && unlocked;
+        const topY = b.max >= 2000 ? 0 : posY(b.max);
+        const botY = posY(b.min);
+        const h = Math.max(0, botY - topY);
+        if (unlocked && !justUnlocked) return "";
+        return `<div class="absolute left-0 right-0 pointer-events-none z-[4] fog-zone ${justUnlocked ? "fog-revealing" : ""}" style="top:${topY}px; height:${h}px;"></div>`;
+      }).join("");
+
+      // Larger, bolder zone names visible above the fog (brighter once unlocked)
+      const zoneTitlesHtml = BIOMES.slice(1).map(b => {
+        const unlocked = digits >= b.min;
+        const justUnlocked = prevDigits !== null && prevDigits < b.min && unlocked;
+        return `
+          <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none z-[6] whitespace-nowrap pixel-title text-sm sm:text-lg font-black tracking-[0.14em] px-3 py-1 rounded-sm ${unlocked ? "text-[#eef3ff]/85 border-t-2 border-white/40 bg-[#070b16]/50" : "text-[#9fb0d9]/45 border-t border-white/15"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="top:${posY(b.min + 14)}px; ${unlocked ? `text-shadow:0 0 12px ${b.glow};` : ""}">
+            ${unlocked ? "" : "🔒 "}${b.label}
+          </div>
+        `;
+      }).join("");
 
       return `
         <div class="relative w-full flex flex-col" style="height: calc(100vh - 168px); min-height: 540px;">
@@ -1997,10 +2103,16 @@
               <div class="absolute top-14 bottom-20 left-1/2 -translate-x-1/2 border-l-2 border-dashed border-[#eef3ff]/28"></div>
               <div class="absolute left-1/2 -translate-x-1/2 w-1.5 rounded-full" style="bottom:80px; height:${Math.max(4, posY(0) - posY(digits))}px; background:linear-gradient(0deg, #34f59f, #38e8ff, ${curBiome.rail}); box-shadow:0 0 10px ${curBiome.glow};"></div>
 
-              <!-- Live Animated Clouds, Asteroids, Kuiper Rocks, Comets & Orbiting Satellites -->
+              <!-- Live Animated Clouds, Asteroids, Kuiper Rocks, Comets & Orbiting Satellites (hidden/frozen until reached) -->
               ${ambientBands}
 
-              <!-- All 103 Tiered Space Stops (21 main divisions + 82 minor stops) -->
+              <!-- Per-Zone Desaturated Fog-of-War Curtains (lift vertically on unlock!) -->
+              ${fogOverlays}
+
+              <!-- Larger Zone Titles (visible above fog!) -->
+              ${zoneTitlesHtml}
+
+              <!-- All 103 Tiered Space Stops (hidden until reached, pop up on unlock!) -->
               ${stopsHtml}
 
               <!-- Earth Launchpad at Bottom -->
@@ -2023,12 +2135,14 @@
           </div>
 
           <!-- Compact Floating Test Flight Controls -->
-          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-1.5 flex items-center justify-between gap-2 text-base sm:text-lg shadow-lg">
-            <span class="text-[#8899c2] font-black">TEST FLIGHT:</span>
-            <div class="flex gap-1.5">
-              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">+100</button>
-              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">+500</button>
-              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-base sm:text-lg font-bold px-2.5 py-0.5 rounded-sm">0</button>
+          <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-base shadow-lg">
+            <span class="text-[#8899c2] font-black text-sm sm:text-base shrink-0">TEST:</span>
+            <div class="flex gap-1 flex-wrap justify-end">
+              <button id="sim1Btn" class="px-btn bg-[#16203a] text-[#34f59f] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+1</button>
+              <button id="sim10Btn" class="px-btn bg-[#16203a] text-[#a5f3fc] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+10</button>
+              <button id="sim100Btn" class="px-btn bg-[#16203a] text-[#38e8ff] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+100</button>
+              <button id="sim500Btn" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">+500</button>
+              <button id="simResetShipBtn" class="px-btn bg-[#16203a] text-[#ff5c8a] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">0</button>
             </div>
           </section>
         </div>
@@ -2390,28 +2504,55 @@
         const v = document.getElementById("voyageScroll");
         if (v) v.scrollTo({ top: v.scrollHeight, behavior: "smooth" });
       };
+      const applyTestFlight = (prevD, color) => {
+        const nextD = getMapDigits();
+        shipRevealFrom = prevD;
+        triggerMapUnlockSfx(prevD, nextD);
+        showToast(`ALTITUDE: ${nextD} DIGITS`, color);
+        render();
+        const r = document.getElementById("rocketAnchor");
+        if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "center" });
+      };
+      const sim1 = document.getElementById("sim1Btn");
+      if (sim1) sim1.onclick = () => {
+        const prevD = getMapDigits();
+        if (prevD >= 2000) return;
+        shipTestExtraDigits = Math.min(2000 - state.unlockedChunks * CHUNK_SIZE, shipTestExtraDigits + 1);
+        applyTestFlight(prevD, "#34f59f");
+      };
+      const sim10 = document.getElementById("sim10Btn");
+      if (sim10) sim10.onclick = () => {
+        const prevD = getMapDigits();
+        if (prevD >= 2000) return;
+        shipTestExtraDigits = Math.min(2000 - state.unlockedChunks * CHUNK_SIZE, shipTestExtraDigits + 10);
+        applyTestFlight(prevD, "#a5f3fc");
+      };
       const sim100 = document.getElementById("sim100Btn");
       if (sim100) sim100.onclick = () => {
+        const prevD = getMapDigits();
         const before = state.unlockedChunks;
         state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 20);
         for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 9 !== 4;
+        shipTestExtraDigits = Math.min(shipTestExtraDigits, 2000 - state.unlockedChunks * CHUNK_SIZE);
         saveState();
-        showToast(`ALTITUDE: ${state.unlockedChunks * 5} DIGITS`, "#38e8ff");
-        render();
+        applyTestFlight(prevD, "#38e8ff");
       };
       const sim500 = document.getElementById("sim500Btn");
       if (sim500) sim500.onclick = () => {
+        const prevD = getMapDigits();
         const before = state.unlockedChunks;
         state.unlockedChunks = Math.min(TOTAL_CHUNKS, state.unlockedChunks + 100);
         for (let i = before; i < state.unlockedChunks; i++) state.chunkClean[i] = i % 11 !== 3;
+        shipTestExtraDigits = Math.min(shipTestExtraDigits, 2000 - state.unlockedChunks * CHUNK_SIZE);
         saveState();
-        showToast(`ALTITUDE: ${state.unlockedChunks * 5} DIGITS`, "#ffd166");
-        render();
+        applyTestFlight(prevD, "#ffd166");
       };
       const simResetShip = document.getElementById("simResetShipBtn");
       if (simResetShip) simResetShip.onclick = () => {
         state.unlockedChunks = 0;
         state.chunkClean = {};
+        shipTestExtraDigits = 0;
+        shipRevealFrom = null;
         saveState();
         showToast("BACK ON LAUNCHPAD", "#ff5c8a");
         render();
