@@ -187,6 +187,20 @@
     .pixel-zoom-in { animation: pixelZoomIn 0.45s steps(8, end) both; transform-origin: center center; will-change: transform, opacity; }
     .pixel-zoom-out { animation: pixelZoomOut 0.45s steps(8, end) both; transform-origin: center center; will-change: transform, opacity; }
 
+    @keyframes chunkSlideUp {
+      0% { transform: translateY(24px) scale(1.06); opacity: 0.55; color: #34f59f; }
+      55% { transform: translateY(-3px) scale(1.02); opacity: 1; color: #ffd166; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .chunk-slide-up { animation: chunkSlideUp 0.34s ease-out both; }
+
+    @keyframes chunkWinFlash {
+      0% { box-shadow: inset 0 0 0 2px #34f59f, 0 0 18px rgba(52,245,159,0.6); }
+      50% { box-shadow: inset 0 0 0 2px #ffd166, 0 0 16px rgba(255,209,102,0.5); }
+      100% { box-shadow: none; }
+    }
+    .chunk-win-flash { animation: chunkWinFlash 0.48s ease-out both; }
+
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-7px); }
@@ -810,94 +824,143 @@
 
     function renderQuiz() {
       if (!quiz) resetQuizSession();
-      const entered = PI_2000.slice(quiz.startIdx, quiz.cursor);
       const totalInRun = quiz.targetEnd - quiz.startIdx;
       const doneInRun = quiz.cursor - quiz.startIdx;
       const pct = Math.min(100, (doneInRun / totalInRun) * 100);
-      const tail = entered.slice(-14);
       const expected = PI_2000[quiz.cursor];
 
+      const modeDescs = {
+        sudden: "One wrong digit ends the run. Pure focus for high scores.",
+        hearts: "3 mistakes allowed per run. Great while learning new digits.",
+        drill: "Unlimited tries. Shows the right digit on a miss so it sticks.",
+      };
+
       const heartsHtml = state.quizMode === "hearts"
-        ? [0, 1, 2].map(i => `<span class="text-base ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
+        ? [0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
         : state.quizMode === "sudden"
-          ? `<span class="text-xs font-black text-[#ff5c8a]">1 LIFE</span>`
-          : `<span class="text-xs font-black text-[#34f59f]">DRILL ∞</span>`;
+          ? `<span class="text-lg font-bold text-[#ff5c8a]">1 LIFE</span>`
+          : `<span class="text-lg font-bold text-[#34f59f]">DRILL ∞</span>`;
+
+      // Split entered digits into completed 5-digit chunks (history) + current active chunk
+      const enteredLen = quiz.cursor - quiz.startIdx;
+      const fullChunkCount = Math.floor(enteredLen / CHUNK_SIZE);
+      const historyChunks = [];
+      for (let c = Math.max(0, fullChunkCount - 3); c < fullChunkCount; c++) {
+        const s = quiz.startIdx + c * CHUNK_SIZE;
+        historyChunks.push({
+          startPos: s + 1,
+          endPos: s + CHUNK_SIZE,
+          digits: PI_2000.slice(s, s + CHUNK_SIZE),
+          isNewest: c === fullChunkCount - 1,
+        });
+      }
+      const activeStart = quiz.startIdx + fullChunkCount * CHUNK_SIZE;
+      const activeDigits = PI_2000.slice(activeStart, quiz.cursor);
+      const justWonChunk = !!quiz.chunkWinAnim;
+      quiz.chunkWinAnim = false;
+
+      const historyHtml = historyChunks.map((h, i) => {
+        const isFresh = justWonChunk && h.isNewest;
+        const opacity = i === historyChunks.length - 1 ? "opacity-95" : i === historyChunks.length - 2 ? "opacity-65" : "opacity-40";
+        const prefix = h.startPos === 1 ? "3." : "";
+        return `
+          <div class="flex items-center justify-between px-1 ${opacity} ${isFresh ? "chunk-slide-up" : ""}">
+            <span class="text-base text-[#8899c2]">#${h.startPos}–${h.endPos}</span>
+            <span class="text-3xl sm:text-4xl font-bold tracking-[0.2em] ${isFresh ? "text-[#ffd166]" : "text-[#34f59f]"}">
+              ${prefix ? `<span class="text-[#8899c2] mr-0.5">${prefix}</span>` : ""}${h.digits}
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      const activePrefix = activeStart === 0 ? "3." : (quiz.startIdx > 0 && fullChunkCount === 0 ? "…" : "");
 
       let overlay = "";
       if (quiz.status === "won") {
         overlay = `
           <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5">
-            <div class="pixel-title text-base font-black text-[#34f59f]">★ STAGE CLEAR! ★</div>
-            <div class="text-xs text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
+            <div class="pixel-title text-xl font-black text-[#34f59f]">★ STAGE CLEAR! ★</div>
+            <div class="text-lg text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
             <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-black text-xs py-2.5 rounded-sm">RUN IT BACK</button>
-              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-black text-xs py-2.5 rounded-sm">NEXT 5 →</button>
+              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-2.5 rounded-sm">RUN IT BACK</button>
+              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-2.5 rounded-sm">NEXT 5 →</button>
             </div>
           </div>
         `;
       } else if (quiz.status === "lost") {
         overlay = `
           <div class="px-box rounded-sm p-4 border-[#ff5c8a] text-center space-y-2.5">
-            <div class="pixel-title text-base font-black text-[#ff5c8a]">GAME OVER</div>
-            <div class="text-xs text-[#eef3ff]">Reached digit #${quiz.cursor} (expected <span class="text-[#ffd166] font-black">${expected}</span>, pressed ${quiz.lastWrong})</div>
+            <div class="pixel-title text-xl font-black text-[#ff5c8a]">GAME OVER</div>
+            <div class="text-lg text-[#eef3ff]">Reached digit #${quiz.cursor} (expected <span class="text-[#ffd166] font-bold">${expected}</span>, pressed ${quiz.lastWrong})</div>
             <div class="text-base text-[#ffadc4]">Chunk #${Math.floor(quiz.cursor / 5) + 1} marked as Needs Polish</div>
-            <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-black text-xs py-2.5 rounded-sm">TRY AGAIN</button>
+            <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-bold text-xl py-2.5 rounded-sm">TRY AGAIN</button>
           </div>
         `;
       }
 
       return `
         <!-- Mode Picker -->
-        <section class="flex gap-1.5">
-          ${[
-            ["sudden", "SUDDEN DEATH"],
-            ["hearts", "3 HEARTS"],
-            ["drill", "DRILL"],
-          ].map(([id, label]) => `
-            <button data-mode="${id}" class="mode-btn px-btn flex-1 py-2 rounded-sm text-base sm:text-lg font-bold ${
-              state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
-            }">${label}</button>
-          `).join("")}
+        <section class="space-y-1.5">
+          <div class="flex gap-1.5">
+            ${[
+              ["sudden", "SUDDEN DEATH"],
+              ["hearts", "3 HEARTS"],
+              ["drill", "DRILL"],
+            ].map(([id, label]) => `
+              <button data-mode="${id}" class="mode-btn px-btn flex-1 py-2 rounded-sm text-base sm:text-lg font-bold ${
+                state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
+              }">${label}</button>
+            `).join("")}
+          </div>
+          <div class="px-box rounded-sm px-3 py-1.5 text-base sm:text-lg text-[#9fb0d9] text-center border-[#2a3a63]/80">
+            ${modeDescs[state.quizMode]}
+          </div>
         </section>
 
         <!-- Scope + Hearts -->
         <section class="flex items-center justify-between gap-2 text-base sm:text-lg">
-          <div class="flex gap-1">
-            <button data-scope="full" class="scope-btn px-2 py-1 rounded-sm border font-bold ${
+          <div class="flex gap-1.5">
+            <button data-scope="full" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
               state.quizScope === "full" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
             }">FULL 3.</button>
-            <button data-scope="recent" class="scope-btn px-2 py-1 rounded-sm border font-bold ${
+            <button data-scope="recent" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
               state.quizScope === "recent" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
             }">LAST 25+5</button>
           </div>
           <div class="flex items-center gap-1">${heartsHtml}</div>
         </section>
 
-        <!-- Live Digit Screen -->
+        <!-- Multi-Row Live Digit Entry Screen -->
         <section id="quizScreen" class="px-box rounded-sm p-3 space-y-2 ${quiz.shake ? "do-shake" : ""}">
-          <div class="flex justify-between text-base text-[#8899c2]">
+          <div class="flex justify-between items-center text-base sm:text-lg text-[#8899c2]">
             <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
-            <span class="text-[#ffd166]">${doneInRun} / ${totalInRun}</span>
+            ${justWonChunk ? `<span class="text-[#34f59f] font-bold animate-pulse">★ +5 CLEAN!</span>` : `<span class="text-[#ffd166] font-bold">${doneInRun} / ${totalInRun}</span>`}
           </div>
-          <div class="h-16 sm:h-20 rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 flex items-center justify-end overflow-hidden text-3xl sm:text-4xl font-bold tracking-widest">
-            <span class="text-[#8899c2] mr-1">${quiz.startIdx === 0 ? "3." : "…"}</span>
-            <span class="text-[#34f59f]">${tail}</span>
-            <span class="inline-block w-3 h-6 bg-[#38e8ff] ml-1 animate-pulse"></span>
+          <div class="h-[172px] sm:h-[192px] rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 py-2 flex flex-col justify-end overflow-hidden ${justWonChunk ? "chunk-win-flash" : ""}">
+            ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
+            <div class="flex items-center justify-between px-1 min-h-[52px]">
+              <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
+              <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
+                ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
+                <span class="text-[#34f59f]">${activeDigits}</span>
+                <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+              </div>
+            </div>
           </div>
-          <div class="h-2 bg-[#080c18] rounded-sm overflow-hidden">
+          <div class="h-2.5 bg-[#080c18] rounded-sm overflow-hidden">
             <div class="h-full bg-[#38e8ff] transition-all duration-150" style="width:${pct}%"></div>
           </div>
         </section>
 
         ${overlay || `
-        <!-- Chunky Arcade Numpad -->
-        <section class="grid grid-cols-3 gap-2 pt-1">
+        <!-- Square Chunky Arcade Numpad -->
+        <section class="grid grid-cols-3 gap-2 pt-1 max-w-[290px] sm:max-w-[320px] mx-auto w-full">
           ${[1,2,3,4,5,6,7,8,9].map(n => `
-            <button data-digit="${n}" class="pad-btn px-btn h-16 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl font-bold">${n}</button>
+            <button data-digit="${n}" class="pad-btn px-btn aspect-square w-full rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
           `).join("")}
-          <button id="peekHintBtn" class="px-btn h-16 rounded-sm bg-[#10172b] text-[#ffd166] text-xl font-bold">HINT</button>
-          <button data-digit="0" class="pad-btn px-btn h-16 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl font-bold">0</button>
-          <button id="retryQuizBtn" class="px-btn h-16 rounded-sm bg-[#10172b] text-[#ff5c8a] text-xl font-bold">RESET</button>
+          <button id="peekHintBtn" class="px-btn aspect-square w-full rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
+          <button data-digit="0" class="pad-btn px-btn aspect-square w-full rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
+          <button id="retryQuizBtn" class="px-btn aspect-square w-full rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
         </section>
         `}
       `;
@@ -1425,8 +1488,15 @@
       state.totalTyped++;
 
       if (String(d) === expected) {
-        playDigitTone(d);
         quiz.cursor++;
+        const enteredNow = quiz.cursor - quiz.startIdx;
+        if (enteredNow > 0 && enteredNow % CHUNK_SIZE === 0 && quiz.cursor < quiz.targetEnd) {
+          quiz.chunkWinAnim = true;
+          playTone(587.33, 0.08, "square", 0.08);
+          setTimeout(() => playTone(880.00, 0.14, "square", 0.09), 65);
+        } else {
+          playDigitTone(d);
+        }
         if (quiz.cursor > state.bestRun && quiz.startIdx === 0 && quiz.mistakes === 0) {
           state.bestRun = quiz.cursor;
         }
