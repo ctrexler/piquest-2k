@@ -365,25 +365,27 @@
     <!-- Recessed Molded CRT Bezel (Fixed frame; ONLY inner #mainView scrolls!) -->
     <div class="flex-1 min-h-0 w-full px-2 sm:px-5 py-2 sm:py-3 flex flex-col overflow-hidden">
       <div class="w-full flex-1 min-h-0 flex flex-col overflow-hidden border-4 sm:border-[8px] border-[#1c2642] bg-[#040712] shadow-[0_0_0_2px_#3a4f82,inset_0_0_30px_rgba(0,0,0,0.9)]">
-        <!-- Virtual Arcade Screen Content (scrolls independently!) -->
-        <main id="mainView" class="crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3"></main>
+        <!-- Virtual Arcade Screen Content (relative wrapper holds tab-switch mosaic canvas!) -->
+        <div id="crtScreenWrap" class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+          <main id="mainView" class="crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3"></main>
+        </div>
 
         <!-- Fixed In-Screen Pixel Tabs (Locked to bottom of virtual CRT screen!) -->
         <nav class="shrink-0 bg-[#080d1e] border-t-2 border-[#2a3a63] grid grid-cols-5 p-1.5 gap-1">
-          <button data-tab="hub" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
-            <span class="text-sm">🏠</span><span>HUB</span>
+          <button data-tab="hub" class="nav-btn py-1.5 text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight">
+            <span class="text-sm">🏠</span><span>HOME BASE</span>
           </button>
-          <button data-tab="quiz" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
-            <span class="text-sm">🎮</span><span>QUIZ</span>
+          <button data-tab="quiz" class="nav-btn py-1.5 text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight">
+            <span class="text-sm">🎮</span><span>PLAY QUIZ</span>
           </button>
-          <button data-tab="wall" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
-            <span class="text-sm">🧱</span><span>WALL</span>
+          <button data-tab="wall" class="nav-btn py-1.5 text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight">
+            <span class="text-sm">🧱</span><span>PI WALL</span>
           </button>
-          <button data-tab="ship" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
-            <span class="text-sm">🚀</span><span>SHIP</span>
+          <button data-tab="ship" class="nav-btn py-1.5 text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight">
+            <span class="text-sm">🚀</span><span>SPACE MAP</span>
           </button>
-          <button data-tab="trophy" class="nav-btn py-1.5 text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5">
-            <span class="text-sm">🏆</span><span>TROPHY</span>
+          <button data-tab="trophy" class="nav-btn py-1.5 text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight">
+            <span class="text-sm">🏆</span><span>TROPHIES</span>
           </button>
         </nav>
       </div>
@@ -396,7 +398,7 @@
 
     <!-- LARGE CENTERED Physical Arcade Control Deck (Joystick + Coin + 2 Big Buttons) -->
     <footer class="control-deck shrink-0 w-full px-4 py-3 sm:py-4">
-      <div class="max-w-2xl mx-auto flex items-center justify-center gap-10 sm:gap-20">
+      <div class="max-w-2xl mx-auto flex items-center justify-center gap-8 sm:gap-20">
         <!-- Larger Fake Red Ball-Top Joystick -->
         <button id="fakeJoyBtn" class="joystick-group flex flex-col items-center justify-center bg-transparent border-0 p-0" title="Click for arcade bleep!">
           <svg viewBox="0 0 60 62" class="w-20 h-20 sm:w-24 sm:h-24">
@@ -409,22 +411,22 @@
               <circle cx="24.5" cy="11.5" r="4.5" fill="#fda4af" opacity="0.9"/>
             </g>
           </svg>
-          <span class="pixel-font text-base sm:text-lg text-[#9fb0d9] tracking-widest -mt-0.5">1P STICK</span>
+          <span class="pixel-font text-[9px] sm:text-xs text-[#9fb0d9] tracking-widest -mt-0.5 whitespace-nowrap">1P STICK</span>
         </button>
 
         <!-- Larger Glowing Insert Coin Plate -->
-        <button id="fakeCoinBtn" class="px-btn flex flex-col items-center justify-center px-4 py-3 sm:px-5 sm:py-3.5 bg-[#230c18] border-2 border-[#ff5c8a] text-[#ff5c8a] shadow-[0_0_18px_rgba(255,92,138,0.42)]" title="Insert coin chime!">
-          <span class="w-2.5 h-8 bg-[#070205] border border-[#ff5c8a]/70 mb-2"></span>
-          <span class="pixel-font text-base sm:text-lg tracking-wider leading-snug text-center">INSERT<br/>COIN</span>
+        <button id="fakeCoinBtn" class="px-btn flex flex-col items-center justify-center px-3.5 py-2.5 sm:px-5 sm:py-3.5 bg-[#230c18] border-2 border-[#ff5c8a] text-[#ff5c8a] shadow-[0_0_18px_rgba(255,92,138,0.42)]" title="Insert coin chime!">
+          <span class="w-2.5 h-8 bg-[#070205] border border-[#ff5c8a]/70 mb-1.5"></span>
+          <span class="pixel-font text-[9px] sm:text-xs tracking-wider leading-snug text-center whitespace-nowrap">INSERT<br/>COIN</span>
         </button>
 
         <!-- Larger 2 Angled Arcade Action Buttons (A & B) -->
-        <div class="flex flex-col items-center gap-2">
+        <div class="flex flex-col items-center gap-1.5">
           <div class="flex items-end gap-4 sm:gap-5">
             <button id="fakeBtnA" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#ffd166] text-[#3a2600] text-2xl sm:text-3xl font-bold" title="Arcade A button">A</button>
             <button id="fakeBtnB" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#34f59f] text-[#05301e] text-2xl sm:text-3xl font-bold mb-3" title="Arcade B button">B</button>
           </div>
-          <span class="pixel-font text-base sm:text-lg text-[#9fb0d9] tracking-widest">FIRE · JUMP</span>
+          <span class="pixel-font text-[9px] sm:text-xs text-[#9fb0d9] tracking-wider whitespace-nowrap">FIRE · JUMP</span>
         </div>
       </div>
     </footer>
@@ -698,7 +700,7 @@
       if (sBtn) sBtn.textContent = state.sound ? "SFX: ON" : "SFX: OFF";
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === state.tab;
-        btn.className = "nav-btn py-1.5 sm:py-2 rounded-sm text-base sm:text-lg font-bold tracking-wide flex flex-col items-center gap-0.5 border-2 transition-all " +
+        btn.className = "nav-btn py-1.5 px-0.5 rounded-sm text-sm sm:text-base font-bold tracking-tight flex flex-col items-center justify-center leading-tight border-2 transition-all " +
           (active
             ? "bg-[#12263f] border-[#38e8ff] text-[#38e8ff] shadow-[0_0_12px_rgba(56,232,255,0.38),0_3px_0_#081829]"
             : "bg-[#151e36] border-[#2a3a63] text-[#8899c2] shadow-[0_3px_0_#090d1a] hover:text-[#eef3ff]");
@@ -707,6 +709,8 @@
       const root = document.getElementById("mainView");
       if (state.tab === "ship" || state.tab === "trophy" || state.tab === "wall") {
         root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-0";
+      } else if (state.tab === "quiz") {
+        root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-2.5 sm:p-3 gap-2";
       } else {
         root.className = "crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3";
       }
@@ -722,6 +726,12 @@
         setTimeout(() => {
           const r = document.getElementById("rocketAnchor");
           if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "auto", block: "center" });
+        }, 0);
+      }
+      if (state.tab === "quiz") {
+        setTimeout(() => {
+          const qh = document.getElementById("quizHistoryBox");
+          if (qh) qh.scrollTop = qh.scrollHeight;
         }, 0);
       }
     }
@@ -841,11 +851,35 @@
           ? `<span class="text-lg font-bold text-[#ff5c8a]">1 LIFE</span>`
           : `<span class="text-lg font-bold text-[#34f59f]">DRILL ∞</span>`;
 
+      // Optional context chunks when starting in LAST 25+5 mode so the user sees where they're jumping in
+      const contextChunks = [];
+      if (quiz.startIdx > 0) {
+        const ctxStart = Math.max(0, quiz.startIdx - 15);
+        for (let s = ctxStart; s < quiz.startIdx; s += CHUNK_SIZE) {
+          contextChunks.push({
+            startPos: s + 1,
+            endPos: Math.min(quiz.startIdx, s + CHUNK_SIZE),
+            digits: PI_2000.slice(s, Math.min(quiz.startIdx, s + CHUNK_SIZE)),
+          });
+        }
+      }
+      const contextHtml = contextChunks.length ? `
+        <div class="space-y-0.5 mb-1.5 pb-1.5 border-b border-dashed border-[#38e8ff]/45">
+          <div class="text-xs text-[#38e8ff] font-bold tracking-wider text-right opacity-80">PREVIOUS CONTEXT</div>
+          ${contextChunks.map(h => `
+            <div class="flex items-center justify-between px-1 opacity-55">
+              <span class="text-base text-[#8899c2]">#${h.startPos}–${h.endPos}</span>
+              <span class="text-2xl sm:text-3xl font-bold tracking-[0.2em] text-[#9fb0d9]">${h.startPos === 1 ? `<span class="text-[#8899c2] mr-0.5">3.</span>` : ""}${h.digits}</span>
+            </div>
+          `).join("")}
+        </div>
+      ` : "";
+
       // Split entered digits into completed 5-digit chunks (history) + current active chunk
       const enteredLen = quiz.cursor - quiz.startIdx;
       const fullChunkCount = Math.floor(enteredLen / CHUNK_SIZE);
       const historyChunks = [];
-      for (let c = Math.max(0, fullChunkCount - 3); c < fullChunkCount; c++) {
+      for (let c = 0; c < fullChunkCount; c++) {
         const s = quiz.startIdx + c * CHUNK_SIZE;
         historyChunks.push({
           startPos: s + 1,
@@ -861,7 +895,7 @@
 
       const historyHtml = historyChunks.map((h, i) => {
         const isFresh = justWonChunk && h.isNewest;
-        const opacity = i === historyChunks.length - 1 ? "opacity-95" : i === historyChunks.length - 2 ? "opacity-65" : "opacity-40";
+        const opacity = i === historyChunks.length - 1 ? "opacity-95" : i === historyChunks.length - 2 ? "opacity-70" : "opacity-45";
         const prefix = h.startPos === 1 ? "3." : "";
         return `
           <div class="flex items-center justify-between px-1 ${opacity} ${isFresh ? "chunk-slide-up" : ""}">
@@ -878,51 +912,51 @@
       let overlay = "";
       if (quiz.status === "won") {
         overlay = `
-          <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5">
+          <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5 flex-1 flex flex-col justify-center">
             <div class="pixel-title text-xl font-black text-[#34f59f]">★ STAGE CLEAR! ★</div>
             <div class="text-lg text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
             <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-2.5 rounded-sm">RUN IT BACK</button>
-              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-2.5 rounded-sm">NEXT 5 →</button>
+              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
+              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
             </div>
           </div>
         `;
       } else if (quiz.status === "lost") {
         overlay = `
-          <div class="px-box rounded-sm p-4 border-[#ff5c8a] text-center space-y-2.5">
+          <div class="px-box rounded-sm p-4 border-[#ff5c8a] text-center space-y-2.5 flex-1 flex flex-col justify-center">
             <div class="pixel-title text-xl font-black text-[#ff5c8a]">GAME OVER</div>
             <div class="text-lg text-[#eef3ff]">Reached digit #${quiz.cursor} (expected <span class="text-[#ffd166] font-bold">${expected}</span>, pressed ${quiz.lastWrong})</div>
             <div class="text-base text-[#ffadc4]">Chunk #${Math.floor(quiz.cursor / 5) + 1} marked as Needs Polish</div>
-            <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-bold text-xl py-2.5 rounded-sm">TRY AGAIN</button>
+            <button id="retryQuizBtn" class="px-btn w-full bg-[#38e8ff] text-[#041920] font-bold text-xl py-3 rounded-sm">TRY AGAIN</button>
           </div>
         `;
       }
 
       return `
         <!-- Mode Picker -->
-        <section class="space-y-1.5">
+        <section class="shrink-0 space-y-1">
           <div class="flex gap-1.5">
             ${[
               ["sudden", "SUDDEN DEATH"],
               ["hearts", "3 HEARTS"],
               ["drill", "DRILL"],
             ].map(([id, label]) => `
-              <button data-mode="${id}" class="mode-btn px-btn flex-1 py-2 rounded-sm text-base sm:text-lg font-bold ${
+              <button data-mode="${id}" class="mode-btn px-btn flex-1 py-1.5 rounded-sm text-base sm:text-lg font-bold ${
                 state.quizMode === id ? "bg-[#ffd166] text-[#1d1400]" : "bg-[#16203a] text-[#8899c2]"
               }">${label}</button>
             `).join("")}
           </div>
-          <div class="px-box rounded-sm px-3 py-1.5 text-base sm:text-lg text-[#9fb0d9] text-center border-[#2a3a63]/80">
+          <div class="px-box rounded-sm px-3 py-1 text-base text-[#9fb0d9] text-center border-[#2a3a63]/80">
             ${modeDescs[state.quizMode]}
           </div>
         </section>
 
         <!-- Scope + Hearts -->
-        <section class="flex items-center justify-between gap-2 text-base sm:text-lg">
+        <section class="shrink-0 flex items-center justify-between gap-2 text-base sm:text-lg">
           <div class="flex gap-1.5">
             <button data-scope="full" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
               state.quizScope === "full" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
-            }">FULL 3.</button>
+            }">FULL RUN</button>
             <button data-scope="recent" class="scope-btn px-2.5 py-1 rounded-sm border font-bold ${
               state.quizScope === "recent" ? "border-[#38e8ff] bg-[#16203a] text-[#38e8ff]" : "border-[#2a3a63] text-[#8899c2]"
             }">LAST 25+5</button>
@@ -930,37 +964,40 @@
           <div class="flex items-center gap-1">${heartsHtml}</div>
         </section>
 
-        <!-- Multi-Row Live Digit Entry Screen -->
-        <section id="quizScreen" class="px-box rounded-sm p-3 space-y-2 ${quiz.shake ? "do-shake" : ""}">
-          <div class="flex justify-between items-center text-base sm:text-lg text-[#8899c2]">
+        <!-- Scrollable Multi-Row Live Digit Entry Screen -->
+        <section id="quizScreen" class="shrink-0 px-box rounded-sm p-2.5 space-y-1.5 ${quiz.shake ? "do-shake" : ""}">
+          <div class="flex justify-between items-center text-base text-[#8899c2]">
             <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
             ${justWonChunk ? `<span class="text-[#34f59f] font-bold animate-pulse">★ +5 CLEAN!</span>` : `<span class="text-[#ffd166] font-bold">${doneInRun} / ${totalInRun}</span>`}
           </div>
-          <div class="h-[172px] sm:h-[192px] rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 py-2 flex flex-col justify-end overflow-hidden ${justWonChunk ? "chunk-win-flash" : ""}">
-            ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
-            <div class="flex items-center justify-between px-1 min-h-[52px]">
-              <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
-              <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
-                ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
-                <span class="text-[#34f59f]">${activeDigits}</span>
-                <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+          <div id="quizHistoryBox" class="h-[148px] sm:h-[168px] rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 py-2 overflow-y-auto flex flex-col justify-start ${justWonChunk ? "chunk-win-flash" : ""}">
+            <div class="mt-auto space-y-0.5">
+              ${contextHtml}
+              ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
+              <div class="flex items-center justify-between px-1 min-h-[48px]">
+                <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
+                <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
+                  ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
+                  <span class="text-[#34f59f]">${activeDigits}</span>
+                  <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+                </div>
               </div>
             </div>
           </div>
-          <div class="h-2.5 bg-[#080c18] rounded-sm overflow-hidden">
+          <div class="h-2 bg-[#080c18] rounded-sm overflow-hidden">
             <div class="h-full bg-[#38e8ff] transition-all duration-150" style="width:${pct}%"></div>
           </div>
         </section>
 
         ${overlay || `
-        <!-- Square Chunky Arcade Numpad -->
-        <section class="grid grid-cols-3 gap-2 pt-1 max-w-[290px] sm:max-w-[320px] mx-auto w-full">
+        <!-- Full-Area Chunky Arcade Numpad (fills remaining space between entry box and page tabs) -->
+        <section class="flex-1 min-h-0 grid grid-cols-3 grid-rows-4 gap-2 w-full">
           ${[1,2,3,4,5,6,7,8,9].map(n => `
-            <button data-digit="${n}" class="pad-btn px-btn aspect-square w-full rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
+            <button data-digit="${n}" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
           `).join("")}
-          <button id="peekHintBtn" class="px-btn aspect-square w-full rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
-          <button data-digit="0" class="pad-btn px-btn aspect-square w-full rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
-          <button id="retryQuizBtn" class="px-btn aspect-square w-full rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
+          <button id="peekHintBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
+          <button data-digit="0" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
+          <button id="retryQuizBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
         </section>
         `}
       `;
@@ -1769,14 +1806,77 @@
       };
     }
 
+    // Full virtual-screen pixelated mosaic wipe on tab switches
+    function runScreenPixelTransition() {
+      const wrap = document.getElementById("crtScreenWrap");
+      if (!wrap || !wrap.getBoundingClientRect) return;
+      const old = document.getElementById("crtMosaicCanvas");
+      if (old) old.remove();
+
+      const rect = wrap.getBoundingClientRect();
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+
+      const cv = document.createElement("canvas");
+      cv.id = "crtMosaicCanvas";
+      cv.width = w;
+      cv.height = h;
+      cv.style.position = "absolute";
+      cv.style.inset = "0";
+      cv.style.width = "100%";
+      cv.style.height = "100%";
+      cv.style.pointerEvents = "none";
+      cv.style.zIndex = "45";
+      cv.style.imageRendering = "pixelated";
+      wrap.appendChild(cv);
+
+      const ctx = cv.getContext("2d");
+      if (!ctx) { cv.remove(); return; }
+
+      const palette = ["#070b16", "#10172b", "#16203a", "#1e3a5f", "#38e8ff", "#ffd166", "#34f59f"];
+      const steps = [48, 36, 26, 18, 12, 6];
+      const opacities = [0.96, 0.9, 0.78, 0.56, 0.34, 0.14];
+
+      let frame = 0;
+      const draw = () => {
+        if (frame >= steps.length) { cv.remove(); return; }
+        const block = steps[frame];
+        const cols = Math.ceil(w / block);
+        const rows = Math.ceil(h / block);
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = opacities[frame];
+        ctx.imageSmoothingEnabled = false;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const hash = (r * 31 + c * 17 + frame * 13) % 19;
+            let color = palette[0];
+            if (hash === 0) color = palette[4]; // cyan pixel glint
+            else if (hash === 1) color = palette[5]; // gold glint
+            else if (hash === 2) color = palette[6]; // emerald glint
+            else if (hash < 7) color = palette[3];
+            else if (hash < 13) color = palette[2];
+            else color = palette[1];
+            ctx.fillStyle = color;
+            ctx.fillRect(c * block, r * block, block - 1, block - 1);
+          }
+        }
+        frame++;
+        setTimeout(draw, 44);
+      };
+      draw();
+    }
+
     // Global controls
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.onclick = () => {
+        const nextTab = btn.dataset.tab;
+        const changed = nextTab !== state.tab;
         playBlip();
-        state.tab = btn.dataset.tab;
+        state.tab = nextTab;
         if (state.tab === "quiz" && !quiz) resetQuizSession();
         saveState();
         render();
+        if (changed) runScreenPixelTransition();
       };
     });
 
