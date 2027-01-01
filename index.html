@@ -503,6 +503,7 @@
 
     // Active quiz session (ephemeral)
     let quiz = null;
+    let wallZoomAnim = null;
     function resetQuizSession() {
       const targetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
       const startIdx = state.quizScope === "recent" ? Math.max(0, targetEnd - 30) : 0;
@@ -650,7 +651,7 @@
       });
 
       const root = document.getElementById("mainView");
-      if (state.tab === "ship" || state.tab === "trophy") {
+      if (state.tab === "ship" || state.tab === "trophy" || state.tab === "wall") {
         root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-0";
       } else {
         root.className = "crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3";
@@ -893,6 +894,9 @@
       }
 
       const isFull = state.wallMode !== "big3";
+      const animClass = wallZoomAnim === "in" ? "pixel-zoom-in" : wallZoomAnim === "out" ? "pixel-zoom-out" : "";
+      wallZoomAnim = null;
+
       const chunksHtml = [];
       for (let i = 0; i < TOTAL_CHUNKS; i++) {
         const seq = chunkDigits(i);
@@ -905,32 +909,51 @@
           cls = "chunk-active";
         }
         const cellStyle = isFull
-          ? "py-1 px-0 text-sm sm:text-base md:text-lg tracking-[0.04em]"
-          : "py-2.5 sm:py-3 px-1 text-2xl sm:text-4xl tracking-[0.12em]";
+          ? "wall-cell-full tracking-[0.02em]"
+          : "py-2.5 sm:py-3 px-1 text-2xl sm:text-4xl tracking-[0.12em] leading-tight";
         chunksHtml.push(`
-          <button data-chunk="${i}" class="chunk-cell num-wall-font ${cls} ${cellStyle} text-center font-bold relative leading-tight m-0 rounded-none border-0 outline-none">
-            ${seq}${hasEgg ? `<span class="absolute top-0 right-0.5 ${isFull ? "text-[8px]" : "text-xs"} text-[#38e8ff]" title="Contains a Pi Easter Egg!">★</span>` : ""}
+          <button data-chunk="${i}" class="chunk-cell num-wall-font ${cls} ${cellStyle} text-center font-bold relative m-0 rounded-none outline-none">
+            ${seq}${hasEgg ? `<span class="absolute top-0 right-0.5 ${isFull ? "text-[7px] leading-none" : "text-xs"} text-[#38e8ff]" title="Contains a Pi Easter Egg!">★</span>` : ""}
           </button>
         `);
       }
 
       return `
-        <section class="px-box p-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-black pixel-font">
-            <span class="text-[#ffd166]">■GOLD ${solidGold}</span>
-            <span class="text-[#ff5c8a]">■POL ${needsPolish}</span>
-            <span class="text-[#38e8ff]">■ACT</span>
-            <span class="text-[#38e8ff]">★EGG</span>
+        <div class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+          <!-- Fixed Expanded Legend + Single Zoom Toggle -->
+          <section class="shrink-0 bg-[#080d1e] border-b-2 border-[#2a3a63] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-base sm:text-lg font-bold leading-none">
+              <span class="inline-flex items-center gap-1.5 text-[#ffd166]">
+                <span class="inline-block w-3 h-3 bg-[#ffd166] border border-[#fff2b2] shrink-0"></span>
+                <span>SOLID GOLD: ${solidGold}</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[#ff5c8a]">
+                <span class="inline-block w-3 h-3 bg-[#ff5c8a]/35 border border-dashed border-[#ff5c8a] shrink-0"></span>
+                <span>NEEDS POLISH: ${needsPolish}</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[#38e8ff]">
+                <span class="inline-block w-3 h-3 bg-[#38e8ff]/40 border border-[#38e8ff] shrink-0"></span>
+                <span>ACTIVE SET</span>
+              </span>
+              <span class="inline-flex items-center gap-1 text-[#38e8ff]">
+                <span class="inline-flex items-center justify-center leading-none text-sm">★</span>
+                <span>EASTER EGG</span>
+              </span>
+            </div>
+            <button id="wallZoomToggle" class="px-btn shrink-0 text-base sm:text-lg font-bold px-3 py-1 rounded-sm ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#ffd166] text-[#221700]"}">
+              ${isFull ? "🔍 ZOOM IN" : "🔍 ZOOM OUT"}
+            </button>
+          </section>
+
+          ${inspector ? `<div class="shrink-0 px-2 pt-2">${inspector}</div>` : ""}
+
+          <!-- Wall Grid Area (No scroll in zoomed-out FULL 2K mode!) -->
+          <div class="flex-1 min-h-0 w-full ${isFull ? "overflow-hidden p-1" : "overflow-y-auto p-2"}">
+            <section class="border-2 border-[#2a3a63] bg-[#060914] ${animClass} ${isFull ? "wall-grid-full" : "grid grid-cols-3 gap-0 w-full"}">
+              ${chunksHtml.join("")}
+            </section>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="wallFullBtn" class="px-btn text-base sm:text-lg font-bold px-2.5 py-0.5 ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#16203a] text-[#8899c2]"}">FULL 2K</button>
-            <button id="wallBig3Btn" class="px-btn text-base sm:text-lg font-bold px-2.5 py-0.5 ${!isFull ? "bg-[#ffd166] text-[#221700]" : "bg-[#16203a] text-[#8899c2]"}">BIG 3-COL</button>
-          </div>
-        </section>
-        ${inspector}
-        <section class="border-2 border-[#2a3a63] bg-[#060914] p-0.5 ${isFull ? "wall-grid-full" : "grid grid-cols-3 gap-0"}">
-          ${chunksHtml.join("")}
-        </section>
+        </div>
       `;
     }
 
@@ -1476,17 +1499,16 @@
         render();
       };
 
-      const wallFullBtn = document.getElementById("wallFullBtn");
-      if (wallFullBtn) wallFullBtn.onclick = () => {
+      const wallZoomToggle = document.getElementById("wallZoomToggle");
+      if (wallZoomToggle) wallZoomToggle.onclick = () => {
         playBlip();
-        state.wallMode = "full";
-        saveState();
-        render();
-      };
-      const wallBig3Btn = document.getElementById("wallBig3Btn");
-      if (wallBig3Btn) wallBig3Btn.onclick = () => {
-        playBlip();
-        state.wallMode = "big3";
+        if (state.wallMode === "big3") {
+          state.wallMode = "full";
+          wallZoomAnim = "out";
+        } else {
+          state.wallMode = "big3";
+          wallZoomAnim = "in";
+        }
         saveState();
         render();
       };
