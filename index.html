@@ -1774,15 +1774,12 @@
         return;
       }
 
-      // Each frame steps actual pixel block size up (out), swaps content at peak pixelation, then steps back down (in)
+      // Snappy arcade pixelate curve (fast out, swap at peak, crisp step back in)
       const frames = [
-        { cell: 4,  rad: 2,  op: 0.98, ms: 46 },
-        { cell: 8,  rad: 4,  op: 0.95, ms: 48 },
-        { cell: 14, rad: 7,  op: 0.90, ms: 52 },
-        { cell: 22, rad: 11, op: 0.82, ms: 56, swap: true },
-        { cell: 14, rad: 7,  op: 0.90, ms: 52 },
-        { cell: 8,  rad: 4,  op: 0.95, ms: 48 },
-        { cell: 4,  rad: 2,  op: 0.98, ms: 46 },
+        { cell: 6,  rad: 3,  op: 0.96, ms: 24 },
+        { cell: 14, rad: 7,  op: 0.86, ms: 28, swap: true },
+        { cell: 10, rad: 5,  op: 0.92, ms: 26 },
+        { cell: 4,  rad: 2,  op: 0.98, ms: 22 },
         { cell: 0,  rad: 0,  op: 1.0,  ms: 0, done: true },
       ];
 
