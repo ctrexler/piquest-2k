@@ -1351,6 +1351,19 @@
     let quizStarted = false;      // Ephemeral flag to show Quiz setup screen before numpad & pi box
     let expandedHubStat = null;   // Ephemeral expanded stat card on Home Base
     let celebratingTrophies = []; // Ephemeral newly earned trophies to celebrate when opening Trophy Room
+    const DEMO_BACKUP_KEY = "piquest_2k_pre_demo_v1";
+    let inMemoryPreDemoSnapshot = null;
+    function exportSaveBackup() {
+      const data = { ...state };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "piquest-2k-save.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("SAVE EXPORTED (.JSON)", "#ffd166");
+    }
     let state = loadState();
     function loadState() {
       try {
@@ -2459,6 +2472,7 @@
               <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
               <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
             </div>
+            <button id="quizExportBtn" class="px-btn w-full bg-[#12263f] text-[#38e8ff] font-bold text-base sm:text-lg py-2 rounded-sm">💾 SAVE BACKUP (.JSON)</button>
           </div>
         `;
       } else if (quiz.status === "lost") {
@@ -3988,24 +4002,46 @@
       };
 
       const eBtn = document.getElementById("exportBtn");
-      if (eBtn) eBtn.onclick = () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "piquest-2k-save.json";
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast("SAVE EXPORTED (.JSON)", "#ffd166");
-      };
+      if (eBtn) eBtn.onclick = exportSaveBackup;
+
+      const qeBtn = document.getElementById("quizExportBtn");
+      if (qeBtn) qeBtn.onclick = exportSaveBackup;
 
       const demoToggle = document.getElementById("demoModeToggle");
       if (demoToggle) demoToggle.onclick = () => {
         playBlip();
-        state.demoMode = !state.demoMode;
-        if (!state.demoMode) shipTestExtraDigits = 0;
-        saveState();
-        showToast(state.demoMode ? "🧪 DEMO MODE: ON" : "FINAL APP MODE (DEMO OFF)", state.demoMode ? "#ff85d0" : "#34f59f");
+        if (!state.demoMode) {
+          // Turning Demo Mode ON: snapshot user's real progress so turning OFF restores it
+          const snap = JSON.stringify({ ...state, demoMode: false });
+          inMemoryPreDemoSnapshot = snap;
+          try { localStorage.setItem(DEMO_BACKUP_KEY, snap); } catch {}
+          state.demoMode = true;
+          saveState();
+          showToast("🧪 DEMO MODE: ON (SAVE BACKED UP)", "#ff85d0");
+        } else {
+          // Turning Demo Mode OFF: restore user's last saved real progress
+          let rawSnap = inMemoryPreDemoSnapshot;
+          try { rawSnap = rawSnap || localStorage.getItem(DEMO_BACKUP_KEY); } catch {}
+          if (rawSnap) {
+            try {
+              const restored = { ...makeDefaultState(), ...JSON.parse(rawSnap) };
+              restored.demoMode = false;
+              restored.peek = false;
+              state = restored;
+            } catch {
+              state.demoMode = false;
+            }
+          } else {
+            state.demoMode = false;
+          }
+          inMemoryPreDemoSnapshot = null;
+          try { localStorage.removeItem(DEMO_BACKUP_KEY); } catch {}
+          shipTestExtraDigits = 0;
+          celebratingTrophies = [];
+          wallInfoExpanded = false;
+          saveState();
+          showToast("REAL SAVE RESTORED (DEMO OFF)", "#34f59f");
+        }
         render();
       };
     }
