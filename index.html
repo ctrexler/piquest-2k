@@ -919,6 +919,26 @@
       box-shadow: 0 0 14px rgba(56,232,255,0.55), inset 0 0 8px rgba(56,232,255,0.25) !important;
     }
 
+    /* Keep Quiz Setup screen crisp & fit entirely without scrolling */
+    #crtScreenWrap .quiz-setup-hdr   { font-size: 0.72rem; line-height: 1.15; }
+    #crtScreenWrap .quiz-setup-title { font-size: 0.78rem; line-height: 1.15; }
+    #crtScreenWrap .quiz-setup-desc  { font-size: 1.02rem; line-height: 1.06; }
+    #crtScreenWrap .quiz-setup-badge { font-size: 0.92rem; line-height: 1; }
+    #crtScreenWrap .quiz-setup-ico   { font-size: 1.65rem; line-height: 1; }
+    #crtScreenWrap .quiz-setup-range { font-size: 1.08rem; line-height: 1.08; }
+    #crtScreenWrap .quiz-setup-sub   { font-size: 0.94rem; line-height: 1.05; }
+    #crtScreenWrap .quiz-setup-cp    { font-size: 0.98rem; line-height: 1.08; }
+    @media (min-width: 640px) {
+      #crtScreenWrap .quiz-setup-hdr   { font-size: 0.8rem; }
+      #crtScreenWrap .quiz-setup-title { font-size: 0.92rem; }
+      #crtScreenWrap .quiz-setup-desc  { font-size: 1.14rem; }
+      #crtScreenWrap .quiz-setup-badge { font-size: 1.0rem; }
+      #crtScreenWrap .quiz-setup-ico   { font-size: 1.95rem; }
+      #crtScreenWrap .quiz-setup-range { font-size: 1.2rem; }
+      #crtScreenWrap .quiz-setup-sub   { font-size: 1.04rem; }
+      #crtScreenWrap .quiz-setup-cp    { font-size: 1.08rem; }
+    }
+
     /* Arcade CRT large-text scale boost (compensates for VT323's small x-height across all tabs) */
     #crtScreenWrap .text-\[10px\] { font-size: 1.08rem; line-height: 1.15; }
     #crtScreenWrap .text-xs       { font-size: 1.22rem; line-height: 1.16; }
@@ -1491,6 +1511,7 @@
         quizMode: "hearts", // choice | drill | hearts | warp | frontier | sudden
         quizScope: "full",  // full | recent
         fullRunCheckpoints: false,
+        lastBackupDate: new Date().toISOString().slice(0, 10),
         selectedChunk: null,
         mapSeenDigits: null,
         seenTrophyTiers: null,
@@ -1509,6 +1530,8 @@
     const DEMO_BACKUP_KEY = "piquest_2k_pre_demo_v1";
     let inMemoryPreDemoSnapshot = null;
     function exportSaveBackup() {
+      state.lastBackupDate = new Date().toISOString().slice(0, 10);
+      saveState();
       const data = { ...state };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1518,6 +1541,11 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast("SAVE EXPORTED (.JSON)", "#ffd166");
+      render();
+    }
+    function needsWeeklyBackup() {
+      if (!state.lastBackupDate) return true;
+      return getDaysSince(state.lastBackupDate) >= 7;
     }
     let state = loadState();
     function loadState() {
@@ -1543,7 +1571,7 @@
     }
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, peek: false }));
       } catch {
         // Preview iframes may block localStorage; keep state in memory.
       }
@@ -2380,8 +2408,9 @@
               <span>SOUND FX</span>
               <span class="${state.sound ? "text-[#34f59f]" : "text-[#ff85a7]"}">${state.sound ? "ON" : "OFF"}</span>
             </button>
-            <button id="exportBtn" class="px-btn w-full bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-2 rounded-sm">
-              💾 SAVE BACKUP (.JSON)
+            <button id="exportBtn" class="relative px-btn w-full bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-2 rounded-sm flex items-center justify-center gap-2">
+              <span>💾 SAVE BACKUP (.JSON)</span>
+              ${needsWeeklyBackup() ? `<span class="inline-flex items-center gap-1 text-xs font-black px-1.5 py-0.5 rounded-full bg-[#ff5c8a] text-white animate-pulse">DUE</span>` : ""}
             </button>
             <button id="importSaveBtn" class="px-btn w-full bg-[#16203a] text-[#38e8ff] text-base sm:text-lg font-bold py-2 rounded-sm">
               📂 IMPORT BACKUP (.JSON)
@@ -2438,14 +2467,16 @@
             </div>
 
             ${hubGuessOpen && !state.peek ? `
-              <!-- Square 3x4 Guess Keypad (matches Quiz numpad!) -->
-              <div class="w-full max-w-[216px] sm:max-w-[240px] p-1.5 rounded-sm bg-[#060a18] border-2 border-[#2a3a63] grid grid-cols-3 gap-1.5">
+              <!-- Tap-outside backdrop to close Guess Pad -->
+              <div id="hubGuessBackdrop" class="fixed inset-0 z-10 bg-black/35"></div>
+              <!-- Larger Square 3x4 Guess Keypad (matches Quiz numpad!) -->
+              <div class="relative z-20 w-full max-w-[290px] sm:max-w-[330px] p-2 rounded-sm bg-[#060a18] border-2 border-[#38e8ff]/70 shadow-[0_0_24px_rgba(0,0,0,0.85)] grid grid-cols-3 gap-2">
                 ${[1,2,3,4,5,6,7,8,9].map(n => `
-                  <button data-hub-guess="${n}" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-3xl sm:text-4xl font-bold rounded-sm flex items-center justify-center leading-none">${n}</button>
+                  <button data-hub-guess="${n}" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl sm:text-5xl font-bold rounded-sm flex items-center justify-center leading-none">${n}</button>
                 `).join("")}
-                <button id="hubGuessBack" class="px-btn aspect-square bg-[#10172b] text-[#ffd166] text-xl sm:text-2xl font-bold rounded-sm flex items-center justify-center leading-none">⌫</button>
-                <button data-hub-guess="0" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-3xl sm:text-4xl font-bold rounded-sm flex items-center justify-center leading-none">0</button>
-                <button id="hubGuessClear" class="px-btn aspect-square bg-[#10172b] text-[#ff5c8a] text-base sm:text-lg font-bold rounded-sm flex items-center justify-center leading-none">CLR</button>
+                <button id="hubGuessBack" class="px-btn aspect-square bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold rounded-sm flex items-center justify-center leading-none">⌫</button>
+                <button data-hub-guess="0" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-4xl sm:text-5xl font-bold rounded-sm flex items-center justify-center leading-none">0</button>
+                <button id="hubGuessClear" class="px-btn aspect-square bg-[#10172b] text-[#ff5c8a] text-lg sm:text-xl font-bold rounded-sm flex items-center justify-center leading-none">CLR</button>
               </div>
             ` : ""}
           </div>
@@ -2456,8 +2487,9 @@
               <button id="goQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-xl sm:text-2xl py-3 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.28)]">
                 ▶ PLAY QUIZ
               </button>
-              <button id="hubSettingsBtn" class="px-btn w-full bg-[#16203a] text-[#dce8ff] font-black text-base sm:text-lg py-2.5 rounded-sm tracking-widest border border-[#2a3a63]">
+              <button id="hubSettingsBtn" class="relative px-btn w-full bg-[#16203a] text-[#dce8ff] font-black text-base sm:text-lg py-2.5 rounded-sm tracking-widest border border-[#2a3a63]">
                 ⚙ SETTINGS
+                ${needsWeeklyBackup() ? `<span class="absolute top-1.5 right-2.5 w-3 h-3 rounded-full bg-[#ff5c8a] border-2 border-[#070b16] shadow-[0_0_8px_#ff5c8a] animate-pulse" title="Backup recommended (7+ days)"></span>` : ""}
               </button>
             </div>
           ` : ""}
@@ -2484,12 +2516,12 @@
 
       const fullTargetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
       const modeDescs = {
-        choice:   "Pick the right 5-digit chunk from 3 choices.",
-        drill:    "Unlimited tries with instant digit coaching.",
+        choice:   "Pick the right chunk from 3 choices.",
+        drill:    "Unlimited tries with instant coaching.",
         hearts:   "3 mistakes allowed per run.",
-        warp:     "Cold drop from a random 5-digit anchor.",
-        frontier: `Last 100 digits, Sudden Death. Unlocks Next 5!`,
-        sudden:   `Full run #1–#${fullTargetEnd}, no hints. Unlocks Next 5!`,
+        warp:     "Cold drop from a random anchor.",
+        frontier: "Last 100 digits, Sudden Death, no hints.",
+        sudden:   `Full run #1–#${fullTargetEnd}, no hints.`,
       };
       const modeIcons = {
         choice:   { icon: "🎯", cls: "quiz-ico-choice" },
@@ -2511,104 +2543,114 @@
           const ic = modeIcons[id];
           const isFinal = tier === "final";
           const isChallenge = tier === "challenge";
-          const glowBar = active
+          const cardStyle = active
             ? (isChallenge
-                ? "border-b-[3px] border-[#ff5c8a] bg-gradient-to-r from-transparent via-[#ff5c8a]/18 to-transparent"
+                ? "border border-[#ff5c8a] bg-[#ff5c8a]/16 shadow-[0_0_10px_rgba(255,92,138,0.22)]"
                 : isFinal
-                  ? "border-b-[3px] border-[#38e8ff] bg-gradient-to-r from-transparent via-[#38e8ff]/18 to-transparent"
-                  : isRight
-                    ? "border-b-[3px] border-[#ffd166] bg-gradient-to-l from-[#ffd166]/16 to-transparent"
-                    : "border-b-[3px] border-[#ffd166] bg-gradient-to-r from-[#ffd166]/16 to-transparent")
-            : "border-b-[3px] border-transparent opacity-80 hover:opacity-100";
+                  ? "border border-[#38e8ff] bg-[#38e8ff]/16 shadow-[0_0_10px_rgba(56,232,255,0.22)]"
+                  : "border border-[#ffd166] bg-[#ffd166]/14 shadow-[0_0_8px_rgba(255,209,102,0.18)]")
+            : (isFinal || isChallenge
+                ? "border border-white/15 bg-white/[0.03] opacity-90 hover:opacity-100"
+                : "border border-[#2a3a63]/85 bg-[#0c1428]/75 opacity-90 hover:opacity-100");
           const activeTitleCol = isChallenge ? "text-[#ff85a7]" : isFinal ? "text-[#7ef2ff]" : "text-[#ffd166]";
           const activeBadgeCls = isChallenge ? "bg-[#ff5c8a] text-white" : isFinal ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#ffd166] text-[#1a1200]";
           return `
-            <button data-mode="${id}" class="mode-btn w-[96%] ${isCenter ? "mx-auto justify-center text-center" : isRight ? "ml-auto flex-row-reverse text-right" : "mr-auto text-left"} flex items-center gap-3 px-2.5 py-2 rounded-sm transition-all border-0 ${glowBar}">
-              <span class="shrink-0 text-3xl sm:text-4xl leading-none ${ic.cls}">${ic.icon}</span>
+            <button data-mode="${id}" class="mode-btn w-[94%] ${isCenter ? "mx-auto justify-center text-center" : isRight ? "ml-auto flex-row-reverse text-right" : "mr-auto text-left"} flex items-center gap-2.5 px-2.5 py-1 rounded-sm transition-all ${cardStyle}">
+              <span class="shrink-0 quiz-setup-ico ${ic.cls}">${ic.icon}</span>
               <div class="min-w-0">
-                <div class="flex items-center gap-2 ${isCenter ? "justify-center" : isRight ? "justify-end" : "justify-start"}">
-                  <span class="pixel-title text-xs sm:text-base font-black tracking-wide ${active ? activeTitleCol : accent}">${label}</span>
-                  ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full ${activeBadgeCls}">ON</span>` : ""}
+                <div class="flex flex-wrap items-center gap-1.5 ${isCenter ? "justify-center" : isRight ? "justify-end" : "justify-start"}">
+                  <span class="pixel-title quiz-setup-title font-black tracking-wide ${active ? activeTitleCol : accent}">${label}</span>
+                  ${active ? `<span class="quiz-setup-badge font-black px-1.5 py-0.5 rounded-full ${activeBadgeCls}">ON</span>` : ""}
                 </div>
-                <div class="text-xs sm:text-sm text-[#e6eeff] leading-tight mt-0.5">${modeDescs[id]}</div>
+                <div class="quiz-setup-desc text-[#e6eeff] mt-0.5">${modeDescs[id]}</div>
               </div>
             </button>
           `;
         };
 
         const rangeHeader = isRangePractice ? `
-              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] text-center tracking-[0.2em]">PRACTICE RANGE</div>
-              <div class="grid grid-cols-2 gap-2">
-                <button data-scope="full" class="scope-btn text-left px-2.5 py-1.5 rounded-sm border-b-[3px] transition-all ${
+              <div class="pixel-title quiz-setup-hdr font-black text-[#38e8ff] text-center tracking-[0.18em]">PRACTICE RANGE</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-scope="full" class="scope-btn text-left px-2 py-1 rounded-sm border transition-all ${
                   state.quizScope === "full"
                     ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
-                    : "border-transparent bg-white/5 text-[#a3b6e0]"
+                    : "border-[#2a3a63]/70 bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div class="text-sm sm:text-base font-black leading-tight">FULL RUN</div>
-                  <div class="text-xs text-[#dce8ff] leading-tight mt-0.5">All 3. to #${fullTargetEnd}</div>
+                  <div class="quiz-setup-range font-black">FULL RUN</div>
+                  <div class="quiz-setup-sub text-[#dce8ff]">3. to #${fullTargetEnd}</div>
                 </button>
-                <button data-scope="recent" class="scope-btn text-right px-2.5 py-1.5 rounded-sm border-b-[3px] transition-all ${
+                <button data-scope="recent" class="scope-btn text-right px-2 py-1 rounded-sm border transition-all ${
                   state.quizScope === "recent"
                     ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
-                    : "border-transparent bg-white/5 text-[#a3b6e0]"
+                    : "border-[#2a3a63]/70 bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div class="text-sm sm:text-base font-black leading-tight">LAST 25+5</div>
-                  <div class="text-xs text-[#dce8ff] leading-tight mt-0.5">Recent #${recentStart}–#${fullTargetEnd}</div>
+                  <div class="quiz-setup-range font-black">LAST 25+5</div>
+                  <div class="quiz-setup-sub text-[#dce8ff]">#${recentStart}–#${fullTargetEnd}</div>
                 </button>
               </div>
         ` : `
-              <div class="pixel-title text-xs font-black text-[#38e8ff] text-center tracking-[0.2em]">RANGE</div>
-              <div class="text-center px-2.5 py-1.5 rounded-sm bg-white/5 border-b-[2px] border-[#38e8ff]/60 text-sm text-[#dce8ff] font-bold">
+              <div class="pixel-title quiz-setup-hdr font-black text-[#38e8ff] text-center tracking-[0.18em]">RANGE</div>
+              <div class="text-center px-2 py-1 rounded-sm bg-white/5 border border-[#38e8ff]/50 quiz-setup-desc text-[#dce8ff] font-bold">
                 ${state.quizMode === "warp"
-                  ? `🌀 Random 25 digits (with 5-digit anchor) up to #${fullTargetEnd}`
+                  ? `🌀 Random 25 digits (with anchor) up to #${fullTargetEnd}`
                   : state.quizMode === "frontier"
-                    ? `🚀 Fixed: Last 100 digits (#${frontierStart}–#${fullTargetEnd})`
-                    : `💀 Fixed: Full Run (#1–#${fullTargetEnd})`}
+                    ? `🚀 Last 100 (#${frontierStart}–#${fullTargetEnd})`
+                    : `💀 Full Run (#1–#${fullTargetEnd})`}
               </div>
         `;
 
         return `
-          <div class="flex-1 min-h-0 w-full flex flex-col justify-between gap-2 px-1.5 sm:px-3 py-1.5 overflow-y-auto">
+          <div class="flex-1 min-h-0 w-full flex flex-col justify-between gap-1 px-1.5 sm:px-2.5 py-1 overflow-hidden">
             <!-- Top Range Selector -->
-            <section class="w-full shrink-0 space-y-1">
+            <section class="w-full shrink-0 space-y-0.5">
               ${rangeHeader}
             </section>
 
-            <!-- 3 Sections: Practice -> Final Quiz (Frontier) -> Full Run Challenge (Sudden Death) -->
-            <section class="w-full flex-1 flex flex-col justify-center gap-2 py-0.5">
-              <div class="pixel-title text-xs font-black text-[#34f59f] text-center tracking-[0.24em]">PRACTICE</div>
-              <div class="flex flex-col gap-1.5">
-                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]", "left", "practice")}
-                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]", "right", "practice")}
-                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]", "left", "practice")}
-                ${renderModeBtn("warp", "WARP DROP", "text-[#d98cff]", "right", "practice")}
+            <!-- 3 Sections: Practice -> Discovery Prompt -> Final Quiz & Full Run Challenge -->
+            <section class="w-full flex-1 min-h-0 flex flex-col justify-evenly py-0.5">
+              <div class="space-y-1">
+                <div class="pixel-title quiz-setup-hdr font-black text-[#34f59f] text-center tracking-[0.22em]">PRACTICE</div>
+                <div class="flex flex-col gap-1">
+                  ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]", "left", "practice")}
+                  ${renderModeBtn("drill", "DRILL", "text-[#34f59f]", "right", "practice")}
+                  ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]", "left", "practice")}
+                  ${renderModeBtn("warp", "WARP DROP", "text-[#d98cff]", "right", "practice")}
+                </div>
               </div>
 
-              <!-- Middle: Final Quiz (Frontier: Last 100, unlocks Next 5) -->
-              <div class="pt-3 mt-1 border-t border-white/10 space-y-1">
-                <div class="pixel-title text-xs font-black text-[#38e8ff] text-center tracking-[0.22em]">★ FINAL QUIZ ★</div>
-                ${renderModeBtn("frontier", "FRONTIER", "text-[#38e8ff]", "center", "final")}
-              </div>
-
-              <!-- Bottom: Full Run Challenge (Sudden Death w/ optional 50-digit Checkpoints, unlocks Next 5) -->
-              <div class="pt-3 mt-1 border-t border-white/10 space-y-1.5">
-                <div class="pixel-title text-xs font-black text-[#ff5c8a] text-center tracking-[0.2em]">☠ FULL RUN CHALLENGE ☠</div>
-                ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", "center", "challenge")}
-                <div class="flex justify-center">
-                  <button id="toggleCheckpointsBtn" class="px-btn px-3 py-1 rounded-sm text-xs sm:text-sm font-black tracking-wider border-2 ${
-                    state.fullRunCheckpoints
-                      ? "bg-[#34f59f]/18 border-[#34f59f] text-[#34f59f]"
-                      : "bg-[#10172b] border-[#2a3a63] text-[#a3b6e0]"
-                  }">
-                    ⚑ CHECKPOINTS (EVERY 50): ${state.fullRunCheckpoints ? "ON" : "OFF"}
-                  </button>
+              <!-- Discovery Mastery Prompt + Both Discovery Sections -->
+              <div class="pt-1.5 border-t border-white/15 space-y-1">
+                <div class="quiz-setup-desc text-center font-bold text-[#ffd166] px-1">
+                  To discover new chunks, prove your mastery in one of these modes:
+                </div>
+                <div class="space-y-0.5">
+                  <div class="pixel-title quiz-setup-hdr font-black text-[#38e8ff] text-center tracking-[0.18em]">★ FINAL QUIZ ★</div>
+                  ${renderModeBtn("frontier", "FRONTIER", "text-[#38e8ff]", "center", "final")}
+                </div>
+                <div class="pt-1 space-y-1">
+                  <div class="pixel-title quiz-setup-hdr font-black text-[#ff5c8a] text-center tracking-[0.16em]">☠ FULL RUN CHALLENGE ☠</div>
+                  ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", "center", "challenge")}
                 </div>
               </div>
             </section>
 
-            <!-- Big Start Button -->
-            <section class="w-full shrink-0 pt-1">
-              <button id="startQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-2xl sm:text-3xl py-3 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.3)]">
+            <!-- Checkpoints Toggle + Big Start Button -->
+            <section class="w-full shrink-0 pt-0.5 space-y-1.5">
+              ${(() => {
+                const cpApplies = ["hearts", "frontier", "sudden"].includes(state.quizMode);
+                return `
+                  <button id="toggleCheckpointsBtn" ${cpApplies ? "" : "disabled"} class="px-btn w-full py-1 rounded-sm quiz-setup-cp font-black tracking-wider border-2 ${
+                    !cpApplies
+                      ? "bg-[#090e1c] border-[#1f2c4a] text-[#607099] opacity-65 cursor-not-allowed"
+                      : state.fullRunCheckpoints
+                        ? "bg-[#34f59f]/18 border-[#34f59f] text-[#34f59f]"
+                        : "bg-[#10172b] border-[#2a3a63] text-[#a3b6e0]"
+                  }">
+                    ⚑ CHECKPOINTS (EVERY 50): ${cpApplies ? (state.fullRunCheckpoints ? "ON" : "OFF") : "N/A FOR THIS MODE"}
+                  </button>
+                `;
+              })()}
+              <button id="startQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-xl sm:text-2xl py-2 rounded-sm tracking-widest shadow-[0_0_20px_rgba(52,245,159,0.28)]">
                 ▶ START QUIZ
               </button>
             </section>
@@ -2616,12 +2658,13 @@
         `;
       }
 
+      const cpActive = state.fullRunCheckpoints && ["hearts", "frontier", "sudden"].includes(state.quizMode);
       const heartsHtml = state.quizMode === "hearts"
-        ? [0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
+        ? ([0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("") + (cpActive ? `<span class="text-xs font-bold text-[#34f59f] ml-1">CP50</span>` : ""))
         : state.quizMode === "sudden"
-          ? `<span class="text-xs sm:text-sm font-bold text-[#ff5c8a]">${state.fullRunCheckpoints ? "FULL RUN · CP50" : "FULL RUN · 1 LIFE"}</span>`
+          ? `<span class="text-xs sm:text-sm font-bold text-[#ff5c8a]">${cpActive ? "FULL RUN · CP50" : "FULL RUN · 1 LIFE"}</span>`
           : state.quizMode === "frontier"
-            ? `<span class="text-xs sm:text-sm font-bold text-[#38e8ff]">★ FINAL · 1 LIFE</span>`
+            ? `<span class="text-xs sm:text-sm font-bold text-[#38e8ff]">${cpActive ? "★ FINAL · CP50" : "★ FINAL · 1 LIFE"}</span>`
             : state.quizMode === "warp"
               ? `<span class="text-xs sm:text-sm font-bold text-[#d98cff]">WARP DROP</span>`
               : state.quizMode === "choice"
@@ -2676,9 +2719,9 @@
         const opacity = i === historyChunks.length - 1 ? "opacity-95" : i === historyChunks.length - 2 ? "opacity-70" : "opacity-45";
         const prefix = h.startPos === 1 ? "3." : "";
         return `
-          <div class="flex items-center justify-between px-1 ${opacity} ${isFresh ? "chunk-slide-up" : ""}">
-            <span class="text-base text-[#8899c2]">#${h.startPos}–${h.endPos}</span>
-            <span class="text-3xl sm:text-4xl font-bold tracking-[0.2em] ${isFresh ? "text-[#ffd166]" : "text-[#34f59f]"}">
+          <div class="flex items-center justify-end gap-2 px-1 ${opacity} ${isFresh ? "chunk-slide-up" : ""}">
+            <span class="text-[#8899c2]/70 shrink-0" style="font-size:0.82rem; line-height:1;">#${h.startPos}</span>
+            <span class="text-3xl sm:text-4xl font-bold tracking-[0.18em] leading-none ${isFresh ? "text-[#ffd166]" : "text-[#34f59f]"}">
               ${prefix ? `<span class="text-[#8899c2] mr-0.5">${prefix}</span>` : ""}${h.digits}
             </span>
           </div>
@@ -2689,11 +2732,11 @@
 
       let overlay = "";
       if (quiz.status === "won") {
-        const isFrontierWin = state.quizMode === "frontier" && quiz.mistakes === 0;
-        const isFullRunWin = state.quizMode === "sudden" && (state.fullRunCheckpoints || quiz.mistakes === 0);
+        const isFrontierWin = state.quizMode === "frontier" && (cpActive || quiz.mistakes === 0);
+        const isFullRunWin = state.quizMode === "sudden" && (cpActive || quiz.mistakes === 0);
         const canAdvance = isFrontierWin || isFullRunWin;
-        const winTitle = isFullRunWin ? "FULL RUN CLEAR!" : isFrontierWin ? "FRONTIER CLEAR!" : "PRACTICE CLEAR!";
-        const winSub = (state.quizMode === "sudden" && state.fullRunCheckpoints && quiz.checkpointReverts > 0)
+        const winTitle = isFullRunWin ? "FULL RUN MASTERED!" : isFrontierWin ? "FRONTIER MASTERED!" : "PRACTICE CLEAR!";
+        const winSub = (cpActive && quiz.checkpointReverts > 0)
           ? `Cleared to digit #${quiz.targetEnd} · ${quiz.checkpointReverts} checkpoint revert${quiz.checkpointReverts === 1 ? "" : "s"}`
           : `Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}`;
         overlay = `
@@ -2701,17 +2744,17 @@
             <div class="pixel-title text-xl font-black text-[#34f59f]">★ ${winTitle} ★</div>
             <div class="text-lg text-[#eef3ff]">${winSub}</div>
             ${canAdvance ? `
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
-                <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
+              <div class="grid grid-cols-1 gap-2 pt-1">
+                <button id="unlockNextBtn" class="px-btn w-full bg-[#ffd166] text-[#221700] font-black text-xl sm:text-2xl py-3 rounded-sm tracking-wide shadow-[0_0_20px_rgba(255,209,102,0.35)]">★ DISCOVER NEW CHUNK ★</button>
+                <button id="retryQuizBtn" class="px-btn w-full bg-[#16203a] text-[#eef3ff] font-bold text-base py-2 rounded-sm">RUN IT BACK</button>
               </div>
-              <div class="text-xs text-[#a3b6e0] font-bold">NEXT 5 saves progress &amp; exports .JSON backup</div>
+              <div class="text-xs text-[#a3b6e0] font-bold">Saves progress &amp; reveals your new chunk!</div>
             ` : `
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button id="backQuizSetupWinBtn" class="px-btn bg-[#16203a] text-[#38e8ff] font-bold text-xl py-3 rounded-sm">‹ SETUP</button>
                 <button id="retryQuizBtn" class="px-btn bg-[#34f59f] text-[#051a12] font-bold text-xl py-3 rounded-sm">${state.quizMode === "warp" ? "NEW DROP" : "RUN IT BACK"}</button>
               </div>
-              <div class="text-xs text-[#a3b6e0] font-bold">Beat Frontier (Last 100) or Full Run Challenge to unlock Next 5</div>
+              <div class="text-xs text-[#a3b6e0] font-bold">Master Frontier (Last 100) or Full Run Challenge to discover a new chunk!</div>
             `}
           </div>
         `;
@@ -2744,7 +2787,7 @@
           <div class="flex items-center gap-1 shrink-0">${heartsHtml}</div>
         </section>
 
-        <!-- Experimental Arcade Cockpit: Live Biome Entry Box + Vertical Mini Space Map -->
+        <!-- Experimental 50/50 Arcade Cockpit: Digit Entry Box | Live Mini Space Map -->
         ${(() => {
           const combo = quiz.cleanCombo || 0;
           const comboBorderCls = combo >= 10
@@ -2755,53 +2798,89 @@
                 ? "border-[#34f59f] shadow-[0_0_12px_rgba(52,245,159,0.35)]"
                 : "border-[#2a3a63]";
           const quizZoneColor = (d) => {
-            if (d < 100)  return "#1b4f9c";
+            if (d < 100)  return "#2a7cc7";
             if (d < 314)  return "#132a5c";
-            if (d < 550)  return "#5c2d12";
-            if (d < 730)  return "#5c1e2e";
-            if (d < 850)  return "#1d4354";
-            if (d < 1250) return "#2c2066";
-            if (d < 1585) return "#144985";
-            if (d < 1825) return "#3a194d";
-            return "#4d1c75";
+            if (d < 550)  return "#6e3614";
+            if (d < 730)  return "#6e2236";
+            if (d < 850)  return "#214f63";
+            if (d < 1250) return "#34267a";
+            if (d < 1585) return "#145996";
+            if (d < 1825) return "#4a1f63";
+            return "#5c218c";
           };
           const qBgBot = quizZoneColor(quiz.startIdx);
           const qBgMid = quizZoneColor(Math.min(quiz.targetEnd, quiz.cursor));
           const qBgTop = quizZoneColor(quiz.targetEnd);
           const runSpan = Math.max(1, quiz.targetEnd - quiz.startIdx);
           const runPct = Math.max(0, Math.min(100, ((quiz.cursor - quiz.startIdx) / runSpan) * 100));
+
+          const miniZones = [
+            { d: 100,  name: "ORBITAL RING", col: "#38e8ff" },
+            { d: 314,  name: "SOLAR FORGE",  col: "#ffb703" },
+            { d: 550,  name: "RED FRONTIER", col: "#ff7a63" },
+            { d: 730,  name: "THE BELT",     col: "#7dd3fc" },
+            { d: 850,  name: "GIANTS",       col: "#ffd166" },
+            { d: 1250, name: "ICE REACH",    col: "#5eead4" },
+            { d: 1585, name: "KUIPER",       col: "#c084fc" },
+            { d: 1825, name: "DEEP SPACE",   col: "#ff5c8a" },
+          ];
+          const miniZoneLines = miniZones
+            .filter(z => z.d > quiz.startIdx && z.d < quiz.targetEnd)
+            .map(z => {
+              const zBot = ((z.d - quiz.startIdx) / runSpan) * 100;
+              const unlocked = quiz.cursor >= z.d;
+              return `
+                <div class="absolute left-0 right-0 border-t border-dashed pointer-events-none flex justify-center" style="bottom:${zBot.toFixed(1)}%; border-color:${z.col}; opacity:${unlocked ? 0.78 : 0.28};">
+                  <span class="px-1 bg-[#040712]/75 font-bold tracking-wider -mt-2 rounded-sm" style="font-size:0.62rem; line-height:1.1; color:${z.col};">${z.name}</span>
+                </div>
+              `;
+            }).join("");
+
           const miniBodies = [
-            { d: 0,    col: "#22c55e", size: 7 },
-            { d: 314,  col: "#cbd5e1", size: 6 },
-            { d: 450,  col: "#a8a29e", size: 5 },
-            { d: 500,  col: "#eab308", size: 6 },
-            { d: 628,  col: "#ef4444", size: 6 },
-            { d: 850,  col: "#d97706", size: 8 },
-            { d: 1000, col: "#f5c542", size: 8 },
-            { d: 1250, col: "#22d3ee", size: 6 },
-            { d: 1500, col: "#3b82f6", size: 6 },
-            { d: 1700, col: "#c7b8a8", size: 5 },
+            { d: 0,    label: "EARTH",   side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#2563eb" stroke="#93c5fd" stroke-width="0.9"/><path d="M4,6 Q7,4 8,7 Q10,9 12,6 L11,11 Q8,13 5,11 Z" fill="#22c55e"/></svg>` },
+            { d: 314,  label: "MOON",    side: "right", svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0"><circle cx="8" cy="8" r="6.5" fill="#cbd5e1" stroke="#f1f5f9" stroke-width="0.8"/><circle cx="6" cy="6" r="1.4" fill="#94a3b8"/><circle cx="10" cy="9.5" r="1.8" fill="#94a3b8"/></svg>` },
+            { d: 450,  label: "MERCURY", side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-3 h-3 shrink-0"><circle cx="8" cy="8" r="5.5" fill="#a8a29e" stroke="#e7e5e4" stroke-width="0.8"/></svg>` },
+            { d: 500,  label: "VENUS",   side: "right", svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0"><circle cx="8" cy="8" r="6" fill="#eab308" stroke="#fef08a" stroke-width="0.8"/></svg>` },
+            { d: 628,  label: "MARS",    side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0"><circle cx="8" cy="8" r="5.8" fill="#ef4444" stroke="#fca5a5" stroke-width="0.8"/><circle cx="6" cy="9" r="1.5" fill="#b91c1c"/></svg>` },
+            { d: 850,  label: "JUPITER", side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-5 h-5 shrink-0"><circle cx="8" cy="8" r="7" fill="#d97706" stroke="#fde68a" stroke-width="0.8"/><rect x="1.5" y="5.5" width="13" height="2" fill="#f5deb3" opacity="0.85"/><rect x="1.8" y="9" width="12.4" height="1.8" fill="#b45309"/></svg>` },
+            { d: 1000, label: "SATURN",  side: "right", svg: `<svg viewBox="0 0 22 16" class="w-6 h-4 shrink-0"><ellipse cx="11" cy="8.5" rx="9.5" ry="2.6" fill="none" stroke="#fde68a" stroke-width="1.6" transform="rotate(-14 11 8.5)"/><circle cx="11" cy="8" r="4.8" fill="#f5c542"/></svg>` },
+            { d: 1250, label: "URANUS",  side: "right", svg: `<svg viewBox="0 0 18 16" class="w-4 h-3.5 shrink-0"><ellipse cx="9" cy="8" rx="7" ry="2" fill="none" stroke="#a5f3fc" stroke-width="1" transform="rotate(68 9 8)"/><circle cx="9" cy="8" r="4.5" fill="#22d3ee"/></svg>` },
+            { d: 1500, label: "NEPTUNE", side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="6" fill="#2563eb" stroke="#93c5fd" stroke-width="0.8"/></svg>` },
+            { d: 1700, label: "PLUTO",   side: "left",  svg: `<svg viewBox="0 0 16 16" class="w-3 h-3 shrink-0"><circle cx="8" cy="8" r="5" fill="#c7b8a8" stroke="#e7e5e4" stroke-width="0.7"/></svg>` },
           ];
           const miniPips = miniBodies
             .filter(p => p.d >= quiz.startIdx && p.d <= quiz.targetEnd)
             .map(p => {
               const pBot = ((p.d - quiz.startIdx) / runSpan) * 100;
               const hit = quiz.cursor >= p.d;
-              return `<div class="absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full pointer-events-none" style="bottom:${pBot.toFixed(1)}%; width:${p.size}px; height:${p.size}px; background:${p.col}; opacity:${hit ? 1 : 0.45}; box-shadow:${hit ? `0 0 6px ${p.col}` : "none"};"></div>`;
+              const isLeft = p.side === "left";
+              return `
+                <div class="absolute ${isLeft ? "left-1 flex-row" : "right-1 flex-row-reverse"} flex items-center gap-0.5 translate-y-1/2 pointer-events-none transition-opacity" style="bottom:${pBot.toFixed(1)}%; opacity:${hit ? 1 : 0.45}; filter:${hit ? "drop-shadow(0 0 4px rgba(255,255,255,0.6))" : "none"};">
+                  ${p.svg}
+                  <span class="font-black text-[#f4f8ff] px-0.5 rounded-sm bg-[#040712]/70 leading-none" style="font-size:0.62rem;">${p.label}</span>
+                </div>
+              `;
             }).join("");
-          const cpLines = (state.quizMode === "sudden" && state.fullRunCheckpoints)
+
+          const cpLines = cpActive
             ? Array.from({ length: Math.floor(quiz.targetEnd / 50) }, (_, i) => (i + 1) * 50)
                 .filter(d => d > quiz.startIdx && d < quiz.targetEnd)
                 .map(d => {
                   const cpBot = ((d - quiz.startIdx) / runSpan) * 100;
                   const passed = quiz.cursor >= d;
-                  return `<div class="absolute left-0 right-0 h-[2px] pointer-events-none" style="bottom:${cpBot.toFixed(1)}%; background:${passed ? "#34f59f" : "rgba(255,209,102,0.45)"};"></div>`;
+                  return `<div class="absolute left-0 right-0 h-[2px] pointer-events-none" style="bottom:${cpBot.toFixed(1)}%; background:${passed ? "#34f59f" : "rgba(255,209,102,0.5)"};"></div>`;
                 }).join("")
             : "";
-          const miniStars = Array.from({ length: 10 }, (_, i) => {
-            const sx = ((i * 37 + 11) % 80) + 10;
-            const sy = ((i * 53 + 7) % 88) + 6;
-            return `<span class="absolute w-[2px] h-[2px] rounded-full bg-white/60 pointer-events-none star-twinkle" style="left:${sx}%; top:${sy}%; animation-delay:-${(i * 0.35).toFixed(2)}s;"></span>`;
+
+          const miniClouds = quiz.startIdx < 100 ? `
+            <div class="absolute left-1 bottom-[14%] w-10 h-2.5 rounded-full bg-white/25 pointer-events-none blur-[0.5px]"></div>
+            <div class="absolute right-1 bottom-[24%] w-12 h-2.5 rounded-full bg-white/20 pointer-events-none blur-[0.5px]"></div>
+          ` : "";
+
+          const miniStars = Array.from({ length: 22 }, (_, i) => {
+            const sx = ((i * 37 + 11) % 90) + 5;
+            const sy = ((i * 53 + 7) % 90) + 5;
+            return `<span class="absolute w-[2px] h-[2px] rounded-full bg-white/70 pointer-events-none star-twinkle" style="left:${sx}%; top:${sy}%; animation-delay:-${(i * 0.25).toFixed(2)}s;"></span>`;
           }).join("");
 
           return `
@@ -2813,33 +2892,35 @@
                   ${justWonChunk ? `<span class="text-[#34f59f] font-bold animate-pulse">★ +5 CLEAN!</span>` : `<span class="text-[#ffd166] font-bold">${doneInRun} / ${totalInRun}</span>`}
                 </div>
               </div>
-              <div class="flex gap-2 items-stretch">
-                <!-- Biome-Tinted Scrollable Digit Entry Box -->
-                <div id="quizHistoryBox" class="flex-1 min-w-0 h-[148px] sm:h-[168px] rounded-sm border-2 ${comboBorderCls} px-3 py-2 overflow-y-auto flex flex-col justify-start transition-colors ${justWonChunk ? "chunk-win-flash" : ""}" style="background: linear-gradient(180deg, rgba(6,9,20,0.92) 0%, ${qBgMid}55 100%), #060914;">
+              <div class="grid grid-cols-2 gap-2 items-stretch">
+                <!-- Left Half: Clean Biome-Tinted Digit Entry Box -->
+                <div id="quizHistoryBox" class="min-w-0 h-[156px] sm:h-[178px] rounded-sm border-2 ${comboBorderCls} px-2 py-2 overflow-y-auto flex flex-col justify-start transition-colors ${justWonChunk ? "chunk-win-flash" : ""}" style="background: linear-gradient(180deg, rgba(6,9,20,0.92) 0%, ${qBgMid}55 100%), #060914;">
                   <div class="mt-auto space-y-0.5">
                     ${contextHtml}
                     ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
-                    <div class="flex items-center justify-between px-1 min-h-[48px]">
-                      <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
-                      <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
-                        ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
+                    <div class="flex items-center justify-end px-0.5 min-h-[42px]">
+                      <div class="flex items-center justify-end text-3xl sm:text-5xl font-bold tracking-[0.12em] leading-none">
+                        ${activePrefix ? `<span class="text-[#8899c2] mr-0.5">${activePrefix}</span>` : ""}
                         <span class="text-[#34f59f]">${activeDigits}</span>
-                        <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+                        <span class="inline-block w-2.5 h-7 bg-[#38e8ff] ml-1 animate-pulse"></span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Experimental Live Vertical Mini Space Map Viewport -->
-                <div id="quizMiniMap" class="relative w-12 sm:w-14 shrink-0 h-[148px] sm:h-[168px] rounded-sm border-2 border-[#2a3a63] overflow-hidden shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]" style="background: linear-gradient(180deg, ${qBgTop} 0%, ${qBgMid} 52%, ${qBgBot} 100%);" title="Live flight altitude">
+                <!-- Right Half: Rich Live Mini Space Map Viewport -->
+                <div id="quizMiniMap" class="relative min-w-0 h-[156px] sm:h-[178px] rounded-sm border-2 border-[#2a3a63] overflow-hidden shadow-[inset_0_0_14px_rgba(0,0,0,0.75)]" style="background: linear-gradient(180deg, ${qBgTop} 0%, ${qBgMid} 52%, ${qBgBot} 100%);" title="Live flight altitude">
                   ${miniStars}
+                  ${miniClouds}
                   <div class="absolute top-1 bottom-1 left-1/2 -translate-x-1/2 border-l border-dashed border-white/25 pointer-events-none"></div>
-                  <div class="absolute left-1/2 -translate-x-1/2 bottom-0 w-1 rounded-t-full bg-gradient-to-t from-[#34f59f] via-[#38e8ff] to-[#ffd166] pointer-events-none" style="height:${Math.max(2, runPct).toFixed(1)}%; opacity:0.8;"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 bottom-0 w-1.5 rounded-t-full bg-gradient-to-t from-[#34f59f] via-[#38e8ff] to-[#ffd166] pointer-events-none" style="height:${Math.max(2, runPct).toFixed(1)}%; opacity:0.85;"></div>
+                  ${miniZoneLines}
                   ${cpLines}
                   ${miniPips}
-                  <!-- Live Mini Pixel Rocket -->
-                  <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none transition-all duration-150 ${justWonChunk ? "scale-125" : ""}" style="bottom:calc(${Math.max(3, Math.min(86, runPct)).toFixed(1)}% - 8px);">
-                    <svg viewBox="0 0 16 20" class="w-5 h-6 drop-shadow-[0_0_5px_rgba(56,232,255,0.9)]" shape-rendering="crispEdges">
+                  <!-- Live Mini Pixel Rocket + Altitude Pill -->
+                  <div class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none transition-all duration-150 ${justWonChunk ? "scale-110" : ""}" style="bottom:calc(${Math.max(2, Math.min(76, runPct)).toFixed(1)}% - 4px);">
+                    <span class="px-1 rounded-sm bg-[#040712]/85 border border-[#38e8ff]/70 text-[#ffd166] font-black leading-none mb-0.5" style="font-size:0.65rem;">#${quiz.cursor}</span>
+                    <svg viewBox="0 0 16 20" class="w-6 h-7 drop-shadow-[0_0_6px_rgba(56,232,255,0.95)]" shape-rendering="crispEdges">
                       <polygon points="8,0 13,7 3,7" fill="#ff5c8a"/>
                       <rect x="4" y="7" width="8" height="7" fill="#eef3ff"/>
                       <rect x="6" y="8" width="4" height="3" fill="#38e8ff"/>
@@ -4168,7 +4249,7 @@
         quiz.shake = true;
         setTimeout(() => { if (quiz) { quiz.shake = false; const s = document.getElementById("quizScreen"); if (s) s.classList.remove("do-shake"); } }, 280);
 
-        if (state.quizMode === "sudden") {
+        if (state.quizMode === "sudden" || state.quizMode === "frontier") {
           if (state.fullRunCheckpoints) {
             const cp = Math.floor(quiz.cursor / 50) * 50;
             quiz.cursor = Math.max(quiz.startIdx, cp);
@@ -4178,12 +4259,22 @@
           } else {
             quiz.status = "lost";
           }
-        } else if (state.quizMode === "frontier") {
-          quiz.status = "lost";
         } else if (state.quizMode === "hearts") {
           quiz.hearts--;
-          if (quiz.hearts <= 0) quiz.status = "lost";
-          else showToast(`MISS! EXPECTED ${expected} (${quiz.hearts} ♥ LEFT)`, "#ff5c8a");
+          if (quiz.hearts <= 0) {
+            if (state.fullRunCheckpoints) {
+              const cp = Math.floor(quiz.cursor / 50) * 50;
+              quiz.cursor = Math.max(quiz.startIdx, cp);
+              quiz.hearts = 3;
+              quiz.chunkStartTime = null;
+              quiz.checkpointReverts = (quiz.checkpointReverts || 0) + 1;
+              showToast(`OUT OF ♥! BACK TO #${quiz.cursor + 1} (3 ♥)`, "#ff5c8a");
+            } else {
+              quiz.status = "lost";
+            }
+          } else {
+            showToast(`MISS! EXPECTED ${expected} (${quiz.hearts} ♥ LEFT)`, "#ff5c8a");
+          }
         } else {
           showToast(`EXPECTED ${expected}`, "#ff5c8a");
         }
@@ -4271,9 +4362,17 @@
         hubGuessStatus = "";
         render();
       };
+      const guessBackdrop = document.getElementById("hubGuessBackdrop");
+      if (guessBackdrop) guessBackdrop.onclick = () => {
+        playBlip();
+        hubGuessOpen = false;
+        hubGuessInput = "";
+        hubGuessStatus = "";
+        render();
+      };
       document.querySelectorAll(".hub-guess-key").forEach(b => {
         b.onclick = () => {
-          if (hubGuessStatus === "wrong") return;
+          if (hubGuessStatus === "wrong" || hubGuessStatus === "won") return;
           const activeIdx = Math.min(state.unlockedChunks, TOTAL_CHUNKS - 1);
           const activeSeq = chunkDigits(activeIdx);
           if (hubGuessInput.length >= CHUNK_SIZE) return;
@@ -4285,15 +4384,21 @@
               hubGuessStatus = "won";
               playFanfare();
               showToast(`★ NAILED IT! #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}!`, "#34f59f");
+              setTimeout(() => {
+                hubGuessOpen = false;
+                hubGuessInput = "";
+                if (state.tab === "hub") render();
+              }, 550);
             } else {
               hubGuessStatus = "wrong";
               playErrorTone();
               showToast("NOT QUITE — TRY AGAIN!", "#ff5c8a");
               setTimeout(() => {
+                hubGuessOpen = false;
                 hubGuessInput = "";
                 hubGuessStatus = "";
                 if (state.tab === "hub") render();
-              }, 650);
+              }, 550);
             }
           }
           render();
@@ -4450,10 +4555,21 @@
       const unlockNext = document.getElementById("unlockNextBtn");
       if (unlockNext) unlockNext.onclick = () => {
         advanceChunk();
-        exportSaveBackup();
-        showToast(`STAGE CLEAR! #${state.unlockedChunks * CHUNK_SIZE - 4}–${state.unlockedChunks * CHUNK_SIZE} SAVED`, "#34f59f");
+        const newChunkNum = state.unlockedChunks + 1;
+        const startD = state.unlockedChunks * CHUNK_SIZE + 1;
+        const endD = Math.min(2000, startD + CHUNK_SIZE - 1);
+        quizStarted = false;
+        hubGuessOpen = false;
+        hubSettingsOpen = false;
         resetQuizSession();
-        render();
+        state.tab = "hub";
+        // One-time peek reveal so the player immediately sees the newly discovered chunk
+        state.peek = true;
+        showToast(`★ CHUNK #${newChunkNum} DISCOVERED! (#${startD}–#${endD})`, "#ffd166");
+        runPixelateTransition(
+          () => document.getElementById("mainView"),
+          () => { render(); }
+        );
       };
 
       const hintBtn = document.getElementById("peekHintBtn");
@@ -4722,6 +4838,7 @@
                 ...makeDefaultState(),
                 ...parsed,
                 unlockedChunks: Math.max(0, Math.min(TOTAL_CHUNKS, Math.round(parsed.unlockedChunks))),
+                lastBackupDate: new Date().toISOString().slice(0, 10),
                 peek: false,
                 tab: "hub",
               };
@@ -4869,6 +4986,7 @@
           () => document.getElementById("mainView"),
           () => {
             state.tab = nextTab;
+            if (nextTab !== "hub") state.peek = false;
             expandedHubStat = null;
             hubSettingsOpen = false;
             if (state.tab === "quiz") {
