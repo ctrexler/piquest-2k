@@ -1351,6 +1351,9 @@
     let quizStarted = false;      // Ephemeral flag to show Quiz setup screen before numpad & pi box
     let expandedHubStat = null;   // Ephemeral expanded stat card on Home Base
     let celebratingTrophies = []; // Ephemeral newly earned trophies to celebrate when opening Trophy Room
+    let hubGuessOpen = false;     // Ephemeral expand state for Home Base guess keypad
+    let hubGuessInput = "";       // Ephemeral digits guessed on Home Base
+    let hubGuessStatus = "";      // "" | "won" | "wrong"
     const DEMO_BACKUP_KEY = "piquest_2k_pre_demo_v1";
     let inMemoryPreDemoSnapshot = null;
     function exportSaveBackup() {
@@ -1410,7 +1413,70 @@
         lastWrong: null,
         missedChunks: new Set(),
         shake: false,
+        chunkStartTime: null,
+        choiceChunkIdx: -1,
+        choiceOptions: [],
+        wrongChoices: new Set(),
       };
+    }
+
+    function ensureChunkChoices() {
+      if (!quiz) return [];
+      const cIdx = Math.floor(quiz.cursor / CHUNK_SIZE);
+      if (quiz.choiceChunkIdx === cIdx && quiz.choiceOptions.length === 3) {
+        return quiz.choiceOptions;
+      }
+      const correct = PI_2000.slice(cIdx * CHUNK_SIZE, Math.min(quiz.targetEnd, (cIdx + 1) * CHUNK_SIZE));
+      const opts = new Set([correct]);
+      const makeDistractor = (seed) => {
+        const arr = correct.split("");
+        if (seed === 0 && arr.length >= 2) {
+          // Swap two adjacent digits
+          const i = Math.floor(Math.random() * (arr.length - 1));
+          if (arr[i] !== arr[i + 1]) {
+            [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+            return arr.join("");
+          }
+        }
+        // Shift 1 or 2 digits slightly
+        const flips = seed === 1 ? 1 : 2;
+        for (let f = 0; f < flips; f++) {
+          const i = Math.floor(Math.random() * arr.length);
+          const delta = Math.random() < 0.5 ? 1 : -1;
+          arr[i] = String((Number(arr[i]) + delta + 10) % 10);
+        }
+        return arr.join("");
+      };
+      let tries = 0;
+      while (opts.size < 3 && tries < 25) {
+        const d = makeDistractor(tries % 3);
+        if (d !== correct) opts.add(d);
+        tries++;
+      }
+      while (opts.size < 3) {
+        const rand = Array.from({ length: correct.length }, () => Math.floor(Math.random() * 10)).join("");
+        if (rand !== correct) opts.add(rand);
+      }
+      const list = Array.from(opts);
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      quiz.choiceChunkIdx = cIdx;
+      quiz.choiceOptions = list;
+      quiz.wrongChoices = new Set();
+      quiz.chunkStartTime = performance.now();
+      return list;
+    }
+
+    function recordChunkBestTime(cIdx, elapsedMs) {
+      if (cIdx < 0 || typeof elapsedMs !== "number" || elapsedMs <= 0 || elapsedMs > 120000) return;
+      if (!state.chunkStats) state.chunkStats = {};
+      const st = state.chunkStats[cIdx] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
+      if (st.bestMs === null || typeof st.bestMs !== "number" || elapsedMs < st.bestMs) {
+        st.bestMs = Math.round(elapsedMs);
+      }
+      state.chunkStats[cIdx] = st;
     }
 
     // 8-bit Web Audio synth (auto-resumes AudioContext on user gesture)
@@ -2077,13 +2143,39 @@
                 ${state.peek ? "🙈 HIDE" : "👁 PEEK"}
               </button>
             </div>
-            <div class="grid grid-cols-5 gap-1.5 my-1.5">
-              ${activeSeq.split("").map(d => `
-                <div class="h-12 sm:h-14 rounded-sm bg-[#060a18] border-2 border-[#38e8ff] flex items-center justify-center text-4xl sm:text-5xl font-bold text-[#eef3ff] shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
-                  ${state.peek ? d : "?"}
-                </div>
-              `).join("")}
+            <div class="grid grid-cols-5 gap-1.5 my-1.5 ${hubGuessStatus === "wrong" ? "do-shake" : ""}">
+              ${activeSeq.split("").map((d, idx) => {
+                const showDigit = state.peek ? d : (hubGuessOpen && hubGuessInput[idx] !== undefined ? hubGuessInput[idx] : "?");
+                const boxBorder = state.peek
+                  ? "border-[#38e8ff] text-[#eef3ff]"
+                  : hubGuessStatus === "won"
+                    ? "border-[#34f59f] text-[#34f59f] bg-[#0a2319]"
+                    : hubGuessStatus === "wrong"
+                      ? "border-[#ff5c8a] text-[#ff5c8a] bg-[#240b16]"
+                      : hubGuessOpen && hubGuessInput[idx] !== undefined
+                        ? "border-[#ffd166] text-[#ffd166]"
+                        : "border-[#38e8ff] text-[#eef3ff]";
+                return `
+                  <div class="h-12 sm:h-14 rounded-sm bg-[#060a18] border-2 ${boxBorder} flex items-center justify-center text-4xl sm:text-5xl font-bold shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
+                    ${showDigit}
+                  </div>
+                `;
+              }).join("")}
             </div>
+            ${!state.peek ? `
+              <button id="hubGuessToggle" class="px-btn w-full mt-1.5 ${hubGuessOpen ? "bg-[#1b294d] text-[#ffd166]" : "bg-[#12263f] text-[#38e8ff]"} font-bold text-base sm:text-lg py-1 rounded-sm tracking-wider">
+                ${hubGuessOpen ? "▴ CLOSE GUESS KEYPAD" : "🎯 GUESS ACTIVE CHUNK"}
+              </button>
+              ${hubGuessOpen ? `
+                <div class="mt-1.5 p-1.5 rounded-sm bg-[#060a18] border border-[#2a3a63] grid grid-cols-6 gap-1">
+                  ${[1,2,3,4,5,6,7,8,9,0].map(n => `
+                    <button data-hub-guess="${n}" class="hub-guess-key px-btn bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-xl font-bold py-1.5 rounded-sm leading-none">${n}</button>
+                  `).join("")}
+                  <button id="hubGuessBack" class="px-btn bg-[#10172b] text-[#ffd166] text-base font-bold py-1.5 rounded-sm leading-none">⌫</button>
+                  <button id="hubGuessClear" class="px-btn bg-[#10172b] text-[#ff5c8a] text-sm font-bold py-1.5 rounded-sm leading-none">CLR</button>
+                </div>
+              ` : ""}
+            ` : ""}
             <div class="flex items-center gap-2 mt-2">
               <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl py-1.5 rounded-sm tracking-wider">
                 ▶ PLAY QUIZ
@@ -2324,76 +2416,82 @@
       const expected = PI_2000[quiz.cursor];
 
       const modeDescs = {
-        sudden: "One wrong digit ends the run. Pure focus for high scores.",
-        hearts: "3 mistakes allowed per run. Great while learning new digits.",
+        choice: "Pick the right 5-digit chunk from 3 choices. Great for warmups.",
         drill: "Unlimited tries. Shows the right digit on a miss so it sticks.",
+        hearts: "3 mistakes allowed per run. Great while learning new digits.",
+        sudden: "Beat flawlessly to unlock the next 5 digits!",
       };
 
       if (!quizStarted) {
         const scopeLabel = state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN";
         const startPos = state.quizScope === "recent" ? Math.max(1, quiz.targetEnd - 29) : 1;
+        const renderModeBtn = (id, label, accent, isFinal = false) => {
+          const active = state.quizMode === id;
+          return `
+            <button data-mode="${id}" class="mode-btn w-full text-left px-3 py-1.5 rounded-sm border-2 transition-all ${
+              active
+                ? (isFinal ? "border-[#ff5c8a] bg-[#2a1220] shadow-[0_0_12px_rgba(255,92,138,0.28)]" : "border-[#ffd166] bg-[#1b294d] shadow-[0_0_12px_rgba(255,209,102,0.22)]")
+                : "border-[#2a3a63] bg-[#0d1428] opacity-85 hover:opacity-100"
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm sm:text-base font-black ${active ? (isFinal ? "text-[#ff85a7]" : "text-[#ffd166]") : accent}">${label}</span>
+                ${active ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-sm ${isFinal ? "bg-[#ff5c8a] text-white" : "bg-[#ffd166] text-[#1d1400]"}">SELECTED</span>` : ""}
+              </div>
+              <div class="text-xs sm:text-sm text-[#dce8ff] leading-snug mt-0.5">${modeDescs[id]}</div>
+            </button>
+          `;
+        };
         return `
-          <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-4 px-2 py-3">
-            <div class="text-center space-y-1">
-              <div class="pixel-title text-lg sm:text-xl font-black text-[#38e8ff] tracking-wider">QUIZ SETUP</div>
-              <div class="text-base text-[#a3b6e0]">Digits #${startPos}–#${quiz.targetEnd} (${totalInRun} digits)</div>
+          <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-2.5 px-1.5 py-1.5 overflow-y-auto">
+            <div class="text-center">
+              <div class="pixel-title text-base sm:text-lg font-black text-[#38e8ff] tracking-wider">QUIZ SETUP</div>
+              <div class="text-sm text-[#a3b6e0]">Digits #${startPos}–#${quiz.targetEnd} (${totalInRun} digits)</div>
             </div>
 
-            <!-- Quiz Mode Selection -->
-            <section class="w-full max-w-sm space-y-2">
-              <div class="text-xs sm:text-sm font-black text-[#a3b6e0] text-center tracking-widest">SELECT MODE</div>
-              <div class="space-y-1.5">
-                ${[
-                  ["sudden", "SUDDEN DEATH", "text-[#ff5c8a]"],
-                  ["hearts", "3 HEARTS", "text-[#ffd166]"],
-                  ["drill", "DRILL", "text-[#34f59f]"],
-                ].map(([id, label, accent]) => {
-                  const active = state.quizMode === id;
-                  return `
-                    <button data-mode="${id}" class="mode-btn w-full text-left px-3 py-2 rounded-sm border-2 transition-all ${
-                      active
-                        ? "border-[#ffd166] bg-[#1b294d] shadow-[0_0_12px_rgba(255,209,102,0.22)]"
-                        : "border-[#2a3a63] bg-[#0d1428] opacity-85 hover:opacity-100"
-                    }">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-base sm:text-lg font-black ${active ? "text-[#ffd166]" : accent}">${label}</span>
-                        ${active ? `<span class="text-xs font-black px-1.5 py-0.5 rounded-sm bg-[#ffd166] text-[#1d1400]">SELECTED</span>` : ""}
-                      </div>
-                      <div class="text-sm text-[#dce8ff] leading-snug mt-0.5">${modeDescs[id]}</div>
-                    </button>
-                  `;
-                }).join("")}
+            <!-- Practice Quizzes -->
+            <section class="w-full max-w-sm space-y-1">
+              <div class="text-[11px] sm:text-xs font-black text-[#34f59f] text-center tracking-widest">PRACTICE QUIZZES</div>
+              <div class="space-y-1">
+                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]")}
+                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]")}
+                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]")}
               </div>
             </section>
 
+            <!-- Final Quiz -->
+            <section class="w-full max-w-sm space-y-1 pt-1 border-t border-[#2a3a63]/70">
+              <div class="text-[11px] sm:text-xs font-black text-[#ff5c8a] text-center tracking-widest">★ FINAL QUIZ</div>
+              ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", true)}
+            </section>
+
             <!-- Quiz Scope Selection -->
-            <section class="w-full max-w-sm space-y-1.5">
-              <div class="text-xs sm:text-sm font-black text-[#a3b6e0] text-center tracking-widest">SELECT RANGE</div>
+            <section class="w-full max-w-sm space-y-1">
+              <div class="text-[11px] sm:text-xs font-black text-[#a3b6e0] text-center tracking-widest">SELECT RANGE</div>
               <div class="grid grid-cols-2 gap-2">
-                <button data-scope="full" class="scope-btn px-btn py-2 rounded-sm border-2 text-base sm:text-lg font-black ${
+                <button data-scope="full" class="scope-btn px-btn py-1.5 rounded-sm border-2 text-sm sm:text-base font-black ${
                   state.quizScope === "full"
                     ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
                     : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
                 }">
                   <div>FULL RUN</div>
-                  <div class="text-xs font-bold opacity-85 mt-0.5">#1–#${quiz.targetEnd}</div>
+                  <div class="text-[11px] font-bold opacity-85">#1–#${quiz.targetEnd}</div>
                 </button>
-                <button data-scope="recent" class="scope-btn px-btn py-2 rounded-sm border-2 text-base sm:text-lg font-black ${
+                <button data-scope="recent" class="scope-btn px-btn py-1.5 rounded-sm border-2 text-sm sm:text-base font-black ${
                   state.quizScope === "recent"
                     ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
                     : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
                 }">
                   <div>LAST 25+5</div>
-                  <div class="text-xs font-bold opacity-85 mt-0.5">#${Math.max(1, quiz.targetEnd - 29)}–#${quiz.targetEnd}</div>
+                  <div class="text-[11px] font-bold opacity-85">#${Math.max(1, quiz.targetEnd - 29)}–#${quiz.targetEnd}</div>
                 </button>
               </div>
             </section>
 
             <!-- Start Button -->
-            <button id="startQuizBtn" class="px-btn w-full max-w-sm bg-[#34f59f] text-[#051a12] font-black text-2xl py-3 rounded-sm tracking-wider shadow-[0_0_20px_rgba(52,245,159,0.28)]">
+            <button id="startQuizBtn" class="px-btn w-full max-w-sm bg-[#34f59f] text-[#051a12] font-black text-xl py-2.5 rounded-sm tracking-wider shadow-[0_0_20px_rgba(52,245,159,0.28)]">
               ▶ START QUIZ
             </button>
-            <div class="text-xs text-[#a3b6e0] font-bold">${scopeLabel} · ${state.quizMode.toUpperCase()}</div>
+            <div class="text-[11px] text-[#a3b6e0] font-bold">${scopeLabel} · ${state.quizMode === "choice" ? "MULTIPLE CHOICE" : state.quizMode.toUpperCase()}</div>
           </div>
         `;
       }
@@ -2401,8 +2499,10 @@
       const heartsHtml = state.quizMode === "hearts"
         ? [0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
         : state.quizMode === "sudden"
-          ? `<span class="text-lg font-bold text-[#ff5c8a]">1 LIFE</span>`
-          : `<span class="text-lg font-bold text-[#34f59f]">DRILL ∞</span>`;
+          ? `<span class="text-base sm:text-lg font-bold text-[#ff5c8a]">★ FINAL · 1 LIFE</span>`
+          : state.quizMode === "choice"
+            ? `<span class="text-base sm:text-lg font-bold text-[#38e8ff]">CHOICE</span>`
+            : `<span class="text-base sm:text-lg font-bold text-[#34f59f]">DRILL ∞</span>`;
 
       // Optional context chunks when starting in LAST 25+5 mode so the user sees where they're jumping in
       const contextChunks = [];
@@ -2464,15 +2564,24 @@
 
       let overlay = "";
       if (quiz.status === "won") {
+        const canAdvance = state.quizMode === "sudden" && quiz.mistakes === 0;
         overlay = `
           <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5 flex-1 flex flex-col justify-center">
-            <div class="pixel-title text-xl font-black text-[#34f59f]">★ STAGE CLEAR! ★</div>
+            <div class="pixel-title text-xl font-black text-[#34f59f]">★ ${canAdvance ? "FINAL CLEAR!" : "PRACTICE CLEAR!"} ★</div>
             <div class="text-lg text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
-              <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
-            </div>
-            <div class="text-xs text-[#a3b6e0] font-bold">NEXT 5 saves progress &amp; exports .JSON backup</div>
+            ${canAdvance ? `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
+                <button id="unlockNextBtn" class="px-btn bg-[#ffd166] text-[#221700] font-bold text-xl py-3 rounded-sm">NEXT 5 →</button>
+              </div>
+              <div class="text-xs text-[#a3b6e0] font-bold">NEXT 5 saves progress &amp; exports .JSON backup</div>
+            ` : `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="backQuizSetupWinBtn" class="px-btn bg-[#16203a] text-[#38e8ff] font-bold text-xl py-3 rounded-sm">‹ SETUP</button>
+                <button id="retryQuizBtn" class="px-btn bg-[#34f59f] text-[#051a12] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
+              </div>
+              <div class="text-xs text-[#a3b6e0] font-bold">Beat Final Quiz (Sudden Death) flawlessly to unlock Next 5</div>
+            `}
           </div>
         `;
       } else if (quiz.status === "lost") {
@@ -2521,7 +2630,30 @@
           </div>
         </section>
 
-        ${overlay || `
+        ${overlay || (state.quizMode === "choice" ? (() => {
+          const choices = ensureChunkChoices();
+          const cIdx = Math.floor(quiz.cursor / CHUNK_SIZE);
+          const startPos = cIdx * CHUNK_SIZE + 1;
+          const endPos = Math.min(quiz.targetEnd, (cIdx + 1) * CHUNK_SIZE);
+          return `
+            <section class="flex-1 min-h-0 flex flex-col justify-center gap-2.5 w-full">
+              <div class="text-center text-sm sm:text-base font-bold text-[#38e8ff] tracking-wider">PICK CHUNK #${startPos}–#${endPos}</div>
+              ${choices.map((opt, idx) => {
+                const isWrong = quiz.wrongChoices && quiz.wrongChoices.has(opt);
+                return `
+                  <button data-choice="${opt}" class="choice-btn px-btn flex-1 min-h-0 rounded-sm border-2 flex items-center justify-center gap-3 px-4 transition-all ${
+                    isWrong
+                      ? "bg-[#240b16] border-[#ff5c8a] text-[#ff85a7] opacity-60"
+                      : "bg-[#16203a] hover:bg-[#1e2c4f] border-[#38e8ff]/70 text-[#eef3ff]"
+                  }">
+                    <span class="text-sm font-black px-2 py-0.5 rounded-sm bg-[#060a18] text-[#ffd166] shrink-0">${String.fromCharCode(65 + idx)}</span>
+                    <span class="num-wall-font text-4xl sm:text-5xl font-bold tracking-[0.22em] leading-none">${opt}</span>
+                  </button>
+                `;
+              }).join("")}
+            </section>
+          `;
+        })() : `
         <!-- Full-Area Chunky Arcade Numpad (fills remaining space between entry box and page tabs) -->
         <section class="flex-1 min-h-0 grid grid-cols-3 grid-rows-4 gap-2 w-full">
           ${[1,2,3,4,5,6,7,8,9].map(n => `
@@ -2531,7 +2663,7 @@
           <button data-digit="0" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
           <button id="retryQuizBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
         </section>
-        `}
+        `)}
       `;
     }
 
@@ -3646,13 +3778,25 @@
     }
 
     function handleDigitPress(d) {
-      if (!quiz || quiz.status !== "playing") return;
+      if (!quiz || quiz.status !== "playing" || state.quizMode === "choice") return;
       const expected = PI_2000[quiz.cursor];
+      if ((quiz.cursor - quiz.startIdx) % CHUNK_SIZE === 0 && quiz.chunkStartTime === null) {
+        quiz.chunkStartTime = performance.now();
+      }
       state.totalTyped++;
 
       if (String(d) === expected) {
+        const prevCursor = quiz.cursor;
         quiz.cursor++;
         const enteredNow = quiz.cursor - quiz.startIdx;
+        const completedChunk = enteredNow > 0 && (enteredNow % CHUNK_SIZE === 0 || quiz.cursor >= quiz.targetEnd);
+        if (completedChunk) {
+          const cIdx = Math.floor(prevCursor / CHUNK_SIZE);
+          if (typeof quiz.chunkStartTime === "number" && !quiz.missedChunks.has(cIdx)) {
+            recordChunkBestTime(cIdx, performance.now() - quiz.chunkStartTime);
+          }
+          quiz.chunkStartTime = null;
+        }
         if (enteredNow > 0 && enteredNow % CHUNK_SIZE === 0 && quiz.cursor < quiz.targetEnd) {
           quiz.chunkWinAnim = true;
           playTone(587.33, 0.08, "square", 0.08);
@@ -3712,7 +3856,57 @@
         }
       }
       saveState();
-  
+      render();
+    }
+
+    function handleChoicePick(opt) {
+      if (!quiz || quiz.status !== "playing" || state.quizMode !== "choice") return;
+      const cIdx = Math.floor(quiz.cursor / CHUNK_SIZE);
+      const correct = PI_2000.slice(cIdx * CHUNK_SIZE, Math.min(quiz.targetEnd, (cIdx + 1) * CHUNK_SIZE));
+      if (opt === correct) {
+        if (typeof quiz.chunkStartTime === "number" && !quiz.missedChunks.has(cIdx)) {
+          recordChunkBestTime(cIdx, performance.now() - quiz.chunkStartTime);
+        }
+        quiz.chunkStartTime = null;
+        quiz.cursor = Math.min(quiz.targetEnd, (cIdx + 1) * CHUNK_SIZE);
+        quiz.wrongChoices = new Set();
+        quiz.choiceChunkIdx = -1;
+        state.totalTyped += correct.length;
+        if (quiz.cursor < quiz.targetEnd) {
+          quiz.chunkWinAnim = true;
+          playTone(587.33, 0.08, "square", 0.08);
+          setTimeout(() => playTone(880.00, 0.14, "square", 0.09), 65);
+        } else {
+          quiz.status = "won";
+          const startChunk = Math.floor(quiz.startIdx / CHUNK_SIZE);
+          const endChunk = Math.min(state.unlockedChunks, Math.floor(quiz.targetEnd / CHUNK_SIZE));
+          const todayStr = new Date().toISOString().slice(0, 10);
+          if (!state.chunkStats) state.chunkStats = {};
+          for (let c = startChunk; c < endChunk; c++) {
+            const st = state.chunkStats[c] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
+            if (!quiz.missedChunks.has(c)) {
+              state.chunkClean[c] = true;
+              st.passes = (st.passes || 0) + 1;
+              if (!st.dateMastered) st.dateMastered = todayStr;
+            }
+            state.chunkStats[c] = st;
+          }
+          playFanfare();
+        }
+      } else {
+        playErrorTone();
+        quiz.mistakes++;
+        quiz.missedChunks.add(cIdx);
+        if (!quiz.wrongChoices) quiz.wrongChoices = new Set();
+        quiz.wrongChoices.add(opt);
+        quiz.shake = true;
+        setTimeout(() => { if (quiz) { quiz.shake = false; const s = document.getElementById("quizScreen"); if (s) s.classList.remove("do-shake"); } }, 280);
+        showToast("NOT THAT ONE — TRY AGAIN!", "#ff5c8a");
+      }
+      saveState();
+      render();
+    }
+
     // Register offline PWA service worker (works on HTTPS / GitHub Pages / localhost)
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -3720,18 +3914,78 @@
       });
     }
 
-    render();
-    }
-
     function bindViewEvents() {
       const peekBtn = document.getElementById("peekToggle");
-      if (peekBtn) peekBtn.onclick = () => { state.peek = !state.peek; saveState(); render(); };
+      if (peekBtn) peekBtn.onclick = () => {
+        state.peek = !state.peek;
+        if (state.peek) {
+          hubGuessOpen = false;
+          hubGuessInput = "";
+          hubGuessStatus = "";
+        }
+        saveState();
+        render();
+      };
+
+      const guessToggle = document.getElementById("hubGuessToggle");
+      if (guessToggle) guessToggle.onclick = () => {
+        playBlip();
+        hubGuessOpen = !hubGuessOpen;
+        hubGuessInput = "";
+        hubGuessStatus = "";
+        render();
+      };
+      document.querySelectorAll(".hub-guess-key").forEach(b => {
+        b.onclick = () => {
+          if (hubGuessStatus === "wrong") return;
+          const activeIdx = Math.min(state.unlockedChunks, TOTAL_CHUNKS - 1);
+          const activeSeq = chunkDigits(activeIdx);
+          if (hubGuessInput.length >= CHUNK_SIZE) return;
+          const digit = String(b.dataset.hubGuess);
+          hubGuessInput += digit;
+          playDigitTone(Number(digit));
+          if (hubGuessInput.length === CHUNK_SIZE) {
+            if (hubGuessInput === activeSeq) {
+              hubGuessStatus = "won";
+              playFanfare();
+              showToast(`★ NAILED IT! #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}!`, "#34f59f");
+            } else {
+              hubGuessStatus = "wrong";
+              playErrorTone();
+              showToast("NOT QUITE — TRY AGAIN!", "#ff5c8a");
+              setTimeout(() => {
+                hubGuessInput = "";
+                hubGuessStatus = "";
+                if (state.tab === "hub") render();
+              }, 650);
+            }
+          }
+          render();
+        };
+      });
+      const guessBack = document.getElementById("hubGuessBack");
+      if (guessBack) guessBack.onclick = () => {
+        playBlip();
+        hubGuessInput = hubGuessInput.slice(0, -1);
+        hubGuessStatus = "";
+        render();
+      };
+      const guessClear = document.getElementById("hubGuessClear");
+      if (guessClear) guessClear.onclick = () => {
+        playBlip();
+        hubGuessInput = "";
+        hubGuessStatus = "";
+        render();
+      };
 
       const goQuiz = document.getElementById("goQuizBtn");
       if (goQuiz) goQuiz.onclick = () => {
         playBlip();
         expandedHubStat = null;
         quizStarted = false;
+        hubGuessOpen = false;
+        hubGuessInput = "";
+        hubGuessStatus = "";
         runPixelateTransition(
           () => document.getElementById("mainView"),
           () => { state.tab = "quiz"; resetQuizSession(); saveState(); render(); }
@@ -3811,6 +4065,21 @@
           }
         );
       };
+      const backQuizSetupWinBtn = document.getElementById("backQuizSetupWinBtn");
+      if (backQuizSetupWinBtn) backQuizSetupWinBtn.onclick = () => {
+        playBlip();
+        runPixelateTransition(
+          () => document.getElementById("mainView"),
+          () => {
+            quizStarted = false;
+            resetQuizSession();
+            render();
+          }
+        );
+      };
+      document.querySelectorAll(".choice-btn").forEach(b => {
+        b.onclick = () => handleChoicePick(b.dataset.choice);
+      });
       document.querySelectorAll(".pad-btn").forEach(b => {
         b.onclick = () => handleDigitPress(Number(b.dataset.digit));
       });
