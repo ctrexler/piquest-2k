@@ -43,8 +43,8 @@
       color: var(--pq-text);
       font-family: var(--pq-mono);
       letter-spacing: 0.03em;
-      font-size: 21px;
-      line-height: 1.2;
+      font-size: 24px;
+      line-height: 1.22;
       min-height: 100vh;
     }
 
@@ -861,6 +861,128 @@
       animation: confettiFly 1.15s cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
     }
 
+    /* Quiz Setup Animated Mode Icons */
+    @keyframes quizIcoBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.14) rotate(-6deg); }
+    }
+    @keyframes quizIcoZap {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+      25% { transform: scale(1.22) rotate(-10deg); filter: brightness(1.45) drop-shadow(0 0 8px #34f59f); }
+      50% { transform: scale(0.94) rotate(8deg); filter: brightness(1.1); }
+      75% { transform: scale(1.15) rotate(-4deg); filter: brightness(1.35); }
+    }
+    @keyframes quizIcoBeat {
+      0%, 100% { transform: scale(1); }
+      18% { transform: scale(1.28); }
+      32% { transform: scale(0.98); }
+      46% { transform: scale(1.18); }
+      65% { transform: scale(1); }
+    }
+    @keyframes quizIcoBoss {
+      0%, 100% { transform: translateY(0) rotate(0deg); filter: drop-shadow(0 0 4px rgba(255,92,138,0.45)); }
+      20% { transform: translateY(-4px) rotate(-9deg); filter: drop-shadow(0 0 12px rgba(255,92,138,0.9)); }
+      40% { transform: translateY(-2px) rotate(9deg); }
+      60% { transform: translateY(-5px) rotate(-5deg); }
+      80% { transform: translateY(-1px) rotate(5deg); }
+    }
+    .quiz-ico-choice { display: inline-block; animation: quizIcoBounce 1.8s ease-in-out infinite; }
+    .quiz-ico-drill  { display: inline-block; animation: quizIcoZap 1.4s ease-in-out infinite; }
+    .quiz-ico-hearts { display: inline-block; animation: quizIcoBeat 1.25s ease-in-out infinite; }
+    .quiz-ico-sudden { display: inline-block; animation: quizIcoBoss 1.6s ease-in-out infinite; }
+
+    /* Arcade CRT large-text scale boost (compensates for VT323's small x-height across all tabs) */
+    #crtScreenWrap .text-\[10px\] { font-size: 1.08rem; line-height: 1.15; }
+    #crtScreenWrap .text-xs       { font-size: 1.22rem; line-height: 1.16; }
+    #crtScreenWrap .text-sm       { font-size: 1.38rem; line-height: 1.18; }
+    #crtScreenWrap .text-base     { font-size: 1.56rem; line-height: 1.18; }
+    #crtScreenWrap .text-lg       { font-size: 1.76rem; line-height: 1.15; }
+    #crtScreenWrap .text-xl       { font-size: 1.98rem; line-height: 1.12; }
+    #crtScreenWrap .text-2xl      { font-size: 2.24rem; line-height: 1.08; }
+
+    /* Keep Press Start 2P titles chunky & punchy without overflowing mobile width */
+    #crtScreenWrap .pixel-title.text-\[10px\],
+    #crtScreenWrap .pixel-font.text-\[10px\] { font-size: 0.78rem; line-height: 1.25; }
+    #crtScreenWrap .pixel-title.text-xs,
+    #crtScreenWrap .pixel-font.text-xs       { font-size: 0.86rem; line-height: 1.25; }
+    #crtScreenWrap .pixel-title.text-sm,
+    #crtScreenWrap .pixel-font.text-sm       { font-size: 0.98rem; line-height: 1.22; }
+    #crtScreenWrap .pixel-title.text-base,
+    #crtScreenWrap .pixel-font.text-base     { font-size: 1.12rem; line-height: 1.2; }
+    #crtScreenWrap .pixel-title.text-lg,
+    #crtScreenWrap .pixel-font.text-lg       { font-size: 1.26rem; line-height: 1.18; }
+
+    @media (min-width: 640px) {
+      #crtScreenWrap .sm\:text-xs   { font-size: 1.3rem; line-height: 1.16; }
+      #crtScreenWrap .sm\:text-sm   { font-size: 1.48rem; line-height: 1.18; }
+      #crtScreenWrap .sm\:text-base { font-size: 1.66rem; line-height: 1.18; }
+      #crtScreenWrap .sm\:text-lg   { font-size: 1.88rem; line-height: 1.15; }
+      #crtScreenWrap .sm\:text-xl   { font-size: 2.1rem; line-height: 1.12; }
+      #crtScreenWrap .sm\:text-2xl  { font-size: 2.4rem; line-height: 1.08; }
+
+      #crtScreenWrap .pixel-title.sm\:text-xs,
+      #crtScreenWrap .pixel-font.sm\:text-xs   { font-size: 0.92rem; line-height: 1.25; }
+      #crtScreenWrap .pixel-title.sm\:text-sm,
+      #crtScreenWrap .pixel-font.sm\:text-sm   { font-size: 1.05rem; line-height: 1.22; }
+      #crtScreenWrap .pixel-title.sm\:text-base,
+      #crtScreenWrap .pixel-font.sm\:text-base { font-size: 1.18rem; line-height: 1.2; }
+      #crtScreenWrap .pixel-title.sm\:text-lg,
+      #crtScreenWrap .pixel-font.sm\:text-lg   { font-size: 1.36rem; line-height: 1.18; }
+    }
+
+    /* Keep zoomed-out 2,000-digit Wall grid fitting completely without scroll */
+    #crtScreenWrap .wall-cell-full { font-size: clamp(6px, 1.35vh, 13px); line-height: 1; }
+    #crtScreenWrap .wall-cell-full .text-\[7px\] { font-size: 7px; }
+    @media (min-width: 720px) {
+      #crtScreenWrap .wall-cell-full { font-size: clamp(8px, 1.7vh, 16px); }
+    }
+
+    /* Keep bottom nav tabs crisp and comfortably readable on one line */
+    #crtScreenWrap .nav-btn { font-size: 1.24rem; line-height: 1.05; }
+    @media (min-width: 640px) {
+      #crtScreenWrap .nav-btn { font-size: 1.4rem; line-height: 1.08; }
+    }
+
+    /* Space Map: size down non-major stops & allow full readable text without ellipses */
+    #crtScreenWrap .ship-minor-box .ship-d    { font-size: 0.96rem; line-height: 1.05; }
+    #crtScreenWrap .ship-minor-box .ship-name { font-size: 1.06rem; line-height: 1.08; }
+    #crtScreenWrap .ship-minor-box .ship-sub  { font-size: 0.94rem; line-height: 1.08; }
+    #crtScreenWrap .ship-main-box .ship-d     { font-size: 1.22rem; line-height: 1.08; }
+    #crtScreenWrap .ship-main-box .ship-name  { font-size: 1.32rem; line-height: 1.08; }
+    #crtScreenWrap .ship-main-box .ship-sub   { font-size: 1.08rem; line-height: 1.1; }
+    #crtScreenWrap .ship-hud-title            { font-size: 0.78rem; line-height: 1.25; }
+    #crtScreenWrap .ship-hud-sub              { font-size: 1.08rem; line-height: 1.12; }
+    @media (min-width: 640px) {
+      #crtScreenWrap .ship-minor-box .ship-d    { font-size: 1.04rem; }
+      #crtScreenWrap .ship-minor-box .ship-name { font-size: 1.14rem; }
+      #crtScreenWrap .ship-minor-box .ship-sub  { font-size: 1.0rem; }
+      #crtScreenWrap .ship-main-box .ship-d     { font-size: 1.32rem; }
+      #crtScreenWrap .ship-main-box .ship-name  { font-size: 1.42rem; }
+      #crtScreenWrap .ship-main-box .ship-sub   { font-size: 1.16rem; }
+      #crtScreenWrap .ship-hud-title            { font-size: 0.88rem; }
+      #crtScreenWrap .ship-hud-sub              { font-size: 1.18rem; }
+    }
+
+    /* Trophy Room: full readable trophy names & balanced uncramped cards/plaque */
+    #crtScreenWrap .trophy-room-title   { font-size: 1.06rem; line-height: 1.2; }
+    #crtScreenWrap .trophy-shelf-title  { font-size: 0.86rem; line-height: 1.22; }
+    #crtScreenWrap .trophy-plaque-title { font-size: 1.54rem; line-height: 1.08; }
+    #crtScreenWrap .trophy-plaque-desc  { font-size: 1.18rem; line-height: 1.12; }
+    #crtScreenWrap .trophy-plaque-meta  { font-size: 1.14rem; line-height: 1.1; }
+    #crtScreenWrap .trophy-tier-label   { font-size: 1.06rem; line-height: 1; }
+    #crtScreenWrap .trophy-card-tier    { font-size: 1.12rem; line-height: 1.05; }
+    #crtScreenWrap .trophy-card-name    { font-size: 1.06rem; line-height: 1.08; }
+    @media (min-width: 640px) {
+      #crtScreenWrap .trophy-room-title   { font-size: 1.28rem; }
+      #crtScreenWrap .trophy-shelf-title  { font-size: 0.98rem; }
+      #crtScreenWrap .trophy-plaque-title { font-size: 1.72rem; }
+      #crtScreenWrap .trophy-plaque-desc  { font-size: 1.28rem; }
+      #crtScreenWrap .trophy-plaque-meta  { font-size: 1.22rem; }
+      #crtScreenWrap .trophy-tier-label   { font-size: 1.14rem; }
+      #crtScreenWrap .trophy-card-tier    { font-size: 1.2rem; }
+      #crtScreenWrap .trophy-card-name    { font-size: 1.16rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .joy-wiggle .joy-pivot,
       .btn-auto-press,
@@ -1087,13 +1209,13 @@
               <circle cx="24.5" cy="11.5" r="4.5" fill="#fda4af" opacity="0.9"/>
             </g>
           </svg>
-          <span class="pixel-font text-[9px] sm:text-xs text-[#9fb0d9] tracking-widest -mt-0.5 whitespace-nowrap">1P STICK</span>
+          <span class="pixel-font text-[10px] sm:text-xs text-[#9fb0d9] tracking-widest -mt-0.5 whitespace-nowrap">1P STICK</span>
         </button>
 
         <!-- Larger Glowing Insert Coin Plate -->
         <button id="fakeCoinBtn" class="px-btn coin-glow-breathe flex flex-col items-center justify-center px-3.5 py-2.5 sm:px-5 sm:py-3.5 bg-[#230c18] border-2 border-[#ff5c8a] text-[#ff5c8a] shadow-[0_0_18px_rgba(255,92,138,0.42)]" title="Insert coin chime!">
           <span class="coin-slot-lamp w-2.5 h-8 bg-[#070205] border border-[#ff5c8a]/70 mb-1.5"></span>
-          <span class="pixel-font text-[9px] sm:text-xs tracking-wider leading-snug text-center whitespace-nowrap">INSERT<br/>COIN</span>
+          <span class="pixel-font text-[10px] sm:text-xs tracking-wider leading-snug text-center whitespace-nowrap">INSERT<br/>COIN</span>
         </button>
 
         <!-- Larger 2 Angled Arcade Action Buttons (A & B) -->
@@ -1102,7 +1224,7 @@
             <button id="fakeBtnA" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#ffd166] text-[#3a2600] text-2xl sm:text-3xl font-bold" title="Arcade A button">A</button>
             <button id="fakeBtnB" class="arcade-round-btn w-14 h-14 sm:w-16 sm:h-16 bg-[#34f59f] text-[#05301e] text-2xl sm:text-3xl font-bold mb-3" title="Arcade B button">B</button>
           </div>
-          <span class="pixel-font text-[9px] sm:text-xs text-[#9fb0d9] tracking-wider whitespace-nowrap">FIRE · JUMP</span>
+          <span class="pixel-font text-[10px] sm:text-xs text-[#9fb0d9] tracking-wider whitespace-nowrap">FIRE · JUMP</span>
         </div>
       </div>
     </footer>
@@ -1354,6 +1476,7 @@
     let hubGuessOpen = false;     // Ephemeral expand state for Home Base guess keypad
     let hubGuessInput = "";       // Ephemeral digits guessed on Home Base
     let hubGuessStatus = "";      // "" | "won" | "wrong"
+    let hubSettingsOpen = false;  // Ephemeral open state for Home Base Settings overlay
     const DEMO_BACKUP_KEY = "piquest_2k_pre_demo_v1";
     let inMemoryPreDemoSnapshot = null;
     function exportSaveBackup() {
@@ -2053,7 +2176,7 @@
       } else if (state.tab === "quiz") {
         root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-2.5 sm:p-3 gap-2";
       } else {
-        root.className = "crt-screen flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-4 space-y-3";
+        root.className = "crt-screen flex-1 min-h-0 w-full flex flex-col overflow-hidden p-3 sm:p-4";
       }
 
       if (state.tab === "hub") root.innerHTML = renderHub();
@@ -2120,290 +2243,127 @@
     }
 
     function renderHub() {
-      const digits = state.unlockedChunks * CHUNK_SIZE;
       const activeIdx = Math.min(state.unlockedChunks, TOTAL_CHUNKS - 1);
       const activeSeq = chunkDigits(activeIdx);
-      const solidGold = getSolidGoldCount();
-      const needsPolish = state.unlockedChunks - solidGold;
-      const { cur, next } = getCurrentLandmark(digits);
-      const nextStop = getNextSpaceStop(digits);
-      const pct = Math.min(100, (digits / 2000) * 100);
+      const hiScore = String(state.bestRun || 0).padStart(4, "0");
+
+      const stageBoxes = activeSeq.split("").map((d, idx) => {
+        const showDigit = state.peek ? d : (hubGuessOpen && hubGuessInput[idx] !== undefined ? hubGuessInput[idx] : "?");
+        const boxCls = state.peek
+          ? "border-[#38e8ff] text-[#eef3ff] bg-[#060d20]"
+          : hubGuessStatus === "won"
+            ? "border-[#34f59f] text-[#34f59f] bg-[#082118]"
+            : hubGuessStatus === "wrong"
+              ? "border-[#ff5c8a] text-[#ff5c8a] bg-[#240b16]"
+              : hubGuessOpen && hubGuessInput[idx] !== undefined
+                ? "border-[#ffd166] text-[#ffd166] bg-[#161306]"
+                : "border-[#38e8ff]/75 text-[#88a4d4] bg-[#050914]";
+        return `
+          <div class="h-16 sm:h-20 rounded-sm border-2 ${boxCls} flex items-center justify-center text-5xl sm:text-6xl font-bold shadow-[inset_0_2px_12px_rgba(56,232,255,0.16),0_0_12px_rgba(56,232,255,0.16)] leading-none">
+            ${showDigit}
+          </div>
+        `;
+      }).join("");
+
+      const settingsModal = hubSettingsOpen ? `
+        <div id="hubSettingsBackdrop" class="fixed inset-0 z-20 bg-black/55"></div>
+        <div id="hubSettingsModal" class="absolute inset-x-3 sm:inset-x-8 top-1/2 -translate-y-1/2 z-30 rounded-sm border-2 border-[#38e8ff] bg-gradient-to-b from-[#131f3d] to-[#070b18] p-4 shadow-[0_0_32px_rgba(0,0,0,0.9)] space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#2a3a63]">
+            <span class="pixel-title text-sm sm:text-base font-black text-[#38e8ff] tracking-wider">⚙ SETTINGS</span>
+            <button id="hubSettingsCloseBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-sm font-black px-3 py-1 rounded-sm">DONE</button>
+          </div>
+          <div class="space-y-2">
+            <button id="soundToggle" class="px-btn w-full bg-[#16203a] text-[#eef3ff] text-base sm:text-lg font-bold py-2 rounded-sm flex items-center justify-between px-4">
+              <span>SOUND FX</span>
+              <span class="${state.sound ? "text-[#34f59f]" : "text-[#ff85a7]"}">${state.sound ? "ON" : "OFF"}</span>
+            </button>
+            <button id="exportBtn" class="px-btn w-full bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-2 rounded-sm">
+              💾 SAVE BACKUP (.JSON)
+            </button>
+            <button id="demoModeToggle" class="px-btn w-full text-base sm:text-lg font-bold py-2 rounded-sm flex items-center justify-between px-4 ${state.demoMode ? "bg-[#3a1632] text-[#ff85d0] border border-[#ff5cb8]" : "bg-[#16203a] text-[#a3b6e0]"}">
+              <span>DEMO MODE</span>
+              <span>${state.demoMode ? "ON" : "OFF"}</span>
+            </button>
+          </div>
+          ${state.demoMode ? `
+            <div class="pt-2 border-t border-[#ff5cb8]/40 space-y-1.5">
+              <div class="text-xs font-black text-[#ff85d0] text-center tracking-widest">PROTOTYPE TOOLS</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] text-sm font-bold py-1.5 rounded-sm">+5</button>
+                <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-sm font-bold py-1.5 rounded-sm">+50</button>
+                <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-sm font-bold py-1.5 rounded-sm">RESET 0</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      ` : "";
 
       return `
-        <div class="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-hidden">
-          <!-- Hero: Current 5-Digit Stage -->
-          <section class="shrink-0 rounded-sm p-2.5 sm:p-3 border-2 border-[#38e8ff]/75 bg-gradient-to-b from-[#132245] to-[#0b1228] shadow-[0_0_20px_rgba(56,232,255,0.14),0_3px_0_#040711]">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="inline-block w-2 h-2 bg-[#38e8ff] animate-pulse shrink-0"></span>
-                <span class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">STAGE ${String(activeIdx + 1).padStart(2, "0")}</span>
-                <span class="text-base text-[#b8c7e8] shrink-0">#${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
-              </div>
-              <button id="peekToggle" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm shrink-0">
+        <div class="relative flex-1 min-h-0 flex flex-col items-center py-2 sm:py-4 px-2 sm:px-4 overflow-hidden">
+          <!-- Iconic Arcade HI-SCORE Header -->
+          <div class="shrink-0 w-full text-center space-y-1 pt-1 sm:pt-2">
+            <div class="pixel-title text-xs sm:text-sm font-black text-[#ff5c8a] tracking-[0.22em]">HI-SCORE</div>
+            <div class="pixel-title text-3xl sm:text-4xl font-black text-[#ffd166] tracking-[0.14em] drop-shadow-[0_0_16px_rgba(255,209,102,0.45)]">${hiScore}</div>
+          </div>
+
+          <!-- Centerpiece: Active Chunk Spotlight -->
+          <div class="w-full max-w-sm flex flex-col items-center gap-2.5 mt-4 sm:mt-6">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-black tracking-widest">
+              <span class="inline-block w-2 h-2 bg-[#38e8ff] animate-pulse"></span>
+              <span class="text-[#38e8ff]">STAGE ${String(activeIdx + 1).padStart(2, "0")}</span>
+              <span class="text-[#a3b6e0]">· #${activeIdx * 5 + 1}–${activeIdx * 5 + 5}</span>
+            </div>
+
+            <div class="w-full grid grid-cols-5 gap-1.5 sm:gap-2 ${hubGuessStatus === "wrong" ? "do-shake" : ""}">
+              ${stageBoxes}
+            </div>
+
+            <!-- Compact Peek + Guess Row -->
+            <div class="w-full flex items-center gap-2">
+              <button id="peekToggle" class="px-btn flex-1 bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold py-1.5 rounded-sm tracking-wider">
                 ${state.peek ? "🙈 HIDE" : "👁 PEEK"}
               </button>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5 my-1.5 ${hubGuessStatus === "wrong" ? "do-shake" : ""}">
-              ${activeSeq.split("").map((d, idx) => {
-                const showDigit = state.peek ? d : (hubGuessOpen && hubGuessInput[idx] !== undefined ? hubGuessInput[idx] : "?");
-                const boxBorder = state.peek
-                  ? "border-[#38e8ff] text-[#eef3ff]"
-                  : hubGuessStatus === "won"
-                    ? "border-[#34f59f] text-[#34f59f] bg-[#0a2319]"
-                    : hubGuessStatus === "wrong"
-                      ? "border-[#ff5c8a] text-[#ff5c8a] bg-[#240b16]"
-                      : hubGuessOpen && hubGuessInput[idx] !== undefined
-                        ? "border-[#ffd166] text-[#ffd166]"
-                        : "border-[#38e8ff] text-[#eef3ff]";
-                return `
-                  <div class="h-12 sm:h-14 rounded-sm bg-[#060a18] border-2 ${boxBorder} flex items-center justify-center text-4xl sm:text-5xl font-bold shadow-[inset_0_2px_10px_rgba(56,232,255,0.18),0_0_10px_rgba(56,232,255,0.2)]">
-                    ${showDigit}
-                  </div>
-                `;
-              }).join("")}
-            </div>
-            ${!state.peek ? `
-              <button id="hubGuessToggle" class="px-btn w-full mt-1.5 ${hubGuessOpen ? "bg-[#1b294d] text-[#ffd166]" : "bg-[#12263f] text-[#38e8ff]"} font-bold text-base sm:text-lg py-1 rounded-sm tracking-wider">
-                ${hubGuessOpen ? "▴ CLOSE GUESS KEYPAD" : "🎯 GUESS ACTIVE CHUNK"}
-              </button>
-              ${hubGuessOpen ? `
-                <div class="mt-1.5 p-1.5 rounded-sm bg-[#060a18] border border-[#2a3a63] grid grid-cols-6 gap-1">
-                  ${[1,2,3,4,5,6,7,8,9,0].map(n => `
-                    <button data-hub-guess="${n}" class="hub-guess-key px-btn bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-xl font-bold py-1.5 rounded-sm leading-none">${n}</button>
-                  `).join("")}
-                  <button id="hubGuessBack" class="px-btn bg-[#10172b] text-[#ffd166] text-base font-bold py-1.5 rounded-sm leading-none">⌫</button>
-                  <button id="hubGuessClear" class="px-btn bg-[#10172b] text-[#ff5c8a] text-sm font-bold py-1.5 rounded-sm leading-none">CLR</button>
-                </div>
-              ` : ""}
-            ` : ""}
-            <div class="flex items-center gap-2 mt-2">
-              <button id="goQuizBtn" class="px-btn flex-1 bg-[#34f59f] text-[#051a12] font-bold text-xl py-1.5 rounded-sm tracking-wider">
-                ▶ PLAY QUIZ
-              </button>
-              ${state.demoMode ? `
-                <button id="manualAdvanceBtn" class="px-btn bg-[#1b294d] text-[#ffd166] font-bold text-lg px-3.5 py-1.5 rounded-sm" title="Unlock next 5 digits">
-                  +5 →
+              ${!state.peek ? `
+                <button id="hubGuessToggle" class="px-btn flex-[1.5] ${hubGuessOpen ? "bg-[#1b294d] text-[#ffd166]" : "bg-[#12263f] text-[#38e8ff]"} text-sm sm:text-base font-bold py-1.5 rounded-sm tracking-wider">
+                  ${hubGuessOpen ? "▴ CLOSE PAD" : "🎯 GUESS CHUNK"}
                 </button>
               ` : ""}
             </div>
-          </section>
 
-          <!-- Flight Progress Gauge with Rocket Marker -->
-          <section class="shrink-0 px-box rounded-sm px-3 py-2 bg-[#0c1428]">
-            <div class="flex items-center justify-between text-base sm:text-lg mb-1">
-              <span class="font-bold text-[#eef3ff] truncate">${cur.icon} ${cur.name.toUpperCase()}</span>
-              <span class="text-[#38e8ff] font-bold shrink-0">${pct.toFixed(1)}%</span>
-            </div>
-            <div class="relative h-3 bg-[#050814] border-2 border-[#2a3a63] rounded-sm">
-              <div class="h-full bg-gradient-to-r from-[#38e8ff] via-[#34f59f] to-[#ffd166] transition-all duration-300" style="width:${Math.max(2, pct)}%"></div>
-              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-base leading-none drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" style="left:${Math.min(97, Math.max(4, pct))}%">🚀</span>
-            </div>
-            <div class="flex items-center justify-between text-sm sm:text-base text-[#b8c7e8] mt-1">
-              <span>${digits.toLocaleString()} / 2,000 digits</span>
-              <span>${next ? `Main: ${next.icon} #${next.d}` : "Interstellar!"}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2 text-sm sm:text-base mt-1 pt-1 border-t border-[#2a3a63]/55">
-              ${nextStop ? `
-                <span class="truncate font-bold" style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">
-                  ${nextStop.tier === "main" ? "★" : "▸"} Next: #${nextStop.d} ${nextStop.name}
-                </span>
-                <span class="shrink-0 text-[#b8c7e8]">+${nextStop.d - digits}d</span>
-              ` : `
-                <span class="text-[#34f59f] font-bold">★ All 103 Space Map marks reached!</span>
-              `}
-            </div>
-          </section>
-
-          <!-- 4 Distinct Color-Coded Stat Cards with Pixel Icons (Experimental Expandable) -->
-          <div class="relative flex-1 min-h-0 flex flex-col">
-            <section class="grid grid-cols-2 gap-2 flex-1 min-h-0">
-              <!-- Cyan: Memorized -->
-              <button type="button" data-hub-stat="memorized" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#38e8ff]/60 bg-gradient-to-br from-[#0e263d] to-[#0a1324] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
-                <div class="flex items-center justify-between gap-1 w-full">
-                  <span class="text-sm sm:text-base font-bold text-[#38e8ff] tracking-wide">MEMORIZED</span>
-                  ${statIconSvg("chip")}
-                </div>
-                <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none">${digits}</div>
-                <div class="text-sm sm:text-base text-[#9fd8ea]">${state.unlockedChunks} / 400 sets</div>
-              </button>
-
-              <!-- Gold: Solid Gold -->
-              <button type="button" data-hub-stat="gold" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#ffd166]/65 bg-gradient-to-br from-[#2f230a] to-[#12101a] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
-                <div class="flex items-center justify-between gap-1 w-full">
-                  <span class="text-sm sm:text-base font-bold text-[#ffd166] tracking-wide">SOLID GOLD</span>
-                  ${statIconSvg("gem")}
-                </div>
-                <div class="text-4xl sm:text-5xl font-bold text-[#ffe599] leading-none">${solidGold}</div>
-                <div class="text-sm sm:text-base ${needsPolish > 0 ? "text-[#ff85a7]" : "text-[#34f59f]"}">
-                  ${needsPolish > 0 ? `${needsPolish} need polish` : "All clean!"}
-                </div>
-              </button>
-
-              <!-- Emerald: Streak -->
-              <button type="button" data-hub-stat="streak" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#34f59f]/60 bg-gradient-to-br from-[#0b2b22] to-[#09141d] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
-                <div class="flex items-center justify-between gap-1 w-full">
-                  <span class="text-sm sm:text-base font-bold text-[#34f59f] tracking-wide">STREAK</span>
-                  ${statIconSvg("flame")}
-                </div>
-                <div class="text-4xl sm:text-5xl font-bold text-[#c7ffe7] leading-none">${state.streak}d</div>
-                <div class="text-sm sm:text-base text-[#8bd9ba]">Keep it lit!</div>
-              </button>
-
-              <!-- Violet: Best Run -->
-              <button type="button" data-hub-stat="best" class="hub-stat-btn text-left rounded-sm p-2.5 border-2 border-[#d98cff]/60 bg-gradient-to-br from-[#26143b] to-[#0d1124] shadow-[0_3px_0_#040711] flex flex-col justify-between active:translate-y-[1px]">
-                <div class="flex items-center justify-between gap-1 w-full">
-                  <span class="text-sm sm:text-base font-bold text-[#d98cff] tracking-wide">BEST RUN</span>
-                  ${statIconSvg("crown")}
-                </div>
-                <div class="text-4xl sm:text-5xl font-bold text-[#f3d9ff] leading-none">${state.bestRun}</div>
-                <div class="text-sm sm:text-base text-[#cfaae6]">${state.fullOrbits} full orbits</div>
-              </button>
-            </section>
-
-            ${(() => {
-              if (!expandedHubStat) return "";
-              const goal2027 = 1825;
-              const remainingGoal = Math.max(0, goal2027 - digits);
-              const remaining2k = Math.max(0, 2000 - digits);
-              const daysTo2k = Math.ceil(remaining2k / CHUNK_SIZE);
-              const etaDate = new Date();
-              etaDate.setDate(etaDate.getDate() + daysTo2k);
-              const etaLabel = remaining2k > 0
-                ? etaDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" })
-                : "REACHED!";
-              const eggsFound = EASTER_EGGS.filter(e => digits >= e.pos + e.code.length - 1).length;
-              const stopsHit = SPACE_STOPS.filter(s => s.d > 0 && digits >= s.d).length;
-              const cleanPct = state.unlockedChunks > 0 ? Math.round((solidGold / state.unlockedChunks) * 100) : 0;
-              const statEntries = Object.entries(state.chunkStats || {});
-              const totalPasses = statEntries.reduce((s, [, x]) => s + (x.passes || 0), 0);
-              const totalFails = statEntries.reduce((s, [, x]) => s + (x.fails || 0), 0);
-              const totalAttempts = totalPasses + totalFails;
-              const overallAcc = totalAttempts > 0 ? Math.round((totalPasses / totalAttempts) * 100) + "%" : "—";
-              const bestTimes = statEntries.map(([, x]) => x.bestMs).filter(t => typeof t === "number");
-              const fastestChunk = bestTimes.length ? (Math.min(...bestTimes) / 1000).toFixed(2) + "s" : "—";
-              let weakestLabel = "NONE!";
-              let maxFails = 0;
-              for (const [k, x] of statEntries) {
-                if ((x.fails || 0) > maxFails) {
-                  maxFails = x.fails;
-                  const idx = Number(k);
-                  weakestLabel = `#${idx + 1} (${x.fails}m)`;
-                }
-              }
-              const nextZoneT = ZONE_THRESHOLDS.find(t => t > digits);
-              const nextZoneLabel = nextZoneT ? `Z${ZONE_THRESHOLDS.indexOf(nextZoneT) + 2} (+${nextZoneT - digits}d)` : "MAX ZONE!";
-              const avgPerSet = state.unlockedChunks > 0 && state.totalTyped > 0
-                ? (state.totalTyped / state.unlockedChunks).toFixed(1) + "d"
-                : "—";
-              const bestPct2k = ((state.bestRun / 2000) * 100).toFixed(1) + "%";
-              const bestPctLearned = digits > 0 ? Math.min(100, Math.round((state.bestRun / digits) * 100)) + "%" : "—";
-              const modeNice = { sudden: "SUDDEN DEATH", hearts: "3 HEARTS", drill: "DRILL" }[state.quizMode] || state.quizMode.toUpperCase();
-
-              const configs = {
-                memorized: {
-                  title: "MEMORIZED",
-                  icon: "chip",
-                  border: "border-[#38e8ff]",
-                  bg: "from-[#0e263d] to-[#081020]",
-                  titleColor: "text-[#38e8ff]",
-                  btnBg: "bg-[#38e8ff] text-[#051822]",
-                  hero: `${digits} <span class="text-2xl text-[#9fd8ea]">/ 2,000</span>`,
-                  rows: [
-                    ["2027 GOAL (1,825)", remainingGoal > 0 ? `${remainingGoal} left` : "COMPLETE!", "text-[#34f59f]"],
-                    ["EST. 2K DATE", etaLabel, "text-[#ffd166]"],
-                    ["MAP MARKS HIT", `${stopsHit} / ${SPACE_STOPS.length - 1}`, "text-[#38e8ff]"],
-                    ["EASTER EGGS", `${eggsFound} / ${EASTER_EGGS.length} found`, "text-[#d98cff]"],
-                  ],
-                },
-                gold: {
-                  title: "SOLID GOLD",
-                  icon: "gem",
-                  border: "border-[#ffd166]",
-                  bg: "from-[#2f230a] to-[#120e14]",
-                  titleColor: "text-[#ffd166]",
-                  btnBg: "bg-[#ffd166] text-[#221700]",
-                  hero: `${solidGold} <span class="text-2xl text-[#ffe599]">/ ${state.unlockedChunks} clean</span>`,
-                  rows: [
-                    ["CLEAN RATE", `${cleanPct}%`, cleanPct >= 80 ? "text-[#34f59f]" : "text-[#ffd166]"],
-                    ["OVERALL ACCURACY", overallAcc, "text-[#38e8ff]"],
-                    ["PASS / FAIL", `${totalPasses} / ${totalFails}`, "text-[#eef3ff]"],
-                    ["MOST MISSED SET", weakestLabel, maxFails > 0 ? "text-[#ff5c8a]" : "text-[#34f59f]"],
-                  ],
-                },
-                streak: {
-                  title: "STREAK",
-                  icon: "flame",
-                  border: "border-[#34f59f]",
-                  bg: "from-[#0b2b22] to-[#07131a]",
-                  titleColor: "text-[#34f59f]",
-                  btnBg: "bg-[#34f59f] text-[#051a12]",
-                  hero: `${state.streak} <span class="text-2xl text-[#8bd9ba]">day${state.streak === 1 ? "" : "s"}</span>`,
-                  rows: [
-                    ["NEXT ZONE", nextZoneLabel, "text-[#38e8ff]"],
-                    ["TOTAL TYPED", `${(state.totalTyped || 0).toLocaleString()} digits`, "text-[#eef3ff]"],
-                    ["AVG TYPED / SET", avgPerSet, "text-[#ffd166]"],
-                    ["DAYS @ 5/DAY", `${state.unlockedChunks}d worth`, "text-[#34f59f]"],
-                  ],
-                },
-                best: {
-                  title: "BEST RUN",
-                  icon: "crown",
-                  border: "border-[#d98cff]",
-                  bg: "from-[#26143b] to-[#0b0e1f]",
-                  titleColor: "text-[#d98cff]",
-                  btnBg: "bg-[#d98cff] text-[#1f0833]",
-                  hero: `${state.bestRun} <span class="text-2xl text-[#cfaae6]">digits</span>`,
-                  rows: [
-                    ["FASTEST SET", fastestChunk, "text-[#34f59f]"],
-                    ["BEST % OF 2K", bestPct2k, "text-[#ffd166]"],
-                    ["% OF LEARNED", bestPctLearned, "text-[#38e8ff]"],
-                    ["ACTIVE MODE", modeNice, "text-[#f3d9ff]"],
-                  ],
-                },
-              };
-              const cfg = configs[expandedHubStat];
-              if (!cfg) return "";
-              return `
-                <div id="hubStatBackdrop" class="fixed inset-0 z-20 bg-black/25"></div>
-                <div id="hubStatExpanded" class="absolute inset-0 z-30 rounded-sm p-3 border-2 ${cfg.border} bg-gradient-to-br ${cfg.bg} shadow-[0_12px_30px_rgba(0,0,0,0.85)] flex flex-col justify-between">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      ${statIconSvg(cfg.icon)}
-                      <span class="pixel-title text-sm sm:text-base font-black ${cfg.titleColor}">${cfg.title}</span>
-                    </div>
-                    <button id="hubStatDoneBtn" class="px-btn ${cfg.btnBg} text-sm sm:text-base font-black px-3 py-1 rounded-sm">DONE</button>
-                  </div>
-                  <div class="text-4xl sm:text-5xl font-bold text-[#eef3ff] leading-none my-1">${cfg.hero}</div>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    ${cfg.rows.map(([label, val, col]) => `
-                      <div class="rounded-sm bg-[#060a18]/80 border border-[#2a3a63] px-2.5 py-1.5">
-                        <div class="text-[11px] sm:text-xs text-[#a3b6e0] font-bold leading-tight">${label}</div>
-                        <div class="text-base sm:text-lg font-bold ${col} leading-tight mt-0.5 truncate">${val}</div>
-                      </div>
-                    `).join("")}
-                  </div>
-                </div>
-              `;
-            })()}
-          </div>
-
-          <!-- Compact System & Optional Demo Mode Controls -->
-          <section class="shrink-0 rounded-sm border border-[#2a3a63] bg-[#090e1c] p-2 space-y-1.5">
-            <div class="grid grid-cols-3 gap-1.5">
-              <button id="soundToggle" class="px-btn bg-[#16203a] text-[#eef3ff] text-xs sm:text-base font-bold py-1 rounded-sm" title="Toggle 8-bit audio">${state.sound ? "🔊 SFX: ON" : "🔇 SFX: OFF"}</button>
-              <button id="exportBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-base font-bold py-1 rounded-sm" title="Export JSON save">💾 BACKUP</button>
-              <button id="demoModeToggle" class="px-btn text-xs sm:text-base font-bold py-1 rounded-sm ${state.demoMode ? "bg-[#3a1632] text-[#ff85d0] border border-[#ff5cb8]" : "bg-[#16203a] text-[#a3b6e0]"}" title="Toggle prototype testing controls">${state.demoMode ? "🧪 DEMO: ON" : "🧪 DEMO: OFF"}</button>
-            </div>
-            ${state.demoMode ? `
-              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2a3a63]/60">
-                <span class="text-sm sm:text-base text-[#ff85d0] font-bold">PROTOTYPE:</span>
-                <div class="flex gap-1.5">
-                  <button id="sim50Btn" class="px-btn bg-[#141d35] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">+50</button>
-                  <button id="simResetBtn" class="px-btn bg-[#141d35] text-[#ff5c8a] text-sm sm:text-base font-bold px-2.5 py-0.5 rounded-sm">RESET 0</button>
-                </div>
+            ${hubGuessOpen && !state.peek ? `
+              <!-- Square 3x4 Guess Keypad (matches Quiz numpad!) -->
+              <div class="w-full max-w-[216px] sm:max-w-[240px] p-1.5 rounded-sm bg-[#060a18] border-2 border-[#2a3a63] grid grid-cols-3 gap-1.5">
+                ${[1,2,3,4,5,6,7,8,9].map(n => `
+                  <button data-hub-guess="${n}" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-3xl sm:text-4xl font-bold rounded-sm flex items-center justify-center leading-none">${n}</button>
+                `).join("")}
+                <button id="hubGuessBack" class="px-btn aspect-square bg-[#10172b] text-[#ffd166] text-xl sm:text-2xl font-bold rounded-sm flex items-center justify-center leading-none">⌫</button>
+                <button data-hub-guess="0" class="hub-guess-key px-btn aspect-square bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-3xl sm:text-4xl font-bold rounded-sm flex items-center justify-center leading-none">0</button>
+                <button id="hubGuessClear" class="px-btn aspect-square bg-[#10172b] text-[#ff5c8a] text-base sm:text-lg font-bold rounded-sm flex items-center justify-center leading-none">CLR</button>
               </div>
             ` : ""}
-          </section>
+          </div>
+
+          <!-- Bottom-Weighted Arcade Title Menu (3/4 down from top of virtual screen) -->
+          ${!(hubGuessOpen && !state.peek) ? `
+            <div class="w-full max-w-sm absolute left-1/2 -translate-x-1/2 top-[75%] -translate-y-1/2 px-2 space-y-2.5">
+              <button id="goQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-xl sm:text-2xl py-3 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.28)]">
+                ▶ PLAY QUIZ
+              </button>
+              <button id="hubSettingsBtn" class="px-btn w-full bg-[#16203a] text-[#dce8ff] font-black text-base sm:text-lg py-2.5 rounded-sm tracking-widest border border-[#2a3a63]">
+                ⚙ SETTINGS
+              </button>
+            </div>
+          ` : ""}
+
+          <!-- Subtle Arcade Footer -->
+          <div class="shrink-0 mt-auto text-center space-y-0.5">
+            ${state.demoMode ? `<div class="text-[10px] font-black text-[#ff85d0] tracking-widest">🧪 DEMO MODE ACTIVE</div>` : ""}
+            <div class="pixel-title text-[10px] sm:text-xs font-bold text-[#a3b6e0]/75 tracking-[0.2em] animate-pulse">
+              © 2027 · FREE PLAY
+            </div>
+          </div>
+
+          ${settingsModal}
         </div>
       `;
     }
@@ -2416,82 +2376,92 @@
       const expected = PI_2000[quiz.cursor];
 
       const modeDescs = {
-        choice: "Pick the right 5-digit chunk from 3 choices. Great for warmups.",
-        drill: "Unlimited tries. Shows the right digit on a miss so it sticks.",
-        hearts: "3 mistakes allowed per run. Great while learning new digits.",
-        sudden: "Beat flawlessly to unlock the next 5 digits!",
+        choice: "Pick the right 5-digit chunk from 3 choices.",
+        drill: "Unlimited tries with instant digit coaching.",
+        hearts: "3 mistakes allowed per run.",
+        sudden: "Flawless run unlocks the next 5 digits!",
+      };
+      const modeIcons = {
+        choice: { icon: "🎯", cls: "quiz-ico-choice" },
+        drill:  { icon: "⚡", cls: "quiz-ico-drill" },
+        hearts: { icon: "♥",  cls: "quiz-ico-hearts text-[#ff5c8a]" },
+        sudden: { icon: "💀", cls: "quiz-ico-sudden" },
       };
 
       if (!quizStarted) {
-        const scopeLabel = state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN";
-        const startPos = state.quizScope === "recent" ? Math.max(1, quiz.targetEnd - 29) : 1;
-        const renderModeBtn = (id, label, accent, isFinal = false) => {
+        const recentStart = Math.max(1, quiz.targetEnd - 29);
+        const renderModeBtn = (id, label, accent, align = "left", isFinal = false) => {
           const active = state.quizMode === id;
+          const isRight = align === "right";
+          const isCenter = align === "center";
+          const ic = modeIcons[id];
+          const glowBar = active
+            ? (isFinal
+                ? "border-b-[3px] border-[#ff5c8a] bg-gradient-to-r from-transparent via-[#ff5c8a]/18 to-transparent"
+                : isRight
+                  ? "border-b-[3px] border-[#ffd166] bg-gradient-to-l from-[#ffd166]/16 to-transparent"
+                  : "border-b-[3px] border-[#ffd166] bg-gradient-to-r from-[#ffd166]/16 to-transparent")
+            : "border-b-[3px] border-transparent opacity-80 hover:opacity-100";
           return `
-            <button data-mode="${id}" class="mode-btn w-full text-left px-3 py-1.5 rounded-sm border-2 transition-all ${
-              active
-                ? (isFinal ? "border-[#ff5c8a] bg-[#2a1220] shadow-[0_0_12px_rgba(255,92,138,0.28)]" : "border-[#ffd166] bg-[#1b294d] shadow-[0_0_12px_rgba(255,209,102,0.22)]")
-                : "border-[#2a3a63] bg-[#0d1428] opacity-85 hover:opacity-100"
-            }">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm sm:text-base font-black ${active ? (isFinal ? "text-[#ff85a7]" : "text-[#ffd166]") : accent}">${label}</span>
-                ${active ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-sm ${isFinal ? "bg-[#ff5c8a] text-white" : "bg-[#ffd166] text-[#1d1400]"}">SELECTED</span>` : ""}
+            <button data-mode="${id}" class="mode-btn w-[94%] ${isCenter ? "mx-auto justify-center text-center" : isRight ? "ml-auto flex-row-reverse text-right" : "mr-auto text-left"} flex items-center gap-3.5 px-3 py-2.5 sm:py-3 rounded-sm transition-all border-0 ${glowBar}">
+              <span class="shrink-0 text-4xl sm:text-5xl leading-none ${ic.cls}">${ic.icon}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 ${isCenter ? "justify-center" : isRight ? "justify-end" : "justify-start"}">
+                  <span class="pixel-title text-sm sm:text-lg font-black tracking-wide ${active ? (isFinal ? "text-[#ff85a7]" : "text-[#ffd166]") : accent}">${label}</span>
+                  ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full ${isFinal ? "bg-[#ff5c8a] text-white" : "bg-[#ffd166] text-[#1a1200]"}">ON</span>` : ""}
+                </div>
+                <div class="text-sm sm:text-base text-[#e6eeff] leading-snug mt-0.5">${modeDescs[id]}</div>
               </div>
-              <div class="text-xs sm:text-sm text-[#dce8ff] leading-snug mt-0.5">${modeDescs[id]}</div>
             </button>
           `;
         };
         return `
-          <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-2.5 px-1.5 py-1.5 overflow-y-auto">
-            <div class="text-center">
-              <div class="pixel-title text-base sm:text-lg font-black text-[#38e8ff] tracking-wider">QUIZ SETUP</div>
-              <div class="text-sm text-[#a3b6e0]">Digits #${startPos}–#${quiz.targetEnd} (${totalInRun} digits)</div>
-            </div>
-
-            <!-- Practice Quizzes -->
-            <section class="w-full max-w-sm space-y-1">
-              <div class="text-[11px] sm:text-xs font-black text-[#34f59f] text-center tracking-widest">PRACTICE QUIZZES</div>
-              <div class="space-y-1">
-                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]")}
-                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]")}
-                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]")}
-              </div>
-            </section>
-
-            <!-- Final Quiz -->
-            <section class="w-full max-w-sm space-y-1 pt-1 border-t border-[#2a3a63]/70">
-              <div class="text-[11px] sm:text-xs font-black text-[#ff5c8a] text-center tracking-widest">★ FINAL QUIZ</div>
-              ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", true)}
-            </section>
-
-            <!-- Quiz Scope Selection -->
-            <section class="w-full max-w-sm space-y-1">
-              <div class="text-[11px] sm:text-xs font-black text-[#a3b6e0] text-center tracking-widest">SELECT RANGE</div>
-              <div class="grid grid-cols-2 gap-2">
-                <button data-scope="full" class="scope-btn px-btn py-1.5 rounded-sm border-2 text-sm sm:text-base font-black ${
+          <div class="flex-1 min-h-0 w-full flex flex-col justify-between gap-3 px-1.5 sm:px-3 py-2 overflow-y-auto">
+            <!-- Top Range Selector (moved up with explanations) -->
+            <section class="w-full shrink-0 space-y-1.5">
+              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] text-center tracking-[0.2em]">RANGE</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button data-scope="full" class="scope-btn text-left px-3 py-2 rounded-sm border-b-[3px] transition-all ${
                   state.quizScope === "full"
-                    ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
-                    : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
+                    ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
+                    : "border-transparent bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div>FULL RUN</div>
-                  <div class="text-[11px] font-bold opacity-85">#1–#${quiz.targetEnd}</div>
+                  <div class="text-base sm:text-lg font-black leading-tight">FULL RUN</div>
+                  <div class="text-xs sm:text-sm text-[#dce8ff] leading-tight mt-0.5">All from 3. to #${quiz.targetEnd}</div>
                 </button>
-                <button data-scope="recent" class="scope-btn px-btn py-1.5 rounded-sm border-2 text-sm sm:text-base font-black ${
+                <button data-scope="recent" class="scope-btn text-right px-3 py-2 rounded-sm border-b-[3px] transition-all ${
                   state.quizScope === "recent"
-                    ? "border-[#38e8ff] bg-[#162845] text-[#38e8ff]"
-                    : "border-[#2a3a63] bg-[#0d1428] text-[#a3b6e0]"
+                    ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
+                    : "border-transparent bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div>LAST 25+5</div>
-                  <div class="text-[11px] font-bold opacity-85">#${Math.max(1, quiz.targetEnd - 29)}–#${quiz.targetEnd}</div>
+                  <div class="text-base sm:text-lg font-black leading-tight">LAST 25+5</div>
+                  <div class="text-xs sm:text-sm text-[#dce8ff] leading-tight mt-0.5">Recent #${recentStart}–#${quiz.targetEnd}</div>
                 </button>
               </div>
             </section>
 
-            <!-- Start Button -->
-            <button id="startQuizBtn" class="px-btn w-full max-w-sm bg-[#34f59f] text-[#051a12] font-black text-xl py-2.5 rounded-sm tracking-wider shadow-[0_0_20px_rgba(52,245,159,0.28)]">
-              ▶ START QUIZ
-            </button>
-            <div class="text-[11px] text-[#a3b6e0] font-bold">${scopeLabel} · ${state.quizMode === "choice" ? "MULTIPLE CHOICE" : state.quizMode.toUpperCase()}</div>
+            <!-- Staggered Borderless Practice Quizzes (Left -> Right -> Left) -->
+            <section class="w-full flex-1 flex flex-col justify-center gap-3 sm:gap-4 py-1">
+              <div class="pixel-title text-xs sm:text-sm font-black text-[#34f59f] text-center tracking-[0.24em]">PRACTICE</div>
+              <div class="flex flex-col gap-3 sm:gap-4">
+                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]", "left")}
+                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]", "right")}
+                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]", "left")}
+              </div>
+
+              <!-- Generous Space Before Final Quiz -->
+              <div class="pt-6 sm:pt-9 mt-2 space-y-1.5">
+                <div class="pixel-title text-xs sm:text-sm font-black text-[#ff5c8a] text-center tracking-[0.24em]">★ FINAL QUIZ ★</div>
+                ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", "center", true)}
+              </div>
+            </section>
+
+            <!-- Big Start Button -->
+            <section class="w-full shrink-0 pt-1">
+              <button id="startQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-2xl sm:text-3xl py-3.5 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.3)]">
+                ▶ START QUIZ
+              </button>
+            </section>
           </div>
         `;
       }
@@ -2659,7 +2629,11 @@
           ${[1,2,3,4,5,6,7,8,9].map(n => `
             <button data-digit="${n}" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
           `).join("")}
-          <button id="peekHintBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
+          ${state.quizMode === "sudden" ? `
+            <div class="h-full w-full min-h-0 rounded-sm bg-[#090d1a] border border-[#2a3a63]/50 text-[#5c6c94] text-sm sm:text-base font-bold flex items-center justify-center leading-none select-none">NO HINT</div>
+          ` : `
+            <button id="peekHintBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
+          `}
           <button data-digit="0" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
           <button id="retryQuizBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
         </section>
@@ -3082,25 +3056,25 @@
         drawY: posY(s.d),
       }));
       const EDGE_PLANET_ARTS = new Set(["jupiter", "saturn", "uranus", "neptune", "venus", "mars", "mercury"]);
-      const minGap = { left: 68, right: 68, line: 70 };
+      const minGap = { left: 82, right: 82, line: 88 };
       const lastY = { left: Infinity, right: Infinity, line: Infinity };
       // Relax bottom-to-top (ascending digit = descending Y)
       for (const s of stopsAsc) {
         const isEdgePlanet = s.tier === "main" && EDGE_PLANET_ARTS.has(s.art);
-        const gap = isEdgePlanet ? 92 : (s.tier === "main" ? 80 : minGap[s.side]);
+        const gap = isEdgePlanet ? 112 : (s.tier === "main" ? 98 : minGap[s.side]);
         if (s.side === "line") {
           const blockY = Math.min(lastY.line, lastY.left, lastY.right);
           if (blockY - s.drawY < gap) s.drawY = blockY - gap;
           lastY.line = s.drawY;
-          lastY.left = s.drawY - 42;
-          lastY.right = s.drawY - 42;
+          lastY.left = s.drawY - 54;
+          lastY.right = s.drawY - 54;
         } else if (isEdgePlanet) {
           // Reserve vertical clearance on BOTH the planet side and the opposite label box side
           const opp = s.side === "left" ? "right" : "left";
           const blockY = Math.min(lastY[s.side], lastY[opp]);
           if (blockY - s.drawY < gap) s.drawY = blockY - gap;
           lastY[s.side] = s.drawY;
-          lastY[opp] = s.drawY - 10;
+          lastY[opp] = s.drawY - 22;
         } else {
           if (lastY[s.side] - s.drawY < gap) s.drawY = lastY[s.side] - gap;
           lastY[s.side] = s.drawY;
@@ -3281,13 +3255,13 @@
 
         if (s.side === "line") {
           return railDot + `
-            <div ${stopAttr} class="absolute left-0 right-0 flex items-center gap-2 px-2.5 z-10 ${isMain ? "layer-pulse" : ""} ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
-              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
-              <div class="px-2.5 py-1 rounded-sm ${isMain ? "border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "border"} bg-[#070b16]/95 text-center whitespace-nowrap" style="border-color:${s.accent}; color:${s.accent}">
-                <div class="${isMain ? "text-base sm:text-lg font-black leading-tight" : "text-sm font-bold leading-tight"}">${isMain ? "★ " : ""}#${s.d} ${s.name}</div>
-                ${isMain ? `<div class="text-xs sm:text-sm text-[#e2ebff] leading-tight">${s.sub}</div>` : ""}
+            <div ${stopAttr} class="absolute left-0 right-0 flex items-center gap-2 px-2 z-10 ${isMain ? "layer-pulse" : ""} ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+              <div class="flex-1 min-w-[12px] ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
+              <div class="max-w-[78%] px-2.5 py-1 rounded-sm ${isMain ? "ship-main-box border-2 shadow-[0_0_14px_rgba(0,0,0,0.65)]" : "ship-minor-box border"} bg-[#070b16]/95 text-center" style="border-color:${s.accent}; color:${s.accent}">
+                <div class="${isMain ? "ship-name font-black" : "ship-name font-bold"} break-words">${isMain ? "★ " : ""}#${s.d} ${s.name}</div>
+                ${isMain ? `<div class="ship-sub text-[#e2ebff] break-words">${s.sub}</div>` : ""}
               </div>
-              <div class="flex-1 ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
+              <div class="flex-1 min-w-[12px] ${isMain ? "border-t-[3px]" : "border-t-2"} border-dashed" style="border-color:${s.accent}"></div>
             </div>
           `;
         }
@@ -3310,21 +3284,21 @@
           return railDot + `
             <div ${stopAttr} class="absolute pointer-events-none z-[2] ${pendingFlight ? "stop-pending anim-frozen opacity-0 invisible" : "opacity-95"} ${justUnlocked ? "stop-pop-unlock" : ""}" style="${edgeOffsets[s.art]} top:${s.drawY}px; transform:translateY(-50%);">${sprite}</div>
             <div ${stopAttr} class="absolute ${boxSide} z-10 max-w-[46%] ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
-              <div class="inline-block bg-[#070b16]/94 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.82)] leading-tight" style="border-color:${s.accent}">
-                <div class="text-base sm:text-lg font-black" style="color:${s.accent}">★ #${s.d}</div>
-                <div class="text-base sm:text-lg font-bold text-[#f4f8ff] whitespace-nowrap">${s.name}</div>
-                <div class="text-sm text-[#dce8ff] whitespace-nowrap">${s.sub}</div>
+              <div class="ship-main-box inline-block bg-[#070b16]/94 border-2 px-2.5 py-1 rounded-sm shadow-[0_0_16px_rgba(0,0,0,0.82)] leading-tight" style="border-color:${s.accent}">
+                <div class="ship-d font-black" style="color:${s.accent}">★ #${s.d}</div>
+                <div class="ship-name font-bold text-[#f4f8ff] break-words">${s.name}</div>
+                <div class="ship-sub text-[#dce8ff] break-words">${s.sub}</div>
               </div>
             </div>
           `;
         }
         return railDot + `
-          <div ${stopAttr} class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2.5 max-w-[54%]" : "gap-1.5 max-w-[46%]"} z-10 ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
-            <div class="shrink-0 ${motionClass} opacity-100">${sprite}</div>
-            <div class="min-w-0 leading-tight rounded-sm ${isMain ? "bg-[#070b16]/92 border-2 px-2 py-0.5 shadow-[0_0_12px_rgba(0,0,0,0.65)]" : "bg-[#070b16]/76 px-1.5 py-0.5 border border-white/10"}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
-              <div class="${isMain ? "text-base sm:text-lg font-black" : "text-sm font-bold"}" style="color:${s.accent}">${isMain ? "★ " : ""}#${s.d}</div>
-              <div class="${isMain ? "text-base sm:text-lg font-bold text-[#f4f8ff]" : "text-sm sm:text-base font-bold text-[#f4f8ff]"} truncate" style="text-shadow:0 1px 3px rgba(0,0,0,0.9);">${s.name}</div>
-              <div class="${isMain ? "text-sm text-[#dce8ff]" : "text-xs sm:text-sm text-[#d2e0fc]"} truncate" style="text-shadow:0 1px 3px rgba(0,0,0,0.95);">${s.sub}</div>
+          <div ${stopAttr} class="absolute ${isLeft ? "left-2 sm:left-4 flex-row" : "right-2 sm:right-4 flex-row-reverse text-right"} flex items-center ${isMain ? "gap-2 max-w-[48%]" : "gap-1.5 max-w-[45%]"} z-10 ${stateCls}" style="top:${s.drawY}px; transform:translateY(-50%);">
+            <div class="shrink-0 ${motionClass} opacity-100 ${isMain ? "" : "scale-[0.82]"}">${sprite}</div>
+            <div class="min-w-0 leading-tight rounded-sm ${isMain ? "ship-main-box bg-[#070b16]/92 border-2 px-2 py-0.5 shadow-[0_0_12px_rgba(0,0,0,0.65)]" : "ship-minor-box bg-[#070b16]/82 px-1.5 py-0.5 border border-white/15"}" ${isMain ? `style="border-color:${s.accent}"` : ""}>
+              <div class="ship-d ${isMain ? "font-black" : "font-bold"}" style="color:${s.accent}">${isMain ? "★ " : ""}#${s.d}</div>
+              <div class="ship-name font-bold text-[#f4f8ff] break-words" style="text-shadow:0 1px 3px rgba(0,0,0,0.9);">${s.name}</div>
+              <div class="ship-sub text-[#d2e0fc] break-words" style="text-shadow:0 1px 3px rgba(0,0,0,0.95);">${s.sub}</div>
             </div>
           </div>
         `;
@@ -3436,19 +3410,19 @@
       return `
         <div class="relative w-full h-full flex-1 min-h-0 flex flex-col">
           <!-- Floating Translucent Voyage HUD -->
-          <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/88 backdrop-blur border-2 border-[#2a3a63] rounded-sm px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+          <section class="absolute top-2 left-2 right-2 z-30 bg-[#070b16]/90 border-2 border-[#2a3a63] rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-lg">
             <div class="min-w-0">
-              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] truncate">${cur.icon} ${cur.name}</div>
-              <div class="text-sm sm:text-base text-[#8899c2] truncate">
+              <div class="pixel-title ship-hud-title font-black text-[#38e8ff] break-words">${cur.icon} ${cur.name}</div>
+              <div class="ship-hud-sub text-[#9fb0d9] break-words mt-0.5">
                 ALT: <span id="hudAltNum" class="text-[#ffd166] font-black">${digits}</span>/2,000
                 ${nextStop ? ` · <span style="color:${nextStop.tier === "main" ? "#ffd166" : "#a8c7fa"}">${nextStop.tier === "main" ? "★" : "▸"}#${nextStop.d} ${nextStop.name}</span>` : " · MAX!"}
               </div>
             </div>
             <div class="flex gap-1 shrink-0">
-              <button id="replayLaunchBtn" class="px-btn bg-[#ffd166] text-[#1f1500] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm" title="Replay launch from #0">🚀 LAUNCH</button>
-              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">SHIP</button>
-              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">2K</button>
-              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-sm sm:text-base font-bold px-2 py-0.5 rounded-sm">0</button>
+              <button id="replayLaunchBtn" class="px-btn bg-[#ffd166] text-[#1f1500] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm" title="Replay launch from #0">🚀</button>
+              <button id="jumpShipBtn" class="px-btn bg-[#38e8ff] text-[#051a22] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">SHIP</button>
+              <button id="jumpTopBtn" class="px-btn bg-[#16203a] text-[#ffd166] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">2K</button>
+              <button id="jumpEarthBtn" class="px-btn bg-[#16203a] text-[#34f59f] text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded-sm">0</button>
             </div>
           </section>
 
@@ -3582,20 +3556,20 @@
         const targetDigit = selEgg.pos + selEgg.code.length - 1;
         const eggPct = Math.min(100, (digits / targetDigit) * 100);
         plaqueHtml = `
-          <section class="px-box rounded-sm px-3.5 py-2.5 border-[#38e8ff]/70 h-[154px] flex flex-col justify-between overflow-hidden">
-            <div class="flex items-center justify-between gap-2 min-w-0">
-              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff] truncate">${found ? selEgg.title : "MYSTERY EASTER EGG"}</div>
-              <span class="text-base font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none ${found ? "border-[#ffd166] text-[#ffd166]" : "border-[#5c6c94] text-[#8899c2]"}">
+          <section class="px-box rounded-sm px-3 py-2 border-[#38e8ff]/70 min-h-[138px] flex flex-col justify-between gap-1.5">
+            <div class="flex items-start justify-between gap-2 min-w-0">
+              <div class="trophy-plaque-title font-bold text-[#eef3ff] break-words">${found ? selEgg.title : "MYSTERY EASTER EGG"}</div>
+              <span class="trophy-tier-label font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none ${found ? "border-[#ffd166] text-[#ffd166]" : "border-[#5c6c94] text-[#8899c2]"}">
                 ${found ? "FOUND!" : "LOCKED"}
               </span>
             </div>
-            <div class="text-base sm:text-lg text-[#9fb0d9] truncate">
+            <div class="trophy-plaque-desc text-[#a8b9df] break-words">
               ${found ? `Code: <span class="text-[#ffd166] font-bold">${selEgg.code}</span> · Digit <span class="text-[#38e8ff] font-bold">#${selEgg.pos}</span>` : `Hint: ${selEgg.hint}`}
             </div>
             <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden">
               <div class="h-full transition-all" style="width:${Math.max(2, eggPct)}%; background:${found ? "#ffd166" : "#38e8ff"}"></div>
             </div>
-            <div class="flex items-center justify-between text-base text-[#eef3ff]">
+            <div class="trophy-plaque-meta flex items-center justify-between text-[#eef3ff]">
               <span>${digits.toLocaleString()} / ${targetDigit.toLocaleString()} digits</span>
               <span class="text-[#38e8ff]">★ #${selEgg.pos}</span>
             </div>
@@ -3608,8 +3582,8 @@
           const obtained = selTrophy.val >= threshold;
           const label = threshold >= 10000 ? `${threshold / 1000}K` : threshold.toLocaleString();
           return `
-            <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 ${obtained ? "opacity-100" : "opacity-30"}" title="${tierNames[idx]}: ${threshold.toLocaleString()}">
-              <svg viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" shape-rendering="crispEdges">
+            <div class="flex items-center gap-0.5 shrink-0 ${obtained ? "opacity-100" : "opacity-30"}" title="${tierNames[idx]}: ${threshold.toLocaleString()}">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" shape-rendering="crispEdges">
                 <rect x="3" y="4" width="3" height="2" fill="${tierColors[idx]}"/>
                 <rect x="2" y="6" width="2" height="4" fill="${tierColors[idx]}"/>
                 <rect x="4" y="10" width="2" height="2" fill="${tierColors[idx]}"/>
@@ -3623,24 +3597,24 @@
                 <rect x="7" y="18" width="10" height="2" fill="${tierColors[idx]}"/>
                 <rect x="5" y="20" width="14" height="3" fill="#2b1d12"/>
               </svg>
-              <span class="text-sm sm:text-base font-bold leading-none" style="color:${tierColors[idx]}">${label}</span>
+              <span class="trophy-tier-label font-bold leading-none" style="color:${tierColors[idx]}">${label}</span>
             </div>
           `;
         }).join("");
 
         plaqueHtml = `
-          <section class="px-box rounded-sm px-3.5 py-2.5 border-[#ffd166]/70 h-[154px] flex flex-col justify-between overflow-hidden">
-            <div class="flex items-center justify-between gap-2 min-w-0">
-              <div class="text-xl sm:text-2xl font-bold text-[#eef3ff] truncate">${selTrophy.name}</div>
-              <span class="text-base font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
+          <section class="px-box rounded-sm px-3 py-2 border-[#ffd166]/70 min-h-[138px] flex flex-col justify-between gap-1.5">
+            <div class="flex items-start justify-between gap-2 min-w-0">
+              <div class="trophy-plaque-title font-bold text-[#eef3ff] break-words">${selTrophy.name}</div>
+              <span class="trophy-tier-label font-bold px-2 py-0.5 rounded-sm border-2 shrink-0 leading-none" style="color:${selTier.color}; border-color:${selTier.color}">${selTier.name}</span>
             </div>
-            <div class="text-base sm:text-lg text-[#9fb0d9] truncate">${selTrophy.desc}</div>
+            <div class="trophy-plaque-desc text-[#a8b9df] break-words">${selTrophy.desc}</div>
             <div class="h-2.5 bg-[#060914] border border-[#2a3a63] rounded-sm overflow-hidden">
               <div class="h-full transition-all" style="width:${Math.max(2, selPct)}%; background:${selTier.color}"></div>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-base text-[#eef3ff] shrink-0">${selTrophy.val.toLocaleString()}${selTier.next ? ` / ${selTier.next.toLocaleString()}` : " MAX"}</span>
-              <div class="flex items-center justify-end gap-x-2 sm:gap-x-3 overflow-x-auto no-scrollbar">
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span class="trophy-plaque-meta text-[#eef3ff] shrink-0">${selTrophy.val.toLocaleString()}${selTier.next ? ` / ${selTier.next.toLocaleString()}` : " MAX"}</span>
+              <div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
                 ${tiersRow}
               </div>
             </div>
@@ -3650,22 +3624,22 @@
 
       const renderSkillShelf = (items) => `
         <div class="pt-3">
-          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2 items-stretch">
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2 px-0.5 sm:px-1.5 items-stretch">
             ${items.map((t, idx) => {
               const tier = getTier(t.val, t.tiers);
               const locked = tier.name === "LOCKED";
               const active = selectedId === t.id;
               const delay = `-${((idx * 0.73 + (t.id.length * 0.31)) % 3.1).toFixed(2)}s`;
               return `
-                <button data-trophy="${t.id}" style="--shine-delay:${delay};" class="trophy-btn ${locked ? "" : "trophy-shine-wrap"} flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center h-[138px] ${
+                <button data-trophy="${t.id}" style="--shine-delay:${delay};" class="trophy-btn ${locked ? "" : "trophy-shine-wrap"} flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center min-h-[136px] h-full ${
                   active ? "bg-[#16203a]/95 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
                 }">
-                  <div class="relative h-16 flex items-center justify-center shrink-0 ${locked ? "" : "trophy-unlocked-svg"}">
+                  <div class="relative h-14 flex items-center justify-center shrink-0 ${locked ? "" : "trophy-unlocked-svg"}">
                     ${pixelTrophySvg(tier.color, locked)}
-                    ${locked ? "" : `<span class="trophy-sparkle" style="top:2px; right:-4px; animation-delay:${delay};"></span><span class="trophy-sparkle" style="bottom:8px; left:-4px; width:4px; height:4px; animation-delay:-${((idx * 0.41 + 0.9) % 2.1).toFixed(2)}s;"></span>`}
+                    ${locked ? "" : `<span class="trophy-sparkle" style="top:2px; right:-4px; animation-delay:${delay};"></span><span class="trophy-sparkle" style="bottom:6px; left:-4px; width:4px; height:4px; animation-delay:-${((idx * 0.41 + 0.9) % 2.1).toFixed(2)}s;"></span>`}
                   </div>
-                  <div class="text-base font-bold leading-none mt-1 shrink-0" style="color:${locked ? "#a3b6e0" : tier.color}">${tier.name}</div>
-                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${t.name}</div>
+                  <div class="trophy-card-tier font-bold mt-1 shrink-0" style="color:${locked ? "#a3b6e0" : tier.color}">${tier.name}</div>
+                  <div class="trophy-card-name text-[#eef3ff] font-bold mt-1 w-full break-words">${t.name}</div>
                 </button>
               `;
             }).join("")}
@@ -3685,22 +3659,22 @@
 
       const renderEggShelf = (items) => `
         <div class="pt-3">
-          <div class="grid grid-cols-3 gap-2 px-1 sm:px-2 items-stretch">
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2 px-0.5 sm:px-1.5 items-stretch">
             ${items.map((e, idx) => {
               const found = digits >= e.pos + e.code.length - 1;
               const eggId = `egg_${e.pos}`;
               const active = selectedId === eggId;
               const delay = `-${((idx * 0.89 + (e.pos % 5) * 0.37) % 3.1).toFixed(2)}s`;
               return `
-                <button data-trophy="${eggId}" style="--shine-delay:${delay};" class="trophy-btn ${found ? "trophy-shine-wrap" : ""} flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center h-[138px] ${
+                <button data-trophy="${eggId}" style="--shine-delay:${delay};" class="trophy-btn ${found ? "trophy-shine-wrap" : ""} flex flex-col items-center justify-start pt-2 pb-1.5 px-1 rounded-t-sm transition-transform active:scale-95 text-center min-h-[136px] h-full ${
                   active ? "bg-[#16203a]/95 border-2 border-b-0 border-[#38e8ff]" : "border-2 border-b-0 border-transparent hover:bg-white/5"
                 }">
-                  <div class="relative h-16 flex items-center justify-center shrink-0 ${found ? "trophy-unlocked-svg" : ""}">
+                  <div class="relative h-14 flex items-center justify-center shrink-0 ${found ? "trophy-unlocked-svg" : ""}">
                     ${pixelTrophySvg(found ? "#ffd166" : "#38e8ff", !found)}
-                    ${found ? `<span class="trophy-sparkle" style="top:2px; right:-4px; animation-delay:${delay};"></span><span class="trophy-sparkle" style="bottom:8px; left:-4px; width:4px; height:4px; background:#c4fbff; box-shadow:0 0 6px #38e8ff; animation-delay:-${((idx * 0.53 + 0.7) % 2.1).toFixed(2)}s;"></span>` : ""}
+                    ${found ? `<span class="trophy-sparkle" style="top:2px; right:-4px; animation-delay:${delay};"></span><span class="trophy-sparkle" style="bottom:6px; left:-4px; width:4px; height:4px; background:#c4fbff; box-shadow:0 0 6px #38e8ff; animation-delay:-${((idx * 0.53 + 0.7) % 2.1).toFixed(2)}s;"></span>` : ""}
                   </div>
-                  <div class="text-base font-bold leading-none mt-1 shrink-0 ${found ? "text-[#ffd166]" : "text-[#a3b6e0]"}">${found ? e.code : "???"}</div>
-                  <div class="text-sm sm:text-base text-[#eef3ff] font-bold leading-tight mt-1 h-[2.4rem] flex items-start justify-center overflow-hidden">${found ? e.title : `#${e.pos}`}</div>
+                  <div class="trophy-card-tier font-bold mt-1 shrink-0 ${found ? "text-[#ffd166]" : "text-[#a3b6e0]"}">${found ? e.code : "???"}</div>
+                  <div class="trophy-card-name text-[#eef3ff] font-bold mt-1 w-full break-words">${found ? e.title : `#${e.pos}`}</div>
                 </button>
               `;
             }).join("")}
@@ -3729,14 +3703,14 @@
             <div class="trophy-halo-rays" aria-hidden="true"></div>
             ${confettiPieces}
             <div class="trophy-burst-card relative z-10 w-full max-w-sm rounded-sm border-2 border-[#ffd166] bg-gradient-to-b from-[#1a2545] to-[#0a1022] p-4 shadow-[0_0_36px_rgba(255,209,102,0.35)] text-center space-y-3">
-              <div class="pixel-title text-sm sm:text-base font-black text-[#ffd166] tracking-wider">${countLabel}</div>
+              <div class="pixel-title trophy-shelf-title font-black text-[#ffd166] tracking-wider">${countLabel}</div>
               <div class="max-h-[240px] overflow-y-auto space-y-2.5 pr-1">
                 ${celebratingTrophies.map(item => `
-                  <div class="rounded-sm bg-[#060a18]/85 border-2 px-3 py-2.5 flex items-center gap-3 text-left" style="border-color:${item.color}">
-                    <div class="shrink-0 scale-110">${pixelTrophySvg(item.color, false)}</div>
+                  <div class="rounded-sm bg-[#060a18]/85 border-2 px-3 py-2 flex items-center gap-3 text-left" style="border-color:${item.color}">
+                    <div class="shrink-0 scale-105">${pixelTrophySvg(item.color, false)}</div>
                     <div class="min-w-0">
-                      <div class="text-xs font-black tracking-wider" style="color:${item.color}">${item.badge}</div>
-                      <div class="text-lg sm:text-xl font-bold text-[#eef3ff] leading-tight truncate">${item.name}</div>
+                      <div class="trophy-tier-label font-black tracking-wider" style="color:${item.color}">${item.badge}</div>
+                      <div class="trophy-plaque-title font-bold text-[#eef3ff] break-words">${item.name}</div>
                     </div>
                   </div>
                 `).join("")}
@@ -3751,24 +3725,24 @@
 
       return `
         <div class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
-          <!-- Fixed Top Header + Fixed-Height Detail Plaque -->
-          <div class="shrink-0 bg-[#050814] border-b-2 border-[#2a3a63] px-3 sm:px-4 pt-2.5 pb-3 space-y-2 z-20">
-            <h2 class="pixel-title text-2xl sm:text-3xl font-black text-[#ffd166] tracking-widest text-center">🏆 TROPHY ROOM</h2>
+          <!-- Fixed Top Header + Detail Plaque -->
+          <div class="shrink-0 bg-[#050814] border-b-2 border-[#2a3a63] px-2.5 sm:px-4 pt-2 pb-2.5 space-y-1.5 z-20">
+            <h2 class="pixel-title trophy-room-title font-black text-[#ffd166] tracking-widest text-center">🏆 TROPHY ROOM</h2>
             ${plaqueHtml}
           </div>
 
           <!-- Independently Scrollable Shelves Area -->
-          <div id="trophyScroll" class="flex-1 min-h-0 w-full overflow-y-auto px-3 sm:px-4 py-3 space-y-3">
+          <div id="trophyScroll" class="flex-1 min-h-0 w-full overflow-y-auto px-2.5 sm:px-4 py-2.5 space-y-3">
             <!-- Skill & Progress Trophies Shelves -->
-            <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#131b31] to-[#0b1020]">
-              <div class="pixel-title text-base sm:text-lg font-black text-[#ffd166] text-center mb-1">SKILL &amp; PROGRESS TROPHIES</div>
+            <section class="px-box rounded-sm p-2.5 sm:p-3 bg-gradient-to-b from-[#131b31] to-[#0b1020]">
+              <div class="pixel-title trophy-shelf-title font-black text-[#ffd166] text-center mb-1">SKILL &amp; PROGRESS TROPHIES</div>
               ${renderSkillShelf(trophies.slice(0, 3))}
               ${renderSkillShelf(trophies.slice(3, 6))}
             </section>
 
             <!-- Easter Egg Trophies Shelves -->
-            <section class="px-box rounded-sm p-3 bg-gradient-to-b from-[#10182d] to-[#090e1c]">
-              <div class="pixel-title text-base sm:text-lg font-black text-[#38e8ff] text-center mb-1">★ EASTER EGG TROPHIES</div>
+            <section class="px-box rounded-sm p-2.5 sm:p-3 bg-gradient-to-b from-[#10182d] to-[#090e1c]">
+              <div class="pixel-title trophy-shelf-title font-black text-[#38e8ff] text-center mb-1">★ EASTER EGG TROPHIES</div>
               ${eggRows.map(renderEggShelf).join("")}
             </section>
           </div>
@@ -3992,6 +3966,23 @@
         );
       };
 
+      const hubSettingsBtn = document.getElementById("hubSettingsBtn");
+      if (hubSettingsBtn) hubSettingsBtn.onclick = () => {
+        playBlip();
+        hubSettingsOpen = true;
+        render();
+      };
+      const hubSettingsClose = document.getElementById("hubSettingsCloseBtn");
+      if (hubSettingsClose) hubSettingsClose.onclick = () => {
+        playBlip();
+        hubSettingsOpen = false;
+        render();
+      };
+      const hubSettingsBg = document.getElementById("hubSettingsBackdrop");
+      if (hubSettingsBg) hubSettingsBg.onclick = () => {
+        hubSettingsOpen = false;
+        render();
+      };
       document.querySelectorAll(".hub-stat-btn").forEach(b => {
         b.onclick = () => {
           playBlip();
@@ -4097,6 +4088,7 @@
 
       const hintBtn = document.getElementById("peekHintBtn");
       if (hintBtn) hintBtn.onclick = () => {
+        if (state.quizMode === "sudden") return;
         if (quiz && quiz.status === "playing") showToast(`NEXT DIGIT: ${PI_2000[quiz.cursor]}`, "#ffd166");
       };
 
@@ -4406,6 +4398,7 @@
           () => {
             state.tab = nextTab;
             expandedHubStat = null;
+            hubSettingsOpen = false;
             if (state.tab === "quiz") {
               quizStarted = false;
               resetQuizSession();
