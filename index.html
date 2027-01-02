@@ -119,6 +119,12 @@
       color: #ffadc4;
     }
 
+    .chunk-silver {
+      background: rgba(148, 163, 184, 0.2);
+      border: 1px solid #94a3b8;
+      color: #cbd5e1;
+    }
+
     @keyframes activePulse {
       0%, 100% { background-color: rgba(56, 232, 255, 0.2); border-color: #38e8ff; }
       50% { background-color: rgba(56, 232, 255, 0.38); border-color: #c2f8ff; }
@@ -890,6 +896,28 @@
     .quiz-ico-drill  { display: inline-block; animation: quizIcoZap 1.4s ease-in-out infinite; }
     .quiz-ico-hearts { display: inline-block; animation: quizIcoBeat 1.25s ease-in-out infinite; }
     .quiz-ico-sudden { display: inline-block; animation: quizIcoBoss 1.6s ease-in-out infinite; }
+    @keyframes quizIcoSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.1); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes quizIcoFly {
+      0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+      50% { transform: translate(3px, -5px) rotate(6deg); }
+    }
+    .quiz-ico-warp     { display: inline-block; animation: quizIcoSpin 3.6s linear infinite; }
+    .quiz-ico-frontier { display: inline-block; animation: quizIcoFly 1.5s ease-in-out infinite; }
+    @keyframes quizFeverGlow {
+      0%, 100% { border-color: #ff5c8a; box-shadow: 0 0 14px rgba(255,92,138,0.55), inset 0 0 10px rgba(255,92,138,0.22); }
+      33%      { border-color: #ffd166; box-shadow: 0 0 16px rgba(255,209,102,0.6), inset 0 0 10px rgba(255,209,102,0.22); }
+      66%      { border-color: #38e8ff; box-shadow: 0 0 16px rgba(56,232,255,0.6), inset 0 0 10px rgba(56,232,255,0.22); }
+    }
+    .quiz-fever-border { animation: quizFeverGlow 1.6s linear infinite; }
+    .quiz-pad-arcade:active {
+      background: #234070 !important;
+      border-color: #38e8ff !important;
+      box-shadow: 0 0 14px rgba(56,232,255,0.55), inset 0 0 8px rgba(56,232,255,0.25) !important;
+    }
 
     /* Arcade CRT large-text scale boost (compensates for VT323's small x-height across all tabs) */
     #crtScreenWrap .text-\[10px\] { font-size: 1.08rem; line-height: 1.15; }
@@ -1460,8 +1488,9 @@
         sound: true,
         peek: false,
         demoMode: false,
-        quizMode: "hearts", // sudden | hearts | drill
+        quizMode: "hearts", // choice | drill | hearts | warp | frontier | sudden
         quizScope: "full",  // full | recent
+        fullRunCheckpoints: false,
         selectedChunk: null,
         mapSeenDigits: null,
         seenTrophyTiers: null,
@@ -1524,14 +1553,38 @@
     let quiz = null;
     let wallZoomAnim = null;
     function resetQuizSession() {
-      const targetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
-      const startIdx = state.quizScope === "recent" ? Math.max(0, targetEnd - 30) : 0;
+      const fullTargetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
+      let startIdx = 0;
+      let targetEnd = fullTargetEnd;
+      if (state.quizMode === "frontier") {
+        // Final Quiz: Last 100 digits up to active chunk (or all if <= 100)
+        startIdx = Math.max(0, fullTargetEnd - 100);
+      } else if (state.quizMode === "sudden") {
+        // Full Run Challenge: always from 3. to active chunk
+        startIdx = 0;
+      } else if (state.quizMode === "warp") {
+        // Warp Drop (Practice): random chunk up to active chunk, 5-digit anchor shown above, up to 25 digits
+        const totalChunks = Math.ceil(fullTargetEnd / CHUNK_SIZE);
+        if (totalChunks >= 2) {
+          const maxStartChunk = totalChunks - 1; // at least 1 chunk left to type
+          const startChunk = 1 + Math.floor(Math.random() * maxStartChunk); // >= 1 so anchor exists
+          startIdx = startChunk * CHUNK_SIZE;
+          targetEnd = Math.min(fullTargetEnd, startIdx + 25);
+        } else {
+          startIdx = 0;
+          targetEnd = fullTargetEnd;
+        }
+      } else {
+        startIdx = state.quizScope === "recent" ? Math.max(0, fullTargetEnd - 30) : 0;
+      }
       quiz = {
         startIdx,
         targetEnd,
         cursor: startIdx,
         hearts: 3,
         mistakes: 0,
+        cleanCombo: 0,
+        checkpointReverts: 0,
         status: "playing", // playing | won | lost
         lastWrong: null,
         missedChunks: new Set(),
@@ -1600,6 +1653,24 @@
         st.bestMs = Math.round(elapsedMs);
       }
       state.chunkStats[cIdx] = st;
+    }
+
+    function getDaysSince(dateStr) {
+      if (!dateStr || typeof dateStr !== "string") return 0;
+      const t = Date.parse(dateStr + "T00:00:00Z");
+      if (isNaN(t)) return 0;
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      return Math.floor((todayUtc - t) / 86400000);
+    }
+
+    function isChunkTarnished(cIdx) {
+      if (cIdx < 0 || cIdx >= state.unlockedChunks) return false;
+      if (state.chunkClean[cIdx] === false) return false;
+      const st = state.chunkStats && state.chunkStats[cIdx];
+      if (!st) return false;
+      const last = st.lastPracticed || st.dateMastered;
+      return last ? getDaysSince(last) >= 10 : false;
     }
 
     // 8-bit Web Audio synth (auto-resumes AudioContext on user gesture)
@@ -1858,6 +1929,14 @@
       const sceneInner = document.getElementById("shipSceneInner");
       const smokeEl = document.getElementById("blastSmokeEl");
       const plumeEl = document.getElementById("blastPlumeEl");
+      const scrubDot = document.getElementById("mapScrubDot");
+      const scrubBands = Array.from(document.querySelectorAll("[data-scrub-min]"))
+        .map(el => ({ el, min: parseFloat(el.dataset.scrubMin) }));
+      const scrubPlanets = Array.from(document.querySelectorAll("[data-scrub-planet]"))
+        .map(el => ({ el, d: parseFloat(el.dataset.scrubPlanet) }));
+      const scrubYBottom = shipPosY(0);
+      const scrubYTop = shipPosY(2000);
+      const scrubSpan = Math.max(1, scrubYBottom - scrubYTop);
 
       const startY = shipPosY(start);
       const endY = shipPosY(end);
@@ -1916,6 +1995,30 @@
           if (trail) trail.style.height = Math.max(4, shipPosY(0) - curY) + "px";
           if (badge) badge.textContent = "#" + roundedD;
           if (hudAlt) hudAlt.textContent = String(roundedD);
+          if (scrubDot) {
+            const pct = Math.max(0, Math.min(100, ((curY - scrubYTop) / scrubSpan) * 100));
+            if (pct <= 0.1) {
+              scrubDot.style.top = "0";
+              scrubDot.style.bottom = "";
+              scrubDot.style.transform = "translateY(0)";
+            } else if (pct >= 99.9) {
+              scrubDot.style.top = "";
+              scrubDot.style.bottom = "0";
+              scrubDot.style.transform = "translateY(0)";
+            } else {
+              scrubDot.style.top = pct.toFixed(2) + "%";
+              scrubDot.style.bottom = "";
+              scrubDot.style.transform = "translateY(-50%)";
+            }
+          }
+          for (const b of scrubBands) {
+            b.el.style.opacity = curD >= b.min ? "0.95" : "0.22";
+          }
+          for (const sp of scrubPlanets) {
+            const unlocked = curD >= sp.d;
+            sp.el.style.opacity = unlocked ? "1" : "0";
+            sp.el.style.pointerEvents = unlocked ? "auto" : "none";
+          }
           centerScrollAt(curY);
 
           // Fade out launchpad smoke + ignition shake after liftoff
@@ -2280,6 +2383,10 @@
             <button id="exportBtn" class="px-btn w-full bg-[#16203a] text-[#ffd166] text-base sm:text-lg font-bold py-2 rounded-sm">
               💾 SAVE BACKUP (.JSON)
             </button>
+            <button id="importSaveBtn" class="px-btn w-full bg-[#16203a] text-[#38e8ff] text-base sm:text-lg font-bold py-2 rounded-sm">
+              📂 IMPORT BACKUP (.JSON)
+            </button>
+            <input id="importSaveInput" type="file" accept=".json,application/json" class="hidden" />
             <button id="demoModeToggle" class="px-btn w-full text-base sm:text-lg font-bold py-2 rounded-sm flex items-center justify-between px-4 ${state.demoMode ? "bg-[#3a1632] text-[#ff85d0] border border-[#ff5cb8]" : "bg-[#16203a] text-[#a3b6e0]"}">
               <span>DEMO MODE</span>
               <span>${state.demoMode ? "ON" : "OFF"}</span>
@@ -2375,90 +2482,133 @@
       const pct = Math.min(100, (doneInRun / totalInRun) * 100);
       const expected = PI_2000[quiz.cursor];
 
+      const fullTargetEnd = Math.min(2000, (state.unlockedChunks + 1) * CHUNK_SIZE);
       const modeDescs = {
-        choice: "Pick the right 5-digit chunk from 3 choices.",
-        drill: "Unlimited tries with instant digit coaching.",
-        hearts: "3 mistakes allowed per run.",
-        sudden: "Flawless run unlocks the next 5 digits!",
+        choice:   "Pick the right 5-digit chunk from 3 choices.",
+        drill:    "Unlimited tries with instant digit coaching.",
+        hearts:   "3 mistakes allowed per run.",
+        warp:     "Cold drop from a random 5-digit anchor.",
+        frontier: `Last 100 digits, Sudden Death. Unlocks Next 5!`,
+        sudden:   `Full run #1–#${fullTargetEnd}, no hints. Unlocks Next 5!`,
       };
       const modeIcons = {
-        choice: { icon: "🎯", cls: "quiz-ico-choice" },
-        drill:  { icon: "⚡", cls: "quiz-ico-drill" },
-        hearts: { icon: "♥",  cls: "quiz-ico-hearts text-[#ff5c8a]" },
-        sudden: { icon: "💀", cls: "quiz-ico-sudden" },
+        choice:   { icon: "🎯", cls: "quiz-ico-choice" },
+        drill:    { icon: "⚡", cls: "quiz-ico-drill" },
+        hearts:   { icon: "♥",  cls: "quiz-ico-hearts text-[#ff5c8a]" },
+        warp:     { icon: "🌀", cls: "quiz-ico-warp" },
+        frontier: { icon: "🚀", cls: "quiz-ico-frontier" },
+        sudden:   { icon: "💀", cls: "quiz-ico-sudden" },
       };
 
       if (!quizStarted) {
-        const recentStart = Math.max(1, quiz.targetEnd - 29);
-        const renderModeBtn = (id, label, accent, align = "left", isFinal = false) => {
+        const recentStart = Math.max(1, fullTargetEnd - 29);
+        const frontierStart = Math.max(1, fullTargetEnd - 99);
+        const isRangePractice = ["choice", "drill", "hearts"].includes(state.quizMode);
+        const renderModeBtn = (id, label, accent, align = "left", tier = "practice") => {
           const active = state.quizMode === id;
           const isRight = align === "right";
           const isCenter = align === "center";
           const ic = modeIcons[id];
+          const isFinal = tier === "final";
+          const isChallenge = tier === "challenge";
           const glowBar = active
-            ? (isFinal
+            ? (isChallenge
                 ? "border-b-[3px] border-[#ff5c8a] bg-gradient-to-r from-transparent via-[#ff5c8a]/18 to-transparent"
-                : isRight
-                  ? "border-b-[3px] border-[#ffd166] bg-gradient-to-l from-[#ffd166]/16 to-transparent"
-                  : "border-b-[3px] border-[#ffd166] bg-gradient-to-r from-[#ffd166]/16 to-transparent")
+                : isFinal
+                  ? "border-b-[3px] border-[#38e8ff] bg-gradient-to-r from-transparent via-[#38e8ff]/18 to-transparent"
+                  : isRight
+                    ? "border-b-[3px] border-[#ffd166] bg-gradient-to-l from-[#ffd166]/16 to-transparent"
+                    : "border-b-[3px] border-[#ffd166] bg-gradient-to-r from-[#ffd166]/16 to-transparent")
             : "border-b-[3px] border-transparent opacity-80 hover:opacity-100";
+          const activeTitleCol = isChallenge ? "text-[#ff85a7]" : isFinal ? "text-[#7ef2ff]" : "text-[#ffd166]";
+          const activeBadgeCls = isChallenge ? "bg-[#ff5c8a] text-white" : isFinal ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#ffd166] text-[#1a1200]";
           return `
-            <button data-mode="${id}" class="mode-btn w-[94%] ${isCenter ? "mx-auto justify-center text-center" : isRight ? "ml-auto flex-row-reverse text-right" : "mr-auto text-left"} flex items-center gap-3.5 px-3 py-2.5 sm:py-3 rounded-sm transition-all border-0 ${glowBar}">
-              <span class="shrink-0 text-4xl sm:text-5xl leading-none ${ic.cls}">${ic.icon}</span>
+            <button data-mode="${id}" class="mode-btn w-[96%] ${isCenter ? "mx-auto justify-center text-center" : isRight ? "ml-auto flex-row-reverse text-right" : "mr-auto text-left"} flex items-center gap-3 px-2.5 py-2 rounded-sm transition-all border-0 ${glowBar}">
+              <span class="shrink-0 text-3xl sm:text-4xl leading-none ${ic.cls}">${ic.icon}</span>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 ${isCenter ? "justify-center" : isRight ? "justify-end" : "justify-start"}">
-                  <span class="pixel-title text-sm sm:text-lg font-black tracking-wide ${active ? (isFinal ? "text-[#ff85a7]" : "text-[#ffd166]") : accent}">${label}</span>
-                  ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full ${isFinal ? "bg-[#ff5c8a] text-white" : "bg-[#ffd166] text-[#1a1200]"}">ON</span>` : ""}
+                  <span class="pixel-title text-xs sm:text-base font-black tracking-wide ${active ? activeTitleCol : accent}">${label}</span>
+                  ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full ${activeBadgeCls}">ON</span>` : ""}
                 </div>
-                <div class="text-sm sm:text-base text-[#e6eeff] leading-snug mt-0.5">${modeDescs[id]}</div>
+                <div class="text-xs sm:text-sm text-[#e6eeff] leading-tight mt-0.5">${modeDescs[id]}</div>
               </div>
             </button>
           `;
         };
-        return `
-          <div class="flex-1 min-h-0 w-full flex flex-col justify-between gap-3 px-1.5 sm:px-3 py-2 overflow-y-auto">
-            <!-- Top Range Selector (moved up with explanations) -->
-            <section class="w-full shrink-0 space-y-1.5">
-              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] text-center tracking-[0.2em]">RANGE</div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <button data-scope="full" class="scope-btn text-left px-3 py-2 rounded-sm border-b-[3px] transition-all ${
+
+        const rangeHeader = isRangePractice ? `
+              <div class="pixel-title text-xs sm:text-sm font-black text-[#38e8ff] text-center tracking-[0.2em]">PRACTICE RANGE</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-scope="full" class="scope-btn text-left px-2.5 py-1.5 rounded-sm border-b-[3px] transition-all ${
                   state.quizScope === "full"
                     ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
                     : "border-transparent bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div class="text-base sm:text-lg font-black leading-tight">FULL RUN</div>
-                  <div class="text-xs sm:text-sm text-[#dce8ff] leading-tight mt-0.5">All from 3. to #${quiz.targetEnd}</div>
+                  <div class="text-sm sm:text-base font-black leading-tight">FULL RUN</div>
+                  <div class="text-xs text-[#dce8ff] leading-tight mt-0.5">All 3. to #${fullTargetEnd}</div>
                 </button>
-                <button data-scope="recent" class="scope-btn text-right px-3 py-2 rounded-sm border-b-[3px] transition-all ${
+                <button data-scope="recent" class="scope-btn text-right px-2.5 py-1.5 rounded-sm border-b-[3px] transition-all ${
                   state.quizScope === "recent"
                     ? "border-[#38e8ff] bg-[#38e8ff]/16 text-[#38e8ff]"
                     : "border-transparent bg-white/5 text-[#a3b6e0]"
                 }">
-                  <div class="text-base sm:text-lg font-black leading-tight">LAST 25+5</div>
-                  <div class="text-xs sm:text-sm text-[#dce8ff] leading-tight mt-0.5">Recent #${recentStart}–#${quiz.targetEnd}</div>
+                  <div class="text-sm sm:text-base font-black leading-tight">LAST 25+5</div>
+                  <div class="text-xs text-[#dce8ff] leading-tight mt-0.5">Recent #${recentStart}–#${fullTargetEnd}</div>
                 </button>
               </div>
+        ` : `
+              <div class="pixel-title text-xs font-black text-[#38e8ff] text-center tracking-[0.2em]">RANGE</div>
+              <div class="text-center px-2.5 py-1.5 rounded-sm bg-white/5 border-b-[2px] border-[#38e8ff]/60 text-sm text-[#dce8ff] font-bold">
+                ${state.quizMode === "warp"
+                  ? `🌀 Random 25 digits (with 5-digit anchor) up to #${fullTargetEnd}`
+                  : state.quizMode === "frontier"
+                    ? `🚀 Fixed: Last 100 digits (#${frontierStart}–#${fullTargetEnd})`
+                    : `💀 Fixed: Full Run (#1–#${fullTargetEnd})`}
+              </div>
+        `;
+
+        return `
+          <div class="flex-1 min-h-0 w-full flex flex-col justify-between gap-2 px-1.5 sm:px-3 py-1.5 overflow-y-auto">
+            <!-- Top Range Selector -->
+            <section class="w-full shrink-0 space-y-1">
+              ${rangeHeader}
             </section>
 
-            <!-- Staggered Borderless Practice Quizzes (Left -> Right -> Left) -->
-            <section class="w-full flex-1 flex flex-col justify-center gap-3 sm:gap-4 py-1">
-              <div class="pixel-title text-xs sm:text-sm font-black text-[#34f59f] text-center tracking-[0.24em]">PRACTICE</div>
-              <div class="flex flex-col gap-3 sm:gap-4">
-                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]", "left")}
-                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]", "right")}
-                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]", "left")}
+            <!-- 3 Sections: Practice -> Final Quiz (Frontier) -> Full Run Challenge (Sudden Death) -->
+            <section class="w-full flex-1 flex flex-col justify-center gap-2 py-0.5">
+              <div class="pixel-title text-xs font-black text-[#34f59f] text-center tracking-[0.24em]">PRACTICE</div>
+              <div class="flex flex-col gap-1.5">
+                ${renderModeBtn("choice", "MULTIPLE CHOICE", "text-[#38e8ff]", "left", "practice")}
+                ${renderModeBtn("drill", "DRILL", "text-[#34f59f]", "right", "practice")}
+                ${renderModeBtn("hearts", "3 HEARTS", "text-[#ffd166]", "left", "practice")}
+                ${renderModeBtn("warp", "WARP DROP", "text-[#d98cff]", "right", "practice")}
               </div>
 
-              <!-- Generous Space Before Final Quiz -->
-              <div class="pt-6 sm:pt-9 mt-2 space-y-1.5">
-                <div class="pixel-title text-xs sm:text-sm font-black text-[#ff5c8a] text-center tracking-[0.24em]">★ FINAL QUIZ ★</div>
-                ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", "center", true)}
+              <!-- Middle: Final Quiz (Frontier: Last 100, unlocks Next 5) -->
+              <div class="pt-3 mt-1 border-t border-white/10 space-y-1">
+                <div class="pixel-title text-xs font-black text-[#38e8ff] text-center tracking-[0.22em]">★ FINAL QUIZ ★</div>
+                ${renderModeBtn("frontier", "FRONTIER", "text-[#38e8ff]", "center", "final")}
+              </div>
+
+              <!-- Bottom: Full Run Challenge (Sudden Death w/ optional 50-digit Checkpoints, unlocks Next 5) -->
+              <div class="pt-3 mt-1 border-t border-white/10 space-y-1.5">
+                <div class="pixel-title text-xs font-black text-[#ff5c8a] text-center tracking-[0.2em]">☠ FULL RUN CHALLENGE ☠</div>
+                ${renderModeBtn("sudden", "SUDDEN DEATH", "text-[#ff5c8a]", "center", "challenge")}
+                <div class="flex justify-center">
+                  <button id="toggleCheckpointsBtn" class="px-btn px-3 py-1 rounded-sm text-xs sm:text-sm font-black tracking-wider border-2 ${
+                    state.fullRunCheckpoints
+                      ? "bg-[#34f59f]/18 border-[#34f59f] text-[#34f59f]"
+                      : "bg-[#10172b] border-[#2a3a63] text-[#a3b6e0]"
+                  }">
+                    ⚑ CHECKPOINTS (EVERY 50): ${state.fullRunCheckpoints ? "ON" : "OFF"}
+                  </button>
+                </div>
               </div>
             </section>
 
             <!-- Big Start Button -->
             <section class="w-full shrink-0 pt-1">
-              <button id="startQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-2xl sm:text-3xl py-3.5 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.3)]">
+              <button id="startQuizBtn" class="px-btn w-full bg-[#34f59f] text-[#051a12] font-black text-2xl sm:text-3xl py-3 rounded-sm tracking-widest shadow-[0_0_24px_rgba(52,245,159,0.3)]">
                 ▶ START QUIZ
               </button>
             </section>
@@ -2469,15 +2619,20 @@
       const heartsHtml = state.quizMode === "hearts"
         ? [0, 1, 2].map(i => `<span class="text-2xl leading-none ${i < quiz.hearts ? "text-[#ff5c8a]" : "text-[#2a3a63]"}">♥</span>`).join("")
         : state.quizMode === "sudden"
-          ? `<span class="text-base sm:text-lg font-bold text-[#ff5c8a]">★ FINAL · 1 LIFE</span>`
-          : state.quizMode === "choice"
-            ? `<span class="text-base sm:text-lg font-bold text-[#38e8ff]">CHOICE</span>`
-            : `<span class="text-base sm:text-lg font-bold text-[#34f59f]">DRILL ∞</span>`;
+          ? `<span class="text-xs sm:text-sm font-bold text-[#ff5c8a]">${state.fullRunCheckpoints ? "FULL RUN · CP50" : "FULL RUN · 1 LIFE"}</span>`
+          : state.quizMode === "frontier"
+            ? `<span class="text-xs sm:text-sm font-bold text-[#38e8ff]">★ FINAL · 1 LIFE</span>`
+            : state.quizMode === "warp"
+              ? `<span class="text-xs sm:text-sm font-bold text-[#d98cff]">WARP DROP</span>`
+              : state.quizMode === "choice"
+                ? `<span class="text-xs sm:text-sm font-bold text-[#38e8ff]">CHOICE</span>`
+                : `<span class="text-xs sm:text-sm font-bold text-[#34f59f]">DRILL ∞</span>`;
 
-      // Optional context chunks when starting in LAST 25+5 mode so the user sees where they're jumping in
+      // Optional context chunks above entry line (1 anchor chunk for Warp Drop, up to 3 for Last 25+5 / Frontier)
       const contextChunks = [];
       if (quiz.startIdx > 0) {
-        const ctxStart = Math.max(0, quiz.startIdx - 15);
+        const ctxBack = state.quizMode === "warp" ? CHUNK_SIZE : 15;
+        const ctxStart = Math.max(0, quiz.startIdx - ctxBack);
         for (let s = ctxStart; s < quiz.startIdx; s += CHUNK_SIZE) {
           contextChunks.push({
             startPos: s + 1,
@@ -2534,11 +2689,17 @@
 
       let overlay = "";
       if (quiz.status === "won") {
-        const canAdvance = state.quizMode === "sudden" && quiz.mistakes === 0;
+        const isFrontierWin = state.quizMode === "frontier" && quiz.mistakes === 0;
+        const isFullRunWin = state.quizMode === "sudden" && (state.fullRunCheckpoints || quiz.mistakes === 0);
+        const canAdvance = isFrontierWin || isFullRunWin;
+        const winTitle = isFullRunWin ? "FULL RUN CLEAR!" : isFrontierWin ? "FRONTIER CLEAR!" : "PRACTICE CLEAR!";
+        const winSub = (state.quizMode === "sudden" && state.fullRunCheckpoints && quiz.checkpointReverts > 0)
+          ? `Cleared to digit #${quiz.targetEnd} · ${quiz.checkpointReverts} checkpoint revert${quiz.checkpointReverts === 1 ? "" : "s"}`
+          : `Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}`;
         overlay = `
           <div class="px-box rounded-sm p-4 border-[#34f59f] text-center space-y-2.5 flex-1 flex flex-col justify-center">
-            <div class="pixel-title text-xl font-black text-[#34f59f]">★ ${canAdvance ? "FINAL CLEAR!" : "PRACTICE CLEAR!"} ★</div>
-            <div class="text-lg text-[#eef3ff]">Cleared to digit #${quiz.targetEnd} · ${quiz.mistakes} mistake${quiz.mistakes === 1 ? "" : "s"}</div>
+            <div class="pixel-title text-xl font-black text-[#34f59f]">★ ${winTitle} ★</div>
+            <div class="text-lg text-[#eef3ff]">${winSub}</div>
             ${canAdvance ? `
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button id="retryQuizBtn" class="px-btn bg-[#16203a] text-[#eef3ff] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
@@ -2548,9 +2709,9 @@
             ` : `
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button id="backQuizSetupWinBtn" class="px-btn bg-[#16203a] text-[#38e8ff] font-bold text-xl py-3 rounded-sm">‹ SETUP</button>
-                <button id="retryQuizBtn" class="px-btn bg-[#34f59f] text-[#051a12] font-bold text-xl py-3 rounded-sm">RUN IT BACK</button>
+                <button id="retryQuizBtn" class="px-btn bg-[#34f59f] text-[#051a12] font-bold text-xl py-3 rounded-sm">${state.quizMode === "warp" ? "NEW DROP" : "RUN IT BACK"}</button>
               </div>
-              <div class="text-xs text-[#a3b6e0] font-bold">Beat Final Quiz (Sudden Death) flawlessly to unlock Next 5</div>
+              <div class="text-xs text-[#a3b6e0] font-bold">Beat Frontier (Last 100) or Full Run Challenge to unlock Next 5</div>
             `}
           </div>
         `;
@@ -2565,40 +2726,136 @@
         `;
       }
 
+      const scopePillLabel = state.quizMode === "warp"
+        ? `DROP #${quiz.startIdx + 1}–${quiz.targetEnd}`
+        : state.quizMode === "frontier"
+          ? "LAST 100"
+          : state.quizMode === "sudden"
+            ? (state.fullRunCheckpoints ? "FULL · CP50" : "FULL RUN")
+            : (state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN");
+
       return `
         <!-- Active Quiz Header -->
         <section class="shrink-0 flex items-center justify-between gap-2 text-base sm:text-lg">
           <div class="flex items-center gap-2 min-w-0">
             <button id="backQuizSetupBtn" class="px-btn bg-[#16203a] text-[#38e8ff] text-sm sm:text-base font-bold px-2.5 py-1 rounded-sm shrink-0">‹ SETUP</button>
-            <span class="text-sm sm:text-base font-bold text-[#ffd166] truncate">${state.quizScope === "recent" ? "LAST 25+5" : "FULL RUN"}</span>
+            <span class="text-xs sm:text-sm font-bold text-[#ffd166]">${scopePillLabel}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">${heartsHtml}</div>
         </section>
 
-        <!-- Scrollable Multi-Row Live Digit Entry Screen -->
-        <section id="quizScreen" class="shrink-0 px-box rounded-sm p-2.5 space-y-1.5 ${quiz.shake ? "do-shake" : ""}">
-          <div class="flex justify-between items-center text-base text-[#8899c2]">
-            <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
-            ${justWonChunk ? `<span class="text-[#34f59f] font-bold animate-pulse">★ +5 CLEAN!</span>` : `<span class="text-[#ffd166] font-bold">${doneInRun} / ${totalInRun}</span>`}
-          </div>
-          <div id="quizHistoryBox" class="h-[148px] sm:h-[168px] rounded-sm bg-[#060914] border-2 border-[#2a3a63] px-3 py-2 overflow-y-auto flex flex-col justify-start ${justWonChunk ? "chunk-win-flash" : ""}">
-            <div class="mt-auto space-y-0.5">
-              ${contextHtml}
-              ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
-              <div class="flex items-center justify-between px-1 min-h-[48px]">
-                <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
-                <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
-                  ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
-                  <span class="text-[#34f59f]">${activeDigits}</span>
-                  <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+        <!-- Experimental Arcade Cockpit: Live Biome Entry Box + Vertical Mini Space Map -->
+        ${(() => {
+          const combo = quiz.cleanCombo || 0;
+          const comboBorderCls = combo >= 10
+            ? "quiz-fever-border"
+            : combo >= 5
+              ? "border-[#ffd166] shadow-[0_0_14px_rgba(255,209,102,0.4)]"
+              : combo >= 2
+                ? "border-[#34f59f] shadow-[0_0_12px_rgba(52,245,159,0.35)]"
+                : "border-[#2a3a63]";
+          const quizZoneColor = (d) => {
+            if (d < 100)  return "#1b4f9c";
+            if (d < 314)  return "#132a5c";
+            if (d < 550)  return "#5c2d12";
+            if (d < 730)  return "#5c1e2e";
+            if (d < 850)  return "#1d4354";
+            if (d < 1250) return "#2c2066";
+            if (d < 1585) return "#144985";
+            if (d < 1825) return "#3a194d";
+            return "#4d1c75";
+          };
+          const qBgBot = quizZoneColor(quiz.startIdx);
+          const qBgMid = quizZoneColor(Math.min(quiz.targetEnd, quiz.cursor));
+          const qBgTop = quizZoneColor(quiz.targetEnd);
+          const runSpan = Math.max(1, quiz.targetEnd - quiz.startIdx);
+          const runPct = Math.max(0, Math.min(100, ((quiz.cursor - quiz.startIdx) / runSpan) * 100));
+          const miniBodies = [
+            { d: 0,    col: "#22c55e", size: 7 },
+            { d: 314,  col: "#cbd5e1", size: 6 },
+            { d: 450,  col: "#a8a29e", size: 5 },
+            { d: 500,  col: "#eab308", size: 6 },
+            { d: 628,  col: "#ef4444", size: 6 },
+            { d: 850,  col: "#d97706", size: 8 },
+            { d: 1000, col: "#f5c542", size: 8 },
+            { d: 1250, col: "#22d3ee", size: 6 },
+            { d: 1500, col: "#3b82f6", size: 6 },
+            { d: 1700, col: "#c7b8a8", size: 5 },
+          ];
+          const miniPips = miniBodies
+            .filter(p => p.d >= quiz.startIdx && p.d <= quiz.targetEnd)
+            .map(p => {
+              const pBot = ((p.d - quiz.startIdx) / runSpan) * 100;
+              const hit = quiz.cursor >= p.d;
+              return `<div class="absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full pointer-events-none" style="bottom:${pBot.toFixed(1)}%; width:${p.size}px; height:${p.size}px; background:${p.col}; opacity:${hit ? 1 : 0.45}; box-shadow:${hit ? `0 0 6px ${p.col}` : "none"};"></div>`;
+            }).join("");
+          const cpLines = (state.quizMode === "sudden" && state.fullRunCheckpoints)
+            ? Array.from({ length: Math.floor(quiz.targetEnd / 50) }, (_, i) => (i + 1) * 50)
+                .filter(d => d > quiz.startIdx && d < quiz.targetEnd)
+                .map(d => {
+                  const cpBot = ((d - quiz.startIdx) / runSpan) * 100;
+                  const passed = quiz.cursor >= d;
+                  return `<div class="absolute left-0 right-0 h-[2px] pointer-events-none" style="bottom:${cpBot.toFixed(1)}%; background:${passed ? "#34f59f" : "rgba(255,209,102,0.45)"};"></div>`;
+                }).join("")
+            : "";
+          const miniStars = Array.from({ length: 10 }, (_, i) => {
+            const sx = ((i * 37 + 11) % 80) + 10;
+            const sy = ((i * 53 + 7) % 88) + 6;
+            return `<span class="absolute w-[2px] h-[2px] rounded-full bg-white/60 pointer-events-none star-twinkle" style="left:${sx}%; top:${sy}%; animation-delay:-${(i * 0.35).toFixed(2)}s;"></span>`;
+          }).join("");
+
+          return `
+            <section id="quizScreen" class="shrink-0 px-box rounded-sm p-2 space-y-1.5 ${quiz.shake ? "do-shake" : ""}">
+              <div class="flex justify-between items-center text-base text-[#8899c2] gap-2">
+                <span>DIGIT #${quiz.cursor + 1} / #${quiz.targetEnd}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${combo >= 2 ? `<span class="text-sm font-black px-1.5 py-0.5 rounded-sm bg-[#060a18] border ${combo >= 5 ? "border-[#ffd166] text-[#ffd166]" : "border-[#34f59f] text-[#34f59f]"} leading-none">🔥×${combo}</span>` : ""}
+                  ${justWonChunk ? `<span class="text-[#34f59f] font-bold animate-pulse">★ +5 CLEAN!</span>` : `<span class="text-[#ffd166] font-bold">${doneInRun} / ${totalInRun}</span>`}
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="h-2 bg-[#080c18] rounded-sm overflow-hidden">
-            <div class="h-full bg-[#38e8ff] transition-all duration-150" style="width:${pct}%"></div>
-          </div>
-        </section>
+              <div class="flex gap-2 items-stretch">
+                <!-- Biome-Tinted Scrollable Digit Entry Box -->
+                <div id="quizHistoryBox" class="flex-1 min-w-0 h-[148px] sm:h-[168px] rounded-sm border-2 ${comboBorderCls} px-3 py-2 overflow-y-auto flex flex-col justify-start transition-colors ${justWonChunk ? "chunk-win-flash" : ""}" style="background: linear-gradient(180deg, rgba(6,9,20,0.92) 0%, ${qBgMid}55 100%), #060914;">
+                  <div class="mt-auto space-y-0.5">
+                    ${contextHtml}
+                    ${historyChunks.length ? `<div class="space-y-0.5 mb-1 border-b border-[#2a3a63]/60 pb-1">${historyHtml}</div>` : ""}
+                    <div class="flex items-center justify-between px-1 min-h-[48px]">
+                      <span class="text-base text-[#38e8ff] font-bold">#${activeStart + 1}–${activeStart + CHUNK_SIZE}</span>
+                      <div class="flex items-center justify-end text-5xl sm:text-6xl font-bold tracking-[0.18em] leading-none">
+                        ${activePrefix ? `<span class="text-[#8899c2] mr-1">${activePrefix}</span>` : ""}
+                        <span class="text-[#34f59f]">${activeDigits}</span>
+                        <span class="inline-block w-3.5 h-9 bg-[#38e8ff] ml-1 animate-pulse"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Experimental Live Vertical Mini Space Map Viewport -->
+                <div id="quizMiniMap" class="relative w-12 sm:w-14 shrink-0 h-[148px] sm:h-[168px] rounded-sm border-2 border-[#2a3a63] overflow-hidden shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]" style="background: linear-gradient(180deg, ${qBgTop} 0%, ${qBgMid} 52%, ${qBgBot} 100%);" title="Live flight altitude">
+                  ${miniStars}
+                  <div class="absolute top-1 bottom-1 left-1/2 -translate-x-1/2 border-l border-dashed border-white/25 pointer-events-none"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 bottom-0 w-1 rounded-t-full bg-gradient-to-t from-[#34f59f] via-[#38e8ff] to-[#ffd166] pointer-events-none" style="height:${Math.max(2, runPct).toFixed(1)}%; opacity:0.8;"></div>
+                  ${cpLines}
+                  ${miniPips}
+                  <!-- Live Mini Pixel Rocket -->
+                  <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none transition-all duration-150 ${justWonChunk ? "scale-125" : ""}" style="bottom:calc(${Math.max(3, Math.min(86, runPct)).toFixed(1)}% - 8px);">
+                    <svg viewBox="0 0 16 20" class="w-5 h-6 drop-shadow-[0_0_5px_rgba(56,232,255,0.9)]" shape-rendering="crispEdges">
+                      <polygon points="8,0 13,7 3,7" fill="#ff5c8a"/>
+                      <rect x="4" y="7" width="8" height="7" fill="#eef3ff"/>
+                      <rect x="6" y="8" width="4" height="3" fill="#38e8ff"/>
+                      <polygon points="4,10 1,14 4,14" fill="#ff5c8a"/>
+                      <polygon points="12,10 15,14 12,14" fill="#ff5c8a"/>
+                      <polygon class="flame-flicker" points="5,14 11,14 8,${justWonChunk ? 20 : 18}" fill="#ffd166"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <div class="h-1.5 bg-[#080c18] rounded-sm overflow-hidden">
+                <div class="h-full bg-[#38e8ff] transition-all duration-150" style="width:${pct}%"></div>
+              </div>
+            </section>
+          `;
+        })()}
 
         ${overlay || (state.quizMode === "choice" ? (() => {
           const choices = ensureChunkChoices();
@@ -2627,15 +2884,15 @@
         <!-- Full-Area Chunky Arcade Numpad (fills remaining space between entry box and page tabs) -->
         <section class="flex-1 min-h-0 grid grid-cols-3 grid-rows-4 gap-2 w-full">
           ${[1,2,3,4,5,6,7,8,9].map(n => `
-            <button data-digit="${n}" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
+            <button data-digit="${n}" class="pad-btn quiz-pad-arcade px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">${n}</button>
           `).join("")}
-          ${state.quizMode === "sudden" ? `
+          ${(state.quizMode === "sudden" || state.quizMode === "frontier") ? `
             <div class="h-full w-full min-h-0 rounded-sm bg-[#090d1a] border border-[#2a3a63]/50 text-[#5c6c94] text-sm sm:text-base font-bold flex items-center justify-center leading-none select-none">NO HINT</div>
           ` : `
-            <button id="peekHintBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
+            <button id="peekHintBtn" class="px-btn quiz-pad-arcade h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ffd166] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">HINT</button>
           `}
-          <button data-digit="0" class="pad-btn px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
-          <button id="retryQuizBtn" class="px-btn h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
+          <button data-digit="0" class="pad-btn quiz-pad-arcade px-btn h-full w-full min-h-0 rounded-sm bg-[#16203a] hover:bg-[#1e2c4f] text-[#eef3ff] text-5xl sm:text-6xl font-bold flex items-center justify-center leading-none">0</button>
+          <button id="retryQuizBtn" class="px-btn quiz-pad-arcade h-full w-full min-h-0 rounded-sm bg-[#10172b] text-[#ff5c8a] text-2xl sm:text-3xl font-bold flex items-center justify-center leading-none">RESET</button>
         </section>
         `)}
       `;
@@ -2644,6 +2901,11 @@
     function renderWall() {
       const solidGold = getSolidGoldCount();
       const needsPolish = state.unlockedChunks - solidGold;
+      let silverCount = 0;
+      for (let i = 0; i < state.unlockedChunks; i++) {
+        if (isChunkTarnished(i)) silverCount++;
+      }
+      const freshGold = solidGold - silverCount;
       const sel = state.selectedChunk;
 
       let inspector = "";
@@ -2653,6 +2915,7 @@
         const unlocked = sel < state.unlockedChunks;
         const isActive = sel === state.unlockedChunks;
         const isClean = state.chunkClean[sel] !== false;
+        const isSilver = isChunkTarnished(sel);
         const egg = EASTER_EGGS.find(e => e.pos >= startD && e.pos <= endD);
         const st = (state.chunkStats && state.chunkStats[sel]) || {};
         const passes = st.passes || 0;
@@ -2662,20 +2925,25 @@
         const bestTime = typeof st.bestMs === "number" ? (st.bestMs / 1000).toFixed(2) + "s" : "—";
         const dateMastered = st.dateMastered || "—";
         const dateDropped = st.dateDropped || "—";
+        const lastPracticed = st.lastPracticed || st.dateMastered || "—";
         const statusLabel = isActive
           ? "Active chunk"
           : !unlocked
             ? "Locked"
-            : isClean
-              ? "SOLID GOLD (Cleanly memorized)"
-              : "NEEDS POLISH (Missed recently)";
+            : !isClean
+              ? "NEEDS POLISH (Missed recently)"
+              : isSilver
+                ? `SILVER (Last: ${lastPracticed})`
+                : "SOLID GOLD (Cleanly memorized)";
         const statusColor = isActive
           ? "text-[#38e8ff]"
           : !unlocked
             ? "text-[#a3b6e0]"
-            : isClean
-              ? "text-[#ffd166]"
-              : "text-[#ff5c8a]";
+            : !isClean
+              ? "text-[#ff5c8a]"
+              : isSilver
+                ? "text-[#cbd5e1]"
+                : "text-[#ffd166]";
 
         inspector = `
           <div id="wallInspectorWrap" class="relative z-30">
@@ -2708,10 +2976,10 @@
                   ` : `
                     <span class="px-2 py-1 rounded-sm border text-sm font-bold shrink-0 ${
                       unlocked
-                        ? (isClean ? "border-[#ffd166] text-[#ffd166]" : "border-[#ff5c8a] text-[#ff5c8a]")
+                        ? (!isClean ? "border-[#ff5c8a] text-[#ff5c8a]" : isSilver ? "border-[#94a3b8] text-[#cbd5e1]" : "border-[#ffd166] text-[#ffd166]")
                         : (isActive ? "border-[#38e8ff] text-[#38e8ff]" : "border-[#5c6c94] text-[#a3b6e0]")
                     }">
-                      ${unlocked ? (isClean ? "GOLD" : "POLISH") : (isActive ? "ACTIVE" : "LOCKED")}
+                      ${unlocked ? (!isClean ? "POLISH" : isSilver ? "SILVER" : "GOLD") : (isActive ? "ACTIVE" : "LOCKED")}
                     </span>
                   `}
                 </div>
@@ -2734,8 +3002,8 @@
                     <div class="text-xl font-bold text-[#ffd166] leading-tight mt-0.5">${bestTime}</div>
                   </div>
                   <div class="rounded-sm bg-[#060a18] border border-[#2a3a63] px-2.5 py-1.5">
-                    <div class="text-xs text-[#a3b6e0] font-bold">${unlocked && !isClean ? "DATE DROPPED" : "DATE MASTERED"}</div>
-                    <div class="text-lg font-bold ${unlocked && !isClean ? "text-[#ff5c8a]" : "text-[#34f59f]"} leading-tight mt-0.5">${unlocked && !isClean ? dateDropped : dateMastered}</div>
+                    <div class="text-xs text-[#a3b6e0] font-bold">${unlocked && !isClean ? "DATE DROPPED" : isSilver ? "LAST PRACTICED" : "DATE MASTERED"}</div>
+                    <div class="text-lg font-bold ${unlocked && !isClean ? "text-[#ff5c8a]" : isSilver ? "text-[#cbd5e1]" : "text-[#34f59f]"} leading-tight mt-0.5">${unlocked && !isClean ? dateDropped : isSilver ? lastPracticed : dateMastered}</div>
                   </div>
                 </div>
 
@@ -2763,7 +3031,7 @@
         const hasEgg = i < state.unlockedChunks && EASTER_EGGS.some(e => e.pos >= startD && e.pos <= startD + 4);
         let cls = "chunk-locked";
         if (i < state.unlockedChunks) {
-          cls = state.chunkClean[i] === false ? "chunk-polish" : "chunk-gold";
+          cls = state.chunkClean[i] === false ? "chunk-polish" : (isChunkTarnished(i) ? "chunk-silver" : "chunk-gold");
         } else if (i === state.unlockedChunks) {
           cls = "chunk-active";
         }
@@ -2781,22 +3049,26 @@
         <div class="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
           <!-- Fixed Expanded Legend + Single Zoom Toggle -->
           <section class="shrink-0 bg-[#080d1e] border-b-2 border-[#2a3a63] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
-            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-base sm:text-lg font-bold leading-none">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base font-bold leading-none">
               <span class="inline-flex items-center gap-1.5 text-[#ffd166]">
                 <span class="inline-block w-3 h-3 bg-[#ffd166] border border-[#fff2b2] shrink-0"></span>
-                <span>SOLID GOLD: ${solidGold}</span>
+                <span>GOLD: ${freshGold}</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[#cbd5e1]" title="Unpracticed for 10+ days">
+                <span class="inline-block w-3 h-3 bg-[#94a3b8]/40 border border-[#94a3b8] shrink-0"></span>
+                <span>SILVER: ${silverCount}</span>
               </span>
               <span class="inline-flex items-center gap-1.5 text-[#ff5c8a]">
                 <span class="inline-block w-3 h-3 bg-[#ff5c8a]/35 border border-dashed border-[#ff5c8a] shrink-0"></span>
-                <span>NEEDS POLISH: ${needsPolish}</span>
+                <span>POLISH: ${needsPolish}</span>
               </span>
               <span class="inline-flex items-center gap-1.5 text-[#38e8ff]">
                 <span class="inline-block w-3 h-3 bg-[#38e8ff]/40 border border-[#38e8ff] shrink-0"></span>
-                <span>ACTIVE SET</span>
+                <span>ACTIVE</span>
               </span>
               <span class="inline-flex items-center gap-1 text-[#38e8ff]">
                 <span class="inline-flex items-center justify-center leading-none text-sm">★</span>
-                <span>EASTER EGG</span>
+                <span>EGG</span>
               </span>
             </div>
             <button id="wallZoomToggle" class="px-btn shrink-0 text-base sm:text-lg font-bold px-3 py-1 rounded-sm ${isFull ? "bg-[#38e8ff] text-[#051a22]" : "bg-[#ffd166] text-[#221700]"}">
@@ -3499,6 +3771,80 @@
             </div>
           </div>
 
+          <!-- Right-Edge Vertical Biome Mini-Scrubber (background-matched zones + clickable discovered planets) -->
+          <div id="mapMiniScrubber" class="absolute right-0 top-[72px] ${state.demoMode ? "bottom-[54px]" : "bottom-3"} w-12 z-30 flex justify-end pr-1 cursor-pointer select-none" style="touch-action:none;" title="Drag to jump altitude">
+            <div class="relative w-3.5 sm:w-4 h-full rounded-full bg-[#040712]/90 border border-white/35 overflow-visible shadow-[0_0_8px_rgba(0,0,0,0.85)]">
+              ${(() => {
+                const yBottom = posY(0);
+                const yTop = posY(2000);
+                const span = Math.max(1, yBottom - yTop);
+                const toTopPct = (d) => {
+                  const clamped = Math.min(2000, Math.max(0, d));
+                  return ((posY(clamped) - yTop) / span) * 100;
+                };
+                // Zone gradients closely matching the actual Space Map background colors
+                const zoneBgs = [
+                  "linear-gradient(180deg, #1b4f9c 0%, #4aa2e3 55%, #83cdf9 100%)", // Zone 1: Sky blue atmosphere
+                  "linear-gradient(180deg, #1a3d80 0%, #132a5c 55%, #1b4f9c 100%)", // Zone 2: Orbital Ring blue
+                  "linear-gradient(180deg, #8a4216 0%, #5c2d12 55%, #3d2110 100%)", // Zone 3: Solar Forge amber-brown
+                  "linear-gradient(180deg, #8a293e 0%, #5c1e2e 55%, #381621 100%)", // Zone 4: Red Frontier crimson
+                  "linear-gradient(180deg, #2a6375 0%, #1d4354 55%, #1f2f3d 100%)", // Zone 5: The Belt slate-teal
+                  "linear-gradient(180deg, #432e91 0%, #2c2066 55%, #172959 100%)", // Zone 6: Giant Corridor indigo
+                  "linear-gradient(180deg, #14768a 0%, #144985 55%, #172959 100%)", // Zone 7: Ice Reach ocean-cyan
+                  "linear-gradient(180deg, #672b85 0%, #3a194d 55%, #221b52 100%)", // Zone 8: Kuiper Twilight plum
+                  "linear-gradient(180deg, #7a29a8 0%, #4d1c75 55%, #2d104a 100%)", // Zone 9: Interstellar violet
+                ];
+                const bands = BIOMES.map((b, idx) => {
+                  const topP = toTopPct(Math.min(2000, b.max));
+                  const botP = toTopPct(Math.max(0, b.min));
+                  const hP = Math.max(0.5, botP - topP);
+                  const unlocked = digits >= b.min;
+                  const radius = idx === 0
+                    ? "border-radius:0 0 999px 999px;"
+                    : idx === BIOMES.length - 1
+                      ? "border-radius:999px 999px 0 0;"
+                      : "";
+                  return `<div data-scrub-min="${b.min}" class="absolute left-0 right-0" style="top:${topP.toFixed(2)}%; height:${hP.toFixed(2)}%; background:${zoneBgs[idx] || b.rail}; opacity:${unlocked ? 0.95 : 0.22}; ${radius} border-bottom:1px solid rgba(255,255,255,0.14);"></div>`;
+                }).join("");
+
+                // Clickable mini planets (Earth, Moon, and the solar system planets — no other moons)
+                const scrubBodies = [
+                  { d: 0,    name: "Earth",   svg: `<svg viewBox="0 0 16 16" class="w-4 h-4"><circle cx="8" cy="8" r="7" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/><path d="M4,6 Q7,4 8,7 Q10,9 12,6 L11,11 Q8,13 5,11 Z" fill="#22c55e"/><circle cx="6" cy="5" r="1.2" fill="#e0f2fe" opacity="0.7"/></svg>` },
+                  { d: 314,  name: "Moon",    svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5"><circle cx="8" cy="8" r="6.5" fill="#cbd5e1" stroke="#f1f5f9" stroke-width="1"/><circle cx="6" cy="6" r="1.4" fill="#94a3b8"/><circle cx="10" cy="9.5" r="1.8" fill="#94a3b8"/></svg>` },
+                  { d: 450,  name: "Mercury", svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5"><circle cx="8" cy="8" r="5.5" fill="#a8a29e" stroke="#e7e5e4" stroke-width="0.8"/><circle cx="6.5" cy="7" r="1" fill="#78716c"/></svg>` },
+                  { d: 500,  name: "Venus",   svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5"><circle cx="8" cy="8" r="6" fill="#eab308" stroke="#fef08a" stroke-width="0.9"/><path d="M3,7 Q8,5 13,7 M3,10 Q8,12 13,10" stroke="#ca8a04" stroke-width="1.2" fill="none"/></svg>` },
+                  { d: 628,  name: "Mars",    svg: `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5"><circle cx="8" cy="8" r="5.8" fill="#ef4444" stroke="#fca5a5" stroke-width="0.9"/><circle cx="6" cy="9" r="1.5" fill="#b91c1c"/></svg>` },
+                  { d: 850,  name: "Jupiter", svg: `<svg viewBox="0 0 16 16" class="w-4 h-4"><circle cx="8" cy="8" r="7" fill="#d97706" stroke="#fde68a" stroke-width="0.8"/><rect x="1.5" y="5.5" width="13" height="2" fill="#f5deb3" opacity="0.85"/><rect x="1.8" y="9" width="12.4" height="1.8" fill="#b45309"/><circle cx="10.2" cy="9.9" r="1.3" fill="#dc2626"/></svg>` },
+                  { d: 1000, name: "Saturn",  svg: `<svg viewBox="0 0 22 16" class="w-5 h-3.5"><ellipse cx="11" cy="8.5" rx="9.5" ry="2.6" fill="none" stroke="#fde68a" stroke-width="1.6" transform="rotate(-14 11 8.5)"/><circle cx="11" cy="8" r="4.8" fill="#f5c542" stroke="#fef3c7" stroke-width="0.7"/></svg>` },
+                  { d: 1250, name: "Uranus",  svg: `<svg viewBox="0 0 18 16" class="w-4 h-3.5"><ellipse cx="9" cy="8" rx="7" ry="2" fill="none" stroke="#a5f3fc" stroke-width="1" transform="rotate(68 9 8)"/><circle cx="9" cy="8" r="4.5" fill="#22d3ee" stroke="#cffafe" stroke-width="0.7"/></svg>` },
+                  { d: 1500, name: "Neptune", svg: `<svg viewBox="0 0 16 16" class="w-4 h-4"><circle cx="8" cy="8" r="6" fill="#2563eb" stroke="#93c5fd" stroke-width="0.9"/><path d="M3,8 Q8,6 13,8" stroke="#60a5fa" stroke-width="1.3" fill="none"/></svg>` },
+                  { d: 1700, name: "Pluto",   svg: `<svg viewBox="0 0 16 16" class="w-3 h-3"><circle cx="8" cy="8" r="5" fill="#c7b8a8" stroke="#e7e5e4" stroke-width="0.8"/><path d="M7,6.5 Q8,5.5 9,6.5 Q10,8 8,10 Q6,8 7,6.5 Z" fill="#f5f0ea"/></svg>` },
+                ];
+
+                const planetBtns = scrubBodies.map(p => {
+                  const unlocked = digits >= p.d;
+                  const topStyle = p.d === 0
+                    ? "bottom:-5px; transform:translateX(-50%);"
+                    : `top:${toTopPct(p.d).toFixed(2)}%; transform:translate(-50%, -50%);`;
+                  return `<button type="button" data-scrub-planet="${p.d}" data-planet-name="${p.name}" title="${p.name} (#${p.d})" class="scrub-planet-btn absolute left-1/2 z-10 p-0 m-0 border-0 bg-transparent flex items-center justify-center transition-transform hover:scale-125 active:scale-110 drop-shadow-[0_0_5px_rgba(0,0,0,0.98)]" style="${topStyle} opacity:${unlocked ? 1 : 0}; pointer-events:${unlocked ? "auto" : "none"};">${p.svg}</button>`;
+                }).join("");
+
+                const dotTop = toTopPct(digits).toFixed(2);
+                const dotStyle = digits >= 2000
+                  ? "top:0; transform:translateY(0);"
+                  : digits <= 0
+                    ? "bottom:0; transform:translateY(0);"
+                    : `top:${dotTop}%; transform:translateY(-50%);`;
+                return `
+                  ${bands}
+                  <div id="mapScrubThumb" class="absolute left-0 right-0 rounded-full border border-white/80 bg-white/25 pointer-events-none" style="top:0%; height:10%;"></div>
+                  <div id="mapScrubDot" class="absolute left-0 right-0 h-2 rounded-full bg-[#ffd166] border border-[#070b16] shadow-[0_0_8px_#ffd166] pointer-events-none" style="${dotStyle}"></div>
+                  ${planetBtns}
+                `;
+              })()}
+            </div>
+          </div>
+
           ${state.demoMode ? `
             <!-- Compact Floating Test Flight Controls -->
             <section class="absolute bottom-2 left-2 right-2 z-30 bg-[#070b16]/94 border-2 border-[#2a3a63] rounded-sm px-2 py-1.5 flex items-center justify-between gap-1 text-base shadow-lg">
@@ -3773,6 +4119,7 @@
         }
         if (enteredNow > 0 && enteredNow % CHUNK_SIZE === 0 && quiz.cursor < quiz.targetEnd) {
           quiz.chunkWinAnim = true;
+          quiz.cleanCombo = (quiz.cleanCombo || 0) + 1;
           playTone(587.33, 0.08, "square", 0.08);
           setTimeout(() => playTone(880.00, 0.14, "square", 0.09), 65);
         } else {
@@ -3796,6 +4143,7 @@
               state.chunkClean[c] = true;
               st.passes = (st.passes || 0) + 1;
               if (!st.dateMastered) st.dateMastered = todayStr;
+              st.lastPracticed = todayStr;
             }
             state.chunkStats[c] = st;
           }
@@ -3804,6 +4152,7 @@
       } else {
         playErrorTone();
         quiz.mistakes++;
+        quiz.cleanCombo = 0;
         quiz.lastWrong = d;
         const cIdx = Math.floor(quiz.cursor / CHUNK_SIZE);
         quiz.missedChunks.add(cIdx);
@@ -3820,6 +4169,16 @@
         setTimeout(() => { if (quiz) { quiz.shake = false; const s = document.getElementById("quizScreen"); if (s) s.classList.remove("do-shake"); } }, 280);
 
         if (state.quizMode === "sudden") {
+          if (state.fullRunCheckpoints) {
+            const cp = Math.floor(quiz.cursor / 50) * 50;
+            quiz.cursor = Math.max(quiz.startIdx, cp);
+            quiz.chunkStartTime = null;
+            quiz.checkpointReverts = (quiz.checkpointReverts || 0) + 1;
+            showToast(`MISS! (WAS ${expected}) · BACK TO #${quiz.cursor + 1}`, "#ff5c8a");
+          } else {
+            quiz.status = "lost";
+          }
+        } else if (state.quizMode === "frontier") {
           quiz.status = "lost";
         } else if (state.quizMode === "hearts") {
           quiz.hearts--;
@@ -3848,6 +4207,7 @@
         state.totalTyped += correct.length;
         if (quiz.cursor < quiz.targetEnd) {
           quiz.chunkWinAnim = true;
+          quiz.cleanCombo = (quiz.cleanCombo || 0) + 1;
           playTone(587.33, 0.08, "square", 0.08);
           setTimeout(() => playTone(880.00, 0.14, "square", 0.09), 65);
         } else {
@@ -3862,6 +4222,7 @@
               state.chunkClean[c] = true;
               st.passes = (st.passes || 0) + 1;
               if (!st.dateMastered) st.dateMastered = todayStr;
+              st.lastPracticed = todayStr;
             }
             state.chunkStats[c] = st;
           }
@@ -3870,6 +4231,7 @@
       } else {
         playErrorTone();
         quiz.mistakes++;
+        quiz.cleanCombo = 0;
         quiz.missedChunks.add(cIdx);
         if (!quiz.wrongChoices) quiz.wrongChoices = new Set();
         quiz.wrongChoices.add(opt);
@@ -4033,6 +4395,14 @@
       document.querySelectorAll(".scope-btn").forEach(b => {
         b.onclick = () => { playBlip(); state.quizScope = b.dataset.scope; saveState(); resetQuizSession(); render(); };
       });
+      const toggleCheckpointsBtn = document.getElementById("toggleCheckpointsBtn");
+      if (toggleCheckpointsBtn) toggleCheckpointsBtn.onclick = () => {
+        playBlip();
+        state.fullRunCheckpoints = !state.fullRunCheckpoints;
+        saveState();
+        showToast(state.fullRunCheckpoints ? "CHECKPOINTS (50): ON" : "CHECKPOINTS: OFF", state.fullRunCheckpoints ? "#34f59f" : "#a3b6e0");
+        render();
+      };
       const startQuizBtn = document.getElementById("startQuizBtn");
       if (startQuizBtn) startQuizBtn.onclick = () => {
         playBlip();
@@ -4088,7 +4458,7 @@
 
       const hintBtn = document.getElementById("peekHintBtn");
       if (hintBtn) hintBtn.onclick = () => {
-        if (state.quizMode === "sudden") return;
+        if (state.quizMode === "sudden" || state.quizMode === "frontier") return;
         if (quiz && quiz.status === "playing") showToast(`NEXT DIGIT: ${PI_2000[quiz.cursor]}`, "#ffd166");
       };
 
@@ -4122,7 +4492,7 @@
         if (!state.chunkStats) state.chunkStats = {};
         const st = state.chunkStats[i] || { passes: 0, fails: 0, bestMs: null, dateMastered: null, dateDropped: null };
         const todayStr = new Date().toISOString().slice(0, 10);
-        if (nextClean) { st.dateMastered = st.dateMastered || todayStr; st.passes = (st.passes || 0) + 1; }
+        if (nextClean) { st.dateMastered = st.dateMastered || todayStr; st.lastPracticed = todayStr; st.passes = (st.passes || 0) + 1; }
         else { st.dateDropped = todayStr; st.fails = (st.fails || 0) + 1; }
         state.chunkStats[i] = st;
         saveState();
@@ -4167,6 +4537,63 @@
         const v = document.getElementById("voyageScroll");
         if (v) v.scrollTo({ top: v.scrollHeight, behavior: "smooth" });
       };
+      const scrubber = document.getElementById("mapMiniScrubber");
+      const vScroll = document.getElementById("voyageScroll");
+      const scrubThumb = document.getElementById("mapScrubThumb");
+      const syncScrubThumb = () => {
+        if (!vScroll || !scrubThumb) return;
+        const maxScroll = Math.max(0, vScroll.scrollHeight - vScroll.clientHeight);
+        const hPct = vScroll.scrollHeight > 0 ? Math.max(6, Math.min(100, (vScroll.clientHeight / vScroll.scrollHeight) * 100)) : 100;
+        const topFrac = maxScroll > 0 ? vScroll.scrollTop / maxScroll : 0;
+        scrubThumb.style.height = hPct.toFixed(2) + "%";
+        scrubThumb.style.top = (topFrac * (100 - hPct)).toFixed(2) + "%";
+      };
+      if (vScroll) {
+        vScroll.onscroll = syncScrubThumb;
+        requestAnimationFrame(syncScrubThumb);
+      }
+      if (scrubber) {
+        let scrubbing = false;
+        const scrubTo = (clientY) => {
+          const v = document.getElementById("voyageScroll");
+          if (!v) return;
+          const rect = scrubber.getBoundingClientRect();
+          const frac = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          const maxScroll = Math.max(0, v.scrollHeight - v.clientHeight);
+          v.scrollTop = frac * maxScroll;
+          syncScrubThumb();
+        };
+        scrubber.onpointerdown = (e) => {
+          e.preventDefault();
+          scrubbing = true;
+          try { scrubber.setPointerCapture(e.pointerId); } catch {}
+          scrubTo(e.clientY);
+        };
+        scrubber.onpointermove = (e) => {
+          if (!scrubbing) return;
+          e.preventDefault();
+          scrubTo(e.clientY);
+        };
+        const stopScrub = () => { scrubbing = false; };
+        scrubber.onpointerup = stopScrub;
+        scrubber.onpointercancel = stopScrub;
+      }
+      document.querySelectorAll(".scrub-planet-btn").forEach(btn => {
+        btn.onpointerdown = (e) => { e.stopPropagation(); };
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const d = Number(btn.dataset.scrubPlanet);
+          const name = btn.dataset.planetName || "";
+          const v = document.getElementById("voyageScroll");
+          if (!v) return;
+          playBlip();
+          const y = shipPosY(d);
+          const maxTop = Math.max(0, v.scrollHeight - v.clientHeight);
+          const targetTop = Math.max(0, Math.min(maxTop, y - v.clientHeight * 0.54));
+          v.scrollTo({ top: targetTop, behavior: "smooth" });
+          showToast(`${name.toUpperCase()} · #${d}`, "#38e8ff");
+        };
+      });
       const applyTestFlight = (prevD, color) => {
         const nextD = getActualMapDigits();
         state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
@@ -4270,6 +4697,51 @@
 
       const eBtn = document.getElementById("exportBtn");
       if (eBtn) eBtn.onclick = exportSaveBackup;
+
+      const impBtn = document.getElementById("importSaveBtn");
+      const impInput = document.getElementById("importSaveInput");
+      if (impBtn && impInput) {
+        impBtn.onclick = () => { playBlip(); impInput.value = ""; impInput.click(); };
+        impInput.onchange = () => {
+          const file = impInput.files && impInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ""));
+              if (!parsed || typeof parsed !== "object" || typeof parsed.unlockedChunks !== "number") {
+                showToast("INVALID BACKUP FILE", "#ff5c8a");
+                return;
+              }
+              const digitsCount = Math.max(0, Math.min(2000, Math.round(parsed.unlockedChunks) * CHUNK_SIZE));
+              const best = typeof parsed.bestRun === "number" ? parsed.bestRun : 0;
+              if (!confirm(`Restore PiQuest 2K backup?\n• Unlocked: ${digitsCount} digits\n• Best Run: ${best}`)) {
+                return;
+              }
+              state = {
+                ...makeDefaultState(),
+                ...parsed,
+                unlockedChunks: Math.max(0, Math.min(TOTAL_CHUNKS, Math.round(parsed.unlockedChunks))),
+                peek: false,
+                tab: "hub",
+              };
+              if (typeof state.mapSeenDigits !== "number") {
+                state.mapSeenDigits = state.unlockedChunks * CHUNK_SIZE;
+              }
+              hubSettingsOpen = false;
+              quizStarted = false;
+              saveState();
+              resetQuizSession();
+              playFanfare();
+              showToast(`BACKUP RESTORED · ${digitsCount} DIGITS`, "#34f59f");
+              render();
+            } catch {
+              showToast("COULD NOT READ JSON", "#ff5c8a");
+            }
+          };
+          reader.readAsText(file);
+        };
+      }
 
       const demoToggle = document.getElementById("demoModeToggle");
       if (demoToggle) demoToggle.onclick = () => {
